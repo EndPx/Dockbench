@@ -41,10 +41,12 @@ func (a *app) models() []aiModel {
 		models := []aiModel{
 			{"workers-granite", "Workers AI", "@cf/ibm-granite/granite-4.0-h-micro", nil},
 			{"workers-mistral", "Workers AI", "@cf/mistralai/mistral-small-3.1-24b-instruct", nil},
+			{"workers-qwen-coder", "Workers AI", "@cf/qwen/qwen2.5-coder-32b-instruct", nil},
 		}
 		if a.tokenBilling {
 			models[0].Pricing = newTokenPricing(17, 112)
 			models[1].Pricing = newTokenPricing(351, 555)
+			models[2].Pricing = newTokenPricing(660, 1000)
 		}
 		return models
 	}

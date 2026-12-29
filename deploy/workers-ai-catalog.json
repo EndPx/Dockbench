@@ -1,0 +1,5 @@
+[
+  "@cf/ibm-granite/granite-4.0-h-micro",
+  "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/qwen/qwen2.5-coder-32b-instruct"
+]

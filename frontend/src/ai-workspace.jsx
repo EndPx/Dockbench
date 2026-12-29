@@ -3,15 +3,17 @@ import { ArrowUp, Copy as CopyIcon, KeyRound, MessageSquare, PanelLeftClose, Pan
 import { api } from './api'
 import graniteLogo from './model-logos/ibm-granite.webp'
 import mistralLogo from './model-logos/mistral.webp'
+import qwenLogo from './model-logos/qwen.webp'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 
 const dollars = (milli) => '$' + (milli / 1000).toFixed(3)
 const credits = (subcredits) => (subcredits / 10000000).toFixed(7).replace(/\.?0+$/, '')
 const modelDetails = {
+  '@cf/qwen/qwen2.5-coder-32b-instruct': { name: 'Qwen2.5 Coder 32B', logo: qwenLogo, context: 32768 },
   '@cf/ibm-granite/granite-4.0-h-micro': { name: 'IBM Granite 4.0 H Micro', logo: graniteLogo, context: 131000 },
   '@cf/mistralai/mistral-small-3.1-24b-instruct': { name: 'Mistral Small 3.1', logo: mistralLogo, context: 128000 },
 }
-const modelName = (model) => ({ 'workers-granite': 'Granite', 'workers-mistral': 'Mistral' })[model.id] ?? model.id
+const modelName = (model) => ({ 'workers-granite': 'Granite', 'workers-mistral': 'Mistral', 'workers-qwen-coder': 'Qwen Coder' })[model.id] ?? model.id
 
 export function ModelMark({ model }) {
   const logo = modelDetails[model.model]?.logo
