@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Activity, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Plus } from 'lucide-react'
 import { api } from './api'
 import { KeyCreated, KeyDialog, KeyForm } from './api-key-dialogs'
+import { RowsPerPage } from './data-controls'
 
 const time = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 const credits = value => (Number(value ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '')
@@ -21,7 +22,7 @@ function KeyUsage({ record, close }) {
     })
     return () => controller.abort()
   }, [record.id, page])
-  return <KeyDialog title="Usage details" close={close} wide>
+  return <KeyDialog title="Usage details" close={close} wide className="dbx-key-usage-dialog">
     <div className="dbx-dialog-body">
       <p><strong>{record.name}</strong> <code>{record.masked}</code> · Last 30 days</p>
       {error && <p role="alert">{error}</p>}
@@ -49,6 +50,7 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
   const [edit, setEdit] = useState(null)
   const [usage, setUsage] = useState(null)
   const [revoke, setRevoke] = useState(null)
+  const [selected, setSelected] = useState([])
   const [revokeBusy, setRevokeBusy] = useState(false)
   const [sort, setSort] = useState('created')
   const [size, setSize] = useState(10)
@@ -66,6 +68,12 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
     : Date.parse(b.createdAt) - Date.parse(a.createdAt))
   const pages = Math.max(1, Math.ceil(sorted.length / size))
   const visible = sorted.slice((page - 1) * size, page * size)
+  const visibleIds = visible.filter(key => !key.revokedAt).map(key => key.id)
+  const allSelected = visibleIds.length > 0 && visibleIds.every(id => selected.includes(id))
+  const selectedKeys = sorted.filter(key => selected.includes(key.id) && !key.revokedAt)
+  const togglePage = () => setSelected(ids => allSelected
+    ? ids.filter(id => !visibleIds.includes(id)) : [...new Set([...ids, ...visibleIds])])
+  const toggleKey = id => setSelected(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])
   const changeSort = value => { setSort(value); setPage(1) }
   const replaceKey = next => setKeys(items => items.map(item => item.id === next.id ? next : item))
   async function revokeKey() {
@@ -73,9 +81,14 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
     setRevokeBusy(true)
     setError('')
     try {
-      await api('/ai/keys/' + encodeURIComponent(revoke.id) + '/revoke', { method: 'POST' })
-      replaceKey({ ...revoke, revokedAt: new Date().toISOString() })
-      setRevoke(null)
+      const results = await Promise.allSettled(revoke.map(key => api('/ai/keys/' + encodeURIComponent(key.id) + '/revoke', { method: 'POST' })))
+      const done = new Set(revoke.filter((_, index) => results[index].status === 'fulfilled').map(key => key.id))
+      const revokedAt = new Date().toISOString()
+      setKeys(items => items.map(key => done.has(key.id) ? { ...key, revokedAt } : key))
+      setSelected(ids => ids.filter(id => !done.has(id)))
+      const remaining = revoke.filter(key => !done.has(key.id))
+      setRevoke(remaining.length ? remaining : null)
+      if (remaining.length) setError('Some keys could not be revoked. Retry the remaining keys.')
     } catch (failure) { setError(failure.message) }
     finally { setRevokeBusy(false) }
   }
@@ -86,12 +99,17 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
     {!keys && !error && <p role="status">Loading keys…</p>}
     {keys?.length === 0 && <div className="dbx-report-empty"><KeyRound size={22} aria-hidden="true" /><strong>No API keys yet</strong></div>}
     {!!visible.length && <>
+      {selectedKeys.length > 0 && <div className="dbx-key-selection"><span>{selectedKeys.length} selected</span>
+        <button type="button" onClick={() => { setError(''); setRevoke(selectedKeys) }}>Revoke selected</button>
+        <button type="button" onClick={() => setSelected([])}>Clear selection</button></div>}
       <div className="ai-table dbx-key-table" tabIndex={0}><table aria-label="Account API keys">
-        <thead><tr><th scope="col">API key</th><th scope="col">Status</th>
+        <thead><tr><th scope="col" className="dbx-key-checkbox"><input type="checkbox" aria-label="Select keys on this page" checked={allSelected} disabled={!visibleIds.length} onChange={togglePage} /></th><th scope="col">API key</th><th scope="col">Status</th>
           <th scope="col" aria-sort={sort === 'spend' ? 'descending' : undefined}><button type="button" onClick={() => changeSort('spend')}>Spend / limit</button></th>
           <th scope="col" aria-sort={sort === 'created' ? 'descending' : undefined}><button type="button" onClick={() => changeSort('created')}>Created</button></th>
           <th scope="col">Last used</th><th scope="col">Actions</th></tr></thead>
-        <tbody>{visible.map(key => <tr key={key.id}>
+        <tbody>{visible.map(key => <tr key={key.id} data-selected={selected.includes(key.id)}>
+          <td className="dbx-key-checkbox"><input type="checkbox" aria-label={'Select ' + key.name} checked={selected.includes(key.id)}
+            disabled={!!key.revokedAt} onChange={() => toggleKey(key.id)} /></td>
           <th scope="row"><strong>{key.name}</strong><code>{key.masked}</code></th>
           <td><span className={'dbx-key-status ' + (titleFor(key) === 'Active' ? 'active' : '')}>{titleFor(key)}</span></td>
           <td><strong>{credits(key.spentSubcredits)}</strong> / {key.budgetSubcredits == null ? 'No limit' : credits(key.budgetSubcredits)} credits</td>
@@ -100,13 +118,13 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
             <button type="button" onClick={() => setUsage(key)}>Usage</button>
             {!key.revokedAt && <><button type="button" onClick={() => setEdit(key)}>Edit</button>
               <details className="dbx-key-menu"><summary aria-label={'More actions for ' + key.name}><Ellipsis size={18} aria-hidden="true" /></summary>
-                <button type="button" onClick={event => { event.currentTarget.closest('details').open = false; setRevoke(key); setError('') }}>Revoke key</button></details></>}
+                <button type="button" onClick={event => { event.currentTarget.closest('details').open = false; setRevoke([key]); setError('') }}>Revoke key</button></details></>}
           </div></td>
         </tr>)}</tbody>
       </table></div>
       <nav className="dbx-data-pagination" aria-label="API key pages">
         <span>{(page - 1) * size + 1}–{Math.min(page * size, sorted.length)} of {sorted.length}</span>
-        <label>Rows <select value={size} onChange={event => { setSize(Number(event.target.value)); setPage(1) }}>{[10, 20, 50].map(n => <option key={n}>{n}</option>)}</select></label>
+        <RowsPerPage value={size} onChange={value => { setSize(value); setPage(1) }} />
         <button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={16} aria-hidden="true" /></button>
         <span>{page} / {pages}</span><button type="button" aria-label="Next page" disabled={page === pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
       </nav>
@@ -121,7 +139,7 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
     {edit && <KeyForm key={edit.id} keyRecord={edit} balance={balance} close={() => setEdit(null)} saved={(_, key) => { replaceKey(key); setEdit(null) }} />}
     {usage && <KeyUsage record={usage} close={() => setUsage(null)} />}
     {revoke && <KeyDialog title="Revoke API key" close={() => setRevoke(null)} canClose={!revokeBusy}>
-      <div className="dbx-dialog-body"><p><strong>{revoke.name}</strong> will lose access. Usage history stays available.</p>
+      <div className="dbx-dialog-body"><p><strong>{revoke.length === 1 ? revoke[0].name : revoke.length + ' API keys'}</strong> will lose access. Usage history stays available.</p>
         {error && <p role="alert">{error}</p>}</div>
       <div className="dbx-dialog-actions"><button type="button" disabled={revokeBusy} onClick={() => setRevoke(null)}>Cancel</button>
         <button type="button" disabled={revokeBusy} onClick={revokeKey}>Revoke key</button></div>

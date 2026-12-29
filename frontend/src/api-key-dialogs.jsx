@@ -16,12 +16,12 @@ export function downloadCSV(filename, rows) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function KeyDialog({ title, children, close, canClose = true, wide = false, className = '' }) {
+export function KeyDialog({ title, children, close, canClose = true, wide = false, className = '', headerMark }) {
   const node = useRef(null)
   useEffect(() => { node.current.showModal() }, [])
   return <dialog ref={node} className={`dbx-key-dialog ${wide ? 'dbx-key-dialog-wide' : ''} ${className}`}
     aria-label={title} onCancel={event => { event.preventDefault(); if (canClose) close() }}>
-    <header className="dbx-dialog-head"><h2>{title}</h2>
+    <header className="dbx-dialog-head">{headerMark}<h2>{title}</h2>
       <button type="button" aria-label="Close dialog" className="dbx-dialog-close" onClick={close} disabled={!canClose}><X size={18} aria-hidden="true" /></button>
     </header>
     {children}
@@ -93,9 +93,9 @@ export function KeyCreated({ secret, name, close, onPlayground, onGuides }) {
       setCopyFailed(true)
     }
   }
-  return <KeyDialog title="API key created" className="dbx-key-created" close={close} canClose={copied}>
+  return <KeyDialog title="API key created" className="dbx-key-created" close={close} canClose={copied}
+    headerMark={<div className="dbx-key-success"><CircleCheck aria-hidden="true" size={26} /></div>}>
     <div className="dbx-dialog-body">
-      <div className="dbx-key-success"><CircleCheck aria-hidden="true" size={26} /></div>
       <p>Copy your API key before continuing. You can only see it once.</p>
       <label>Your API key
         <span className="dbx-key-secret">

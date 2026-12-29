@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
 import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, Menu, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
 import { api } from './api'
-import { AIOverview, ModelCatalog, Playground } from './ai-workspace'
+import { ModelCatalog, Playground } from './ai-workspace'
+import { AIQuickStart } from './ai-quick-start'
 import { APIKeys } from './api-key-list'
 import { UsageDashboard, WorkspaceOverview } from './usage-dashboard'
 import { BillingWorkspace, TopupDialog } from './billing-workspace'
@@ -403,7 +404,8 @@ function App() {
                   <Icon size={16} aria-hidden="true" />{name}
                 </button>)}
               </nav>
-              {page === 'Quick Start' && <AIOverview enabled={meteredModels.length > 0} onKeys={() => navigate('API Keys')} />}
+              {page === 'Quick Start' && <AIQuickStart models={meteredModels} balance={displayBalance} onKeys={() => navigate('API Keys')}
+                onModels={() => navigate('Models')} onUsage={() => navigate('Usage')} onBilling={() => navigate('Billing')} />}
               {page === 'API Keys' && <APIKeys key={email} models={meteredModels} balance={displayBalance} createOpen={creatingKey} onCreate={startKey} onCancel={() => setCreatingKey(false)}
                 onPlayground={() => navigate('Playground')} onGuides={() => navigate('Quick Start')} />}
               {page === 'Usage' && <UsageDashboard models={meteredModels} balance={displayBalance} />}

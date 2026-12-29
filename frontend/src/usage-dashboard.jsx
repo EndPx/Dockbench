@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Activity, ArrowRight, BarChart3, ChevronLeft, ChevronRight, Download, Layers, Wallet } from 'lucide-react'
 import { api } from './api'
 import { downloadCSV } from './api-key-dialogs'
+import { RowsPerPage, TableSearch } from './data-controls'
 
 const number = value => Number(value ?? 0).toLocaleString()
 const credit = value => (Number(value ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '')
@@ -30,8 +31,8 @@ function Period({ value, onChange, allowDay = true }) {
       {formats.filter(([id]) => allowDay || id !== '1').map(([id, label]) => <button type="button" key={id}
         aria-pressed={value.range === id} onClick={() => onChange({ ...value, range: id })}>{label}</button>)}
     </div>
-    {value.range === 'custom' && <div className="dbx-report-dates">
-      <label>From<input type="date" value={value.from} max={value.to || today()} onChange={event => onChange({ ...value, from: event.target.value })} /></label>
+    {value.range === 'custom' && <div className="dbx-report-dates" role="group" aria-label="Custom date range">
+      <label>From<input type="date" value={value.from} max={value.to || today()} onChange={event => onChange({ ...value, from: event.target.value })} /></label><span aria-hidden="true">–</span>
       <label>To<input type="date" value={value.to} min={value.from} max={today()} onChange={event => onChange({ ...value, to: event.target.value })} /></label>
     </div>}
   </div>
@@ -125,8 +126,7 @@ export function UsageDashboard({ balance, models }) {
     </section>
     <section className="dbx-report-card">
       <div className="dbx-report-head"><div><h2>Hourly usage</h2><small>Last 30 days</small></div>
-        <label className="dbx-hour-filter">Filter models<input type="search" value={filter} maxLength={180}
-          onChange={event => { setFilter(event.target.value); setPage(1) }} placeholder="Search by model" /></label></div>
+        <TableSearch label="Filter models" value={filter} onChange={value => { setFilter(value); setPage(1) }} /></div>
       {hourly.data?.items.length ? <div className="ai-table"><table aria-label="Hourly AI usage">
         <thead><tr><th scope="col">Hour</th><th scope="col">Model</th><th scope="col">API key</th>{headingCells}</tr></thead>
         <tbody>{hourly.data.items.map(item => <tr key={JSON.stringify([item.hour, item.model, item.key])}>
@@ -135,7 +135,7 @@ export function UsageDashboard({ balance, models }) {
         </tr>)}</tbody>
       </table></div> : <ReportState report={hourly} empty="No usage matches these filters." />}
       <nav className="dbx-data-pagination" aria-label="Hourly usage pages"><span>Page {page}</span>
-        <label>Rows <select value={size} onChange={event => { setSize(Number(event.target.value)); setPage(1) }}>{[10, 20, 50].map(n => <option key={n}>{n}</option>)}</select></label>
+        <RowsPerPage value={size} onChange={value => { setSize(value); setPage(1) }} />
         <button type="button" disabled={page === 1} aria-label="Previous page" onClick={() => setPage(page - 1)}><ChevronLeft size={17} aria-hidden="true" /></button>
         <button type="button" disabled={!hourly.data?.hasMore} aria-label="Next page" onClick={() => setPage(page + 1)}><ChevronRight size={17} aria-hidden="true" /></button>
       </nav>
@@ -170,8 +170,12 @@ export function WorkspaceOverview({ onUsage, onApps, theme }) {
     </section>
     <section className="dbx-report-card"><div className="dbx-report-head"><h2><BarChart3 size={19} aria-hidden="true" />AI usage</h2>
       <button type="button" onClick={onUsage}>View usage <ArrowRight size={16} aria-hidden="true" /></button></div>
-      <Stats values={summary.data ? [['Requests', number(summary.data.all.requests)], ['Input tokens', number(summary.data.all.input)], ['Output tokens', number(summary.data.all.output)]]
-        : [['Requests', '—'], ['Input tokens', '—'], ['Output tokens', '—']]} />
+      <dl className="dbx-overview-metrics">
+        <div><dt>Sandbox spend</dt><dd>{summary.data ? credit(summary.data.all.costSubcredits) + ' credits' : '—'}</dd></div>
+        <div><dt>Total tokens</dt><dd>{summary.data ? number(summary.data.all.input + summary.data.all.output) : '—'}</dd></div>
+        <div><dt>Requests</dt><dd>{summary.data ? number(summary.data.all.requests) : '—'}</dd></div>
+      </dl>
+      {summary.error && <p role="alert">{summary.error}</p>}
     </section>
     <section className="dbx-report-card dbx-overview-hosting"><div className="dbx-report-head">
       <div><h2>Container Hosting</h2><p>Launch the demo container and check its private preview.</p></div>

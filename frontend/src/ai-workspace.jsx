@@ -1,92 +1,69 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Code2, KeyRound, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react'
+import { ArrowUp, Copy as CopyIcon, KeyRound, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react'
 import { api } from './api'
+import graniteLogo from './model-logos/ibm-granite.webp'
+import mistralLogo from './model-logos/mistral.webp'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 
 const dollars = (milli) => '$' + (milli / 1000).toFixed(3)
 const credits = (subcredits) => (subcredits / 10000000).toFixed(7).replace(/\.?0+$/, '')
+const modelDetails = {
+  '@cf/ibm-granite/granite-4.0-h-micro': { name: 'IBM Granite 4.0 H Micro', logo: graniteLogo, context: 131000 },
+  '@cf/mistralai/mistral-small-3.1-24b-instruct': { name: 'Mistral Small 3.1', logo: mistralLogo, context: 128000 },
+}
 const modelName = (model) => ({ 'workers-granite': 'Granite', 'workers-mistral': 'Mistral' })[model.id] ?? model.id
 
-function Copy({ value, label }) {
+export function ModelMark({ model }) {
+  const logo = modelDetails[model.model]?.logo
+  return <span className="dbx-model-icon" aria-hidden="true">{logo
+    ? <img src={logo} alt="" width="22" height="22" decoding="async" />
+    : <MessageSquare size={16} />}</span>
+}
+
+export function Copy({ value, label, iconOnly = false }) {
   const [status, setStatus] = useState('')
-  return <span className="ai-copy">
-    <button type="button" onClick={async () => {
+  return <span className={iconOnly ? "ai-copy dbx-inline-copy" : "ai-copy"}>
+    <button type="button" aria-label={label} title={label} onClick={async () => {
       try {
         await navigator.clipboard.writeText(value)
         setStatus('Copied')
       } catch {
         setStatus('Select and copy the text.')
       }
-    }}>{label}</button>
+    }}>{iconOnly ? <CopyIcon size={15} aria-hidden="true" /> : label}</button>
     <small role="status">{status}</small>
   </span>
 }
 
-export function AIOverview({ enabled, onKeys }) {
-  const base = window.location.origin + '/v1'
-  const example = [
-    'import os',
-    'from openai import OpenAI',
-    '',
-    'client = OpenAI(',
-    `    base_url="${base}",`,
-    '    api_key=os.environ["DOCKBENCH_API_KEY"],',
-    ')',
-    'result = client.chat.completions.create(',
-    '    model="workers-granite",',
-    '    messages=[{"role": "user", "content": "Explain containers."}],',
-    ')',
-    'print(result.choices[0].message.content)',
-  ].join('\n')
-  if (onKeys) return <section className="ai-quick-start" aria-labelledby="ai-quick-start-heading">
-    <div className="ai-quick-start-intro">
-      <h2 id="ai-quick-start-heading">AI API Quick Start</h2>
-      <p>Connect to Dockbench with the OpenAI SDK or an OpenAI-compatible client.</p>
-    </div>
-    <div className="ai-quick-start-inner">
-      <div className="ai-endpoint ai-base-url"><div><small>Base URL</small><code>{base}</code></div><Copy value={base} label="Copy base URL" /></div>
-      <h3><Code2 size={17} aria-hidden="true" /> Getting Started</h3>
-      <div className="ai-instructions">
-        <strong>Authentication</strong>
-        <p>Create a Dockbench API key and pass it as a Bearer token with your requests.</p>
-        <button type="button" onClick={onKeys}>Open API Keys</button>
-      </div>
-      <details className="ai-instructions" open>
-        <summary>Python SDK example</summary>
-        <pre>{example}</pre>
-        <Copy value={example} label="Copy example" />
-      </details>
-    </div>
-  </section>
-  return <section className="panel ai-panel">
-    <div className="section-head"><h2>AI API</h2><span className={'state ' + (enabled ? 'good' : '')}>{enabled ? 'Available' : 'Unavailable'}</span></div>
-    <div className="ai-endpoint"><div><small>Base URL</small><code>{base}</code></div><Copy value={base} label="Copy base URL" /></div>
-    <details>
-      <summary>Python SDK example</summary>
-      <pre>{example}</pre>
-      <Copy value={example} label="Copy example" />
-    </details>
-  </section>
+function ModelPrice({ value }) {
+  return Number.isFinite(value)
+    ? <span className="dbx-model-price"><strong>{dollars(value)}</strong><small>per 1M tokens</small></span>
+    : <span className="dbx-model-unavailable">—</span>
 }
 
 export function ModelCatalog({ models }) {
   if (!models.length) return <p className="empty">Metered models are unavailable in this workspace.</p>
-  return <section className="ai-panel">
-    <div className="section-head"><h2>Model catalog</h2><small>1 sandbox credit = $0.01 simulated</small></div>
-    <div className="ai-table dbx-model-catalog" tabIndex={0}><table aria-label="AI models and rates">
-      <thead><tr><th scope="col">Model name</th><th scope="col">Input / 1M tokens</th><th scope="col">Output / 1M tokens</th><th scope="col">Cache read / 1M tokens</th><th scope="col">Context</th></tr></thead>
-      <tbody>{models.map(model => <tr key={model.id}>
-        <th scope="row"><span className="dbx-model-name">
-          <span className="dbx-model-icon"><MessageSquare size={16} aria-hidden="true" /></span>
-          <span><strong>{modelName(model)}</strong><code>{model.id}</code></span>
-          <Copy label="Copy model ID" value={model.id} />
-        </span></th>
-        <td>{dollars(model.pricing.inputMilliUSDPerMillion)}</td><td>{dollars(model.pricing.outputMilliUSDPerMillion)}</td>
-        <td>{Number.isFinite(model.pricing.cacheReadMilliUSDPerMillion) ? dollars(model.pricing.cacheReadMilliUSDPerMillion) : '—'}</td>
-        <td>{Number.isSafeInteger(model.contextTokens) ? model.contextTokens.toLocaleString() : '—'}</td>
-      </tr>)}</tbody>
+  return <section className="ai-panel dbx-model-panel">
+    <div className="section-head"><h2>Model catalog</h2><small>Sandbox rates</small></div>
+    <div className="ai-table dbx-model-catalog dbx-model-flat" tabIndex={0}><table aria-label="AI models and rates">
+      <thead><tr><th scope="col">Model ID</th><th scope="col">Context length</th><th scope="col">Input price</th><th scope="col">Cache price</th><th scope="col">Output price</th></tr></thead>
+      <tbody>{models.map(model => {
+        const details = modelDetails[model.model]
+        const context = model.contextTokens ?? details?.context
+        return <tr key={model.id}>
+          <th scope="row"><span className="dbx-model-name">
+            <ModelMark model={model} />
+            <span className="dbx-model-identity"><span><code>{model.id}</code><Copy label={'Copy model ID ' + model.id} value={model.id} iconOnly /></span>
+              <small>{details?.name ?? modelName(model)}</small></span>
+          </span></th>
+          <td>{Number.isSafeInteger(context) ? context.toLocaleString('en-US') : '—'}</td>
+          <td><ModelPrice value={model.pricing.inputMilliUSDPerMillion} /></td>
+          <td><ModelPrice value={model.pricing.cacheReadMilliUSDPerMillion} /></td>
+          <td><ModelPrice value={model.pricing.outputMilliUSDPerMillion} /></td>
+        </tr>
+      })}</tbody>
     </table></div>
-    <small className="dbx-catalog-note">A dash means Dockbench has no published value.</small>
+    <small className="dbx-catalog-note">Context length is the model’s capacity. Dockbench API requests accept up to 3,000 UTF-8 bytes of text.</small>
   </section>
 }
 
@@ -130,6 +107,11 @@ export function Playground({ models, busy, run, onCompletion, hasCredits }) {
     input.current?.focus()
   }
 
+  const modelControl = <label className="dbx-chat-model"><span>Model <small>{models.length} available</small></span>
+    <select aria-label="Model" value={model.id} onChange={event => setSelected(event.target.value)} disabled={!!busy}>
+      {models.map(item => <option key={item.id} value={item.id}>{modelName(item)}</option>)}
+    </select>
+  </label>
   const paymentChoice = stellarChatModule && <div className="chat-payment-bar">
     <label>
       Payment method
@@ -148,6 +130,7 @@ export function Playground({ models, busy, run, onCompletion, hasCredits }) {
     {paymentChoice}
     <section className="chat-workspace" data-history-open={historyOpen}>
     <aside id="chat-history" className="chat-history" aria-label="Chat history" hidden={!historyOpen}>
+      {modelControl}
       <button type="button" className="chat-new-thread" disabled={!!busy} onClick={() => openThread(null)}><Plus size={16} aria-hidden="true" />New chat</button>
       <div className="chat-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
       {visibleThreads.length ? <ul>{visibleThreads.map((thread) => <li key={thread.id}><button type="button"
@@ -175,6 +158,7 @@ export function Playground({ models, busy, run, onCompletion, hasCredits }) {
         <div className="chat-messages" role="log" aria-label="Conversation" aria-busy={busy === 'playground'}>
           {turns.map((turn, index) => <article key={index} className={`ai-turn ${turn.role}`}>
             <strong>{turn.role === 'user' ? 'You' : turn.model}</strong><p>{turn.content}</p>
+            {turn.role === 'assistant' && <Copy label="Copy response" value={turn.content} iconOnly />}
             {turn.usage && <small>{turn.usage.prompt_tokens} input tokens · {turn.usage.completion_tokens} output tokens · {credits(turn.costSubcredits)} sandbox credits debited</small>}
           </article>)}
         </div>
@@ -204,11 +188,14 @@ export function Playground({ models, busy, run, onCompletion, hasCredits }) {
         await onCompletion(result)
       })
     }}>
-        <textarea ref={input} aria-label="Message" placeholder="Write a message…" value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} aria-describedby="conversation-size" required disabled={!!busy} />
+        <textarea ref={input} aria-label="Message" placeholder="Write a message…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={event => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.form.requestSubmit()
+          }
+        }} rows={2} aria-describedby="conversation-size" required disabled={!!busy} />
         <div className="composer-foot">
-          <label>Model<select value={model.id} onChange={(event) => setSelected(event.target.value)} disabled={!!busy}>
-            {models.map((item) => <option key={item.id} value={item.id}>{modelName(item)}</option>)}
-          </select></label>
+          {!historyOpen && modelControl}
           <small id="conversation-size">{overLimit ? 'Conversation limit reached. Shorten the message or start a new chat.' : `${bytes} / 3,000 bytes`}</small>
           <button className="primary chat-send" aria-label={busy === 'playground' ? 'Sending message' : 'Send message'} title="Send message"
             disabled={!!busy || !draft.trim() || overLimit || !hasCredits}><span>Send</span><ArrowUp size={16} aria-hidden="true" /></button>
