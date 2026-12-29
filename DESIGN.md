@@ -6,24 +6,24 @@ Dockbench is a developer workspace for AI inference and metered containers. A ne
 
 ## Reference and identity
 
-The [SumoPod guide](https://docs.sumopod.com/introduction) informs service-first navigation, compact controls, and a visible deployment summary before the primary action. The [SumoPod homepage](https://sumopod.com/) informs the progression from a short product statement to a workspace entry point. Dockbench uses its own content, wordmark, component proportions, and mint-on-ink palette. The landing opens with a left-aligned headline and a compact two-row service index. Those rows explain the actual meter units and are not a live status feed.
+The [SumoPod guide](https://docs.sumopod.com/introduction) informs service-first navigation, compact controls, and a visible deployment summary before the primary action. The [SumoPod homepage](https://sumopod.com/) informs the progression from a short product statement to a workspace entry point. Dockbench uses its own content, wordmark, component proportions, and slate-blue dark palette drawn from the Dockbench mark. The landing opens with a left-aligned headline and a compact two-row service index. Those rows explain the actual meter units and are not a live status feed.
 
 ## Foundations
 
 | Token | Dark | Light | Role |
 | --- | --- | --- | --- |
-| Canvas | `#10191c` | `#edf3f1` | Main workspace |
-| Rail | `#111e22` | `#f2f7f5` | Sidebar and top bar |
-| Surface | `#17262a` | `#ffffff` | Forms, cards, dialogs |
-| Divider | `#365056` | `#bdcfca` | Structural boundaries |
-| Text | `#eef5f3` | `#172a2a` | Main copy and values |
-| Muted | `#a9bfbb` | `#496260` | Supporting labels |
-| Action | `#a1e0ce` | `#205e54` | Primary action and focus |
-| Action ink | `#0c2520` | `#ffffff` | Label on the action fill |
+| Canvas | `#151b26` | `#edf3f1` | Main workspace |
+| Rail | `#182130` | `#f2f7f5` | Sidebar and top bar |
+| Surface | `#1e2838` | `#ffffff` | Forms, cards, dialogs |
+| Divider | `#39485f` | `#bdcfca` | Structural boundaries |
+| Text | `#edf2f9` | `#172a2a` | Main copy and values |
+| Muted | `#aebbd0` | `#496260` | Supporting labels |
+| Action | `#9fb4db` | `#205e54` | Primary action and focus |
+| Action ink | `#172139` | `#ffffff` | Label on the action fill |
 
 Use Segoe UI with system fallbacks. The landing headline is 36–64 px. Workspace titles are 24–32 px. Section headings are 16–20 px and body text is 14–16 px. Use monospace only for code, addresses and API values. Use tabular figures for amounts, metered units and ledger values.
 
-Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary controls have a neutral surface. Make the selected navigation row distinguishable by a background, weight, and left indicator. Public landing and sign-in are dark. The workspace supports system, dark and light modes.
+Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary controls have a neutral surface. Make the selected navigation row distinguishable by a background, weight, and left indicator. Public landing and sign-in are dark. The workspace supports system, dark and light modes. Keep dark surfaces desaturated and reserve the softer logo blue for actions, focus and the selected navigation indicator. Use semantic colors for status feedback.
 
 ## Screen composition
 
