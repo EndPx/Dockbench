@@ -142,7 +142,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (session?.user && (route === '/' || authRoutes[route])) window.location.replace('/dashboard')
+    if (session?.user && authRoutes[route]) window.location.replace('/dashboard')
     if (session && !session.user && workspaceRoute) window.location.replace('/login')
   }, [route, session, workspaceRoute])
 
@@ -315,7 +315,7 @@ function App() {
     window.location.replace('/dashboard')
   })
 
-  if (user && (route === '/' || authRoutes[route])) {
+  if (user && authRoutes[route]) {
     return <main className="auth-redirect" role="status">Opening your dashboard?</main>
   }
   if (user ? !workspaceRoute : !authMode) {
