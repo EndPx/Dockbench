@@ -1,32 +1,39 @@
-# Dockbench Pay per Token
+# Dockbench
 
-Fund a Stellar Testnet session, stream one AI response, and reconcile its exact token cost against an on-chain payout and refund. The Stellar MPP SDK verifies the usage voucher and closes the channel. Dockbench posts the verified receipt to Usage and Billing.
+Dockbench is a workspace for AI inference and container deployments. Its Stellar Testnet payment option meters AI usage by token and settles a channel on-chain, with the unused deposit returned to the funding wallet.
 
-**Stellar Hacks: Full Orbit · Stellar Testnet · Browser-verified local candidate**
+**Stellar Hacks: Full Orbit ? Stellar Testnet ? MOCKUSDC**
 
-**License:** MIT for EndPx-owned Dockbench code in the submission snapshot. Screenshot distribution and third-party materials have separate terms. [License](LICENSE) · [Notices](NOTICE)
+- [Live Dockbench dashboard](https://dockbench.endpx.workers.dev/dashboard)
+- [Judge walkthrough and implementation notes](docs/STELLAR-FULL-ORBIT.md)
+- [Clean run and receipt replay](docs/stellar-judge/RUN.md)
+- [License](LICENSE) and [third-party notices](NOTICE)
 
-[Judge walkthrough](docs/STELLAR-FULL-ORBIT.md#judge-walkthrough) · [Clean run and receipt replay](docs/stellar-judge/RUN.md) · [Evidence and source audit](docs/STELLAR-FULL-ORBIT.md)
+## Stellar Testnet payment flow
 
+1. Sign in with Privy and select **Stellar Testnet** in Chat on an environment with Stellar payments enabled.
+2. Review the quoted reservation, token prices, wallet, and network fee. Approve each transaction with your linked Stellar wallet.
+3. Send a message. Dockbench measures the actual input and output tokens and records the payment receipt.
+4. Close the channel to settle the amount owed and receive the unused deposit. An unused channel follows the contract's owner refund flow when the refund ledger is reached.
+5. Open **Usage** to review the settlement and its Stellar Explorer link.
 
+### Verified Testnet evidence
 
-Local Chrome run, 27 December 2026. The session settled **9,753** and refunded **9,990,247** base units of Dockbench-issued `MOCKUSDC` on Stellar Testnet. [Verify the close transaction](https://stellar.expert/explorer/testnet/tx/3438f53d83530f981a9293a75d8ea8166a7b035fee99ae99f9eea372fdda6ec9)
+| Test | Payout | Refund | Receipt |
+| --- | ---: | ---: | --- |
+| Account A, 41 input and 31 output tokens | 0.0001598 MOCKUSDC | 0.9997207 MOCKUSDC | [Paid settlement](https://stellar.expert/explorer/testnet/tx/b70c083dfe92dfad3a8f91d3aa1c71e2679b3cb60f7660a6ece6ef189a8a0eeb) |
+| Account B, 42 input and 26 output tokens | 0.0001424 MOCKUSDC | 0.9997015 MOCKUSDC | [Paid settlement](https://stellar.expert/explorer/testnet/tx/0f29bda7be3cd49130fb622de610748b140e21f94ce03a8942891be6ff3f5ff5) |
+| Account A, unused second channel | 0 MOCKUSDC | 0.9997207 MOCKUSDC | [Full refund](https://stellar.expert/explorer/testnet/tx/fdf0ac0fb1c97238ec1445a42a179f8198ec10662fd6756cfa7d927085eaa2eb) |
 
-1. In **Chat → Stellar MPP Session**, use the provisioned demo account to open and fund the channel with 1 MOCKUSDC Testnet.
-2. Run inference. The response streams with a **final cost pending** label. Provider-reported input and output counts determine the final commitment at 11 and 37 base units per token.
-3. Close the session. Match payout, refund and the explorer receipt with the Usage and Billing entry after reloading.
+Each account saw its own receipts. Replaying a completed request returned the same result and receipt without creating another debit. Account A opened its second channel from its remaining Testnet balance.
 
-This submission builds on the existing Dockbench workspace. The Stellar channel, measured AI usage, settlement reconciliation and judge workflow are the work for Full Orbit. Field Notes, OCI and deployment billing are outside the judge walkthrough.
+The current public source includes the Stellar integration. The public dashboard still uses credit billing while the production Stellar routes are staged.
 
-## Menjalankan demo lokal
+## Run locally
 
-Siapkan Go 1.27 atau lebih baru, Node.js 22.12 atau lebih baru, PostgreSQL dan Redis. Jalankan PostgreSQL dan Redis khusus Dockbench di loopback. Pada mesin pengujian keduanya berjalan secara native di Ubuntu WSL dan diteruskan ke loopback Windows.
+Requirements: Go 1.27 or later, Node.js 22.12 or later, pnpm, PostgreSQL, and Redis. Use a dedicated local database and Redis instance. The API runs PostgreSQL migrations at startup.
 
-Di mesin ini servis WSL sudah disiapkan. Untuk menghidupkan ulang keduanya, jalankan `wsl -d Ubuntu -- bash ./scripts/start-native-services.sh` dari root repo. Di komputer lain, siapkan database `dockbench` dan Redis lokal, lalu sesuaikan URL di bawah. Migrasi PostgreSQL jalan otomatis saat API dimulai.
-
-Pada sesi demo 19 Desember 2026, PostgreSQL Dockbench berjalan di `55434` karena cluster lain memakai `55432`. Gunakan port `55434` di `DATABASE_URL` selama servis lokal tersebut masih berjalan. Redis Dockbench tetap memakai `56379`.
-
-Dari root repo, buka dua terminal PowerShell.
+From the repository root, open two terminals. In the first one, start the backend. Adjust the example credentials and ports to match your local services.
 
 ```powershell
 cd backend
@@ -35,62 +42,50 @@ $env:REDIS_URL = 'redis://127.0.0.1:56379/0'
 go run .
 ```
 
+In the second terminal, start the frontend.
+
 ```powershell
 cd frontend
-pnpm.cmd install --frozen-lockfile
-pnpm.cmd run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
-Buka [Dockbench](http://127.0.0.1:4173). Vite meneruskan `/api` ke Go di `127.0.0.1:8090`. Untuk berhenti, tekan `Ctrl+C` di setiap terminal. Demo membutuhkan kedua proses dan layanan lokal tetap berjalan.
+Open [Dockbench locally](http://127.0.0.1:4173). Vite forwards API calls to the backend on port 8090. For example environment values, see [.env.example](.env.example).
 
-| Variabel backend | Nilai untuk demo |
+| Backend settings | Purpose |
 | --- | --- |
-| `DATABASE_URL` | URL PostgreSQL lokal. Contoh di atas memakai kredensial khusus database demo. |
-| `REDIS_URL` | URL Redis lokal. |
-| `AI_API_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Kosong untuk mode Demo. Untuk mode provider, isi ketiganya dengan endpoint OpenAI-compatible, key yang sudah memiliki kuota yang diizinkan, dan ID model. |
-| `DOCKBENCH_DOCKER_CONTEXT` | Isi dengan konteks Docker lokal, misalnya `desktop-linux` pada Windows dengan Docker Desktop. Jika kosong, fitur deployment dinonaktifkan. |
+| `DATABASE_URL` and `REDIS_URL` | PostgreSQL and Redis connections |
+| `AI_API_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` | Configure an OpenAI-compatible provider for live inference. Leave them unset for demo mode. |
+| `DOCKBENCH_DOCKER_CONTEXT` | Select the authorized Docker context for container deployments. |
 
-### Login dengan kode email
+If using the optional Supabase email code flow, enable email authentication and delivery in the appropriate Supabase project, include `{{ .Token }}` in its sign-in and signup templates, and set `DOCKBENCH_SUPABASE_EMAIL_OTP=1`. See the [Supabase email authentication guide](https://supabase.com/docs/guides/auth/auth-email-passwordless).
 
-Pada proyek Supabase yang dipakai Dockbench, aktifkan Email Auth, pastikan pengiriman email tersedia, dan sertakan `{{ .Token }}` di template **Magic link or OTP** dan **Confirm sign up**. Setelah template dan pengiriman siap, set `DOCKBENCH_SUPABASE_EMAIL_OTP=1` di API Dockbench. Login dengan kode memakai akun Dockbench yang sudah terdaftar dan email yang dikonfirmasi oleh Supabase. [Panduan kode email Supabase](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+## Try the workspace
 
-### Menyiapkan container Field Notes
+1. Register and sign in to the dashboard.
+2. Top up sandbox credits in **Billing**.
+3. Send a prompt in **Chat** and review the debit in **Usage**.
+4. Open **Apps** to choose a Docker Compose template. **Pods** requires an authorized OCI runtime. See the [application template guide](docs/APP-TEMPLATES.md).
+5. Sign out and back in to verify that your activity remains available.
 
-Jalankan dari root repo dengan Docker Desktop dalam mode Linux, lalu set konteks yang sama di terminal API sebelum `go run .`.
+For the Field Notes demo workload, build the Docker image in the same context configured for the backend.
 
 ```powershell
 docker --context desktop-linux build --tag dockbench-field-notes:local ./demo
 $env:DOCKBENCH_DOCKER_CONTEXT = 'desktop-linux'
 ```
 
-Dockbench memakai image lokal yang dibangun dari `demo/`. Container menjalankan server HTTP di loopback internal tanpa port yang dipublikasikan. **Open preview** membuka URL di origin Dockbench melalui sesi pemilik, misalnya `http://127.0.0.1:4173/api/deployments/<id>/preview`.
+Dockbench provides a preview to the deployment owner through the workspace origin. The demo workload does not publish a standalone host port.
 
-Untuk memeriksa container dan log saat demo berjalan:
+## Verification and deployment
+
+Run the Go tests from `backend` and the production frontend build from `frontend`.
 
 ```powershell
-docker --context desktop-linux ps --filter 'label=io.dockbench.template=field-notes'
-docker --context desktop-linux logs dockbench-field-notes-<id>
+go test ./...
+pnpm run build
 ```
 
-## Alur demo
+For optional database integration tests, configure dedicated PostgreSQL and Redis instances, set `DOCKBENCH_INTEGRATION=1`, and run `go test -p 1 -count=1 -v ./...` from `backend`.
 
-1. Buat akun baru. Dashboard menampilkan saldo awal 0 kredit.
-2. Buka **Billing**, pilih 10 kredit, lalu konfirmasi checkout **Sandbox**. Saldo naik menjadi 10 dan riwayat menampilkan satu top-up.
-3. Buka **AI Playground**, kirim prompt, lalu periksa hasil berlabel **Demo**. Saldo turun menjadi 9 dan riwayat mencatat 1 kredit. Mode Demo memakai respons simulasi lokal.
-4. Buka **Apps (Services)** → **Add App** untuk memilih template. Gunakan **Pods** untuk menyiapkan workload saat runtime OCI tersedia dan akun mendapat akses. [Panduan template](docs/APP-TEMPLATES.md)
-5. Logout dan login kembali untuk melihat riwayat akun yang sama.
-
-Checkout **Sandbox** adalah simulasi lokal. Integrasi Managed Payment SumoPod memerlukan API key sandbox dan verifikasi status pembayaran dari server. Panggilan ke provider AI eksternal memerlukan konfigurasi dan kuota yang tersedia.
-
-Pada mesin demo, penerimaan AI juga memakai llama.cpp di `http://127.0.0.1:18091/v1` dengan model `qwen2.5-0.5b-instruct`. Jika server model lokal tersebut sedang berjalan, set `AI_API_BASE_URL` dan `AI_MODEL` dengan nilai di atas dan gunakan `AI_API_KEY=dockbench-local` sebagai nilai dummy untuk sesi demo itu. Playground menampilkan **Live** saat benar-benar memanggil endpoint model lokal.
-
-## Hasil uji lokal
-
-- Build Vite, `go vet` dan `TestNativeIntegration` lulus dengan PostgreSQL 18.7 dan Redis 8.0.5.
-- Edge memakai frontend dan API lokal tanpa intersepsi. Register, checkout Sandbox, AI Demo, riwayat dan logout setelah reload lulus. Saldo teramati `0 → 10 → 9`.
-- Uji API memeriksa cookie HttpOnly, replay checkout, saldo tidak cukup, pembatasan akun lain, dan penolakan deployment saat runtime mati.
-- Uji integrasi Go menguji konfirmasi dan permintaan AI bersamaan serta refund lewat provider HTTP uji yang gagal atau memberi respons tak valid.
-- Pada 19 Desember 2026, browser Orca membuka tautan **Open preview** dari status **Running** dan menampilkan **Field Notes** serta **Along the ridge**. Docker Desktop melaporkan container aktif dan log mencatat permintaan preview.
-- Gladi browser REA pada tanggal yang sama mencatat registrasi, top-up Sandbox 10 kredit, respons **Live** `42` dari model lokal, saldo 9 dan histori debit, deploy, preview HTTP 200, serta Stop dengan status `stopped` (`ev_c8e8337dcbafae5a10547c945b9fc37ca8024f492fa3981dffd87b873e6be255`).
-
-Ulangi tes database dari direktori `backend` dengan `$env:DOCKBENCH_INTEGRATION='1'; go test -p 1 -count=1 -v ./...`. Saat memori Windows terbatas, gunakan `$env:GOMAXPROCS='2'; $env:GOGC='35'; $env:GOMEMLIMIT='500MiB'` sebelum menjalankan Go.
+GitHub is the source of truth for releases. Deploy a selected GitHub commit to the authorized VPS, build from that checkout, and supply production credentials through the deployment environment. See the walkthrough for the Stellar configuration and receipt-verification procedure.
