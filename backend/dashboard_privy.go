@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -49,7 +51,7 @@ func configureDashboardPrivy(a *app) (*dashboardPrivyAuth, error) {
 	}}, nil
 }
 
-func (p *dashboardPrivyAuth) verifiedEmail(ctx context.Context, did string) (string, error) {
+func (p *dashboardPrivyAuth) accountEmail(ctx context.Context, did string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.privy.io/v1/users/"+url.PathEscape(did), nil)
 	if err != nil {
 		return "", err
@@ -67,23 +69,62 @@ func (p *dashboardPrivyAuth) verifiedEmail(ctx context.Context, did string) (str
 	var profile struct {
 		ID       string `json:"id"`
 		Accounts []struct {
-			Type       string `json:"type"`
-			Address    string `json:"address"`
-			VerifiedAt int64  `json:"verified_at"`
+			Type             string `json:"type"`
+			Address          string `json:"address"`
+			Email            string `json:"email"`
+			ChainType        string `json:"chain_type"`
+			ConnectorType    string `json:"connector_type"`
+			WalletClientType string `json:"wallet_client_type"`
+			WalletClient     string `json:"wallet_client"`
+			VerifiedAt       int64  `json:"verified_at"`
+			FirstVerifiedAt  int64  `json:"first_verified_at"`
+			LatestVerifiedAt int64  `json:"latest_verified_at"`
 		} `json:"linked_accounts"`
 	}
 	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&profile); err != nil || profile.ID != did {
 		return "", errors.New("Privy user identity mismatch")
 	}
+	var googleEmail string
+	externalWallet := false
 	for _, account := range profile.Accounts {
-		if account.Type == "email" && account.VerifiedAt > 0 {
-			email := strings.ToLower(strings.TrimSpace(account.Address))
-			if parsed, err := mail.ParseAddress(email); err == nil && parsed.Address == email && len(email) <= 254 {
+		if account.VerifiedAt <= 0 && account.FirstVerifiedAt <= 0 && account.LatestVerifiedAt <= 0 {
+			continue
+		}
+		switch account.Type {
+		case "email":
+			if email := validPrivyEmail(account.Address); email != "" {
 				return email, nil
+			}
+		case "google_oauth":
+			googleEmail = validPrivyEmail(account.Email)
+		case "wallet":
+			if account.ChainType != "ethereum" || account.ConnectorType == "embedded" ||
+				account.WalletClientType == "privy" || account.WalletClient == "privy" ||
+				len(account.Address) != 42 || !strings.HasPrefix(account.Address, "0x") {
+				continue
+			}
+			if _, err := hex.DecodeString(account.Address[2:]); err == nil {
+				externalWallet = true
 			}
 		}
 	}
-	return "", errors.New("verified Privy email unavailable")
+	if googleEmail != "" {
+		return googleEmail, nil
+	}
+	if externalWallet {
+		digest := sha256.Sum256([]byte(did))
+		return hex.EncodeToString(digest[:24]) + "@wallet.dockbench.invalid", nil
+	}
+	return "", errors.New("supported verified Privy account unavailable")
+}
+
+func validPrivyEmail(value string) string {
+	email := strings.ToLower(strings.TrimSpace(value))
+	parsed, err := mail.ParseAddress(email)
+	if err != nil || parsed.Address != email || len(email) > 254 || strings.HasSuffix(email, "@wallet.dockbench.invalid") {
+		return ""
+	}
+	return email
 }
 
 var errPrivyAccountConflict = errors.New("dashboard account is already registered")
@@ -114,9 +155,9 @@ func (a *app) dashboardPrivySession(w http.ResponseWriter, r *http.Request, did 
 		problem(w, 409, "Use Link Privy from your signed-in account.")
 		return
 	}
-	email, err := a.dashboardPrivy.verifiedEmail(r.Context(), did)
+	email, err := a.dashboardPrivy.accountEmail(r.Context(), did)
 	if err != nil {
-		problem(w, 403, "Verify your email with Privy to continue.")
+		problem(w, 403, "Sign in with a verified email, Google account, or external wallet.")
 		return
 	}
 	err = pgx.BeginFunc(r.Context(), a.db, func(tx pgx.Tx) error {

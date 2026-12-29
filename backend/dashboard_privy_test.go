@@ -132,3 +132,44 @@ func TestDashboardPrivyLifecycle(t *testing.T) {
 		t.Fatal("logout did not invalidate the cookie")
 	}
 }
+
+func TestDashboardPrivyAccountEmail(t *testing.T) {
+	const did = "did:privy:fixture"
+	for _, tt := range []struct {
+		name, accounts, email string
+		wantWallet, invalid  bool
+	}{
+		{name: "email OTP", accounts: `[{"type":"email","address":"user@example.invalid","verified_at":42}]`, email: "user@example.invalid"},
+		{name: "Google", accounts: `[{"type":"google_oauth","email":"User@Example.Invalid","first_verified_at":42}]`, email: "user@example.invalid"},
+		{name: "external wallet only", accounts: `[{"type":"wallet","chain_type":"ethereum","address":"0x0000000000000000000000000000000000000123","wallet_client_type":"metamask","latest_verified_at":42}]`, wantWallet: true},
+		{name: "embedded wallet", accounts: `[{"type":"wallet","chain_type":"ethereum","address":"0x0000000000000000000000000000000000000123","connector_type":"embedded","verified_at":42}]`, invalid: true},
+		{name: "unverified Google", accounts: `[{"type":"google_oauth","email":"user@example.invalid"}]`, invalid: true},
+		{name: "reserved wallet identifier", accounts: `[{"type":"email","address":"test@wallet.dockbench.invalid","verified_at":42}]`, invalid: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			auth := &dashboardPrivyAuth{gate: &stellarPrivyGate{appID: "fixture"}, appSecret: "fixture"}
+			auth.client = &http.Client{Transport: privyFixtureTransport(func(_ *http.Request) (*http.Response, error) {
+				payload := fmt.Sprintf(`{"id":%q,"linked_accounts":%s}`, did, tt.accounts)
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(payload))}, nil
+			})}
+			email, err := auth.accountEmail(t.Context(), did)
+			if tt.invalid {
+				if err == nil {
+					t.Fatal("accepted an unsupported or unverified login identity")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.wantWallet {
+				again, err := auth.accountEmail(t.Context(), did)
+				if err != nil || again != email || !strings.HasSuffix(email, "@wallet.dockbench.invalid") {
+					t.Fatal("wallet account did not get a stable, reserved identifier")
+				}
+			} else if email != tt.email {
+				t.Fatalf("account email = %q, want %q", email, tt.email)
+			}
+		})
+	}
+}
