@@ -1,0 +1,2455 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Dockbench AI Router and Container Hosting API",
+    "version": "2026-12-29",
+    "description": "Contract for the active InstaBox release. Browser payment sessions are owner-scoped and both products use Stellar Testnet MOCKUSDC. Hosting is an approved-account canary for a pinned HTTP image."
+  },
+  "servers": [
+    {
+      "url": "https://dockbench.endpx.workers.dev"
+    }
+  ],
+  "tags": [
+    {
+      "name": "AI inference"
+    },
+    {
+      "name": "AI payment sessions"
+    },
+    {
+      "name": "Container Hosting"
+    }
+  ],
+  "paths": {
+    "/api/ai/stellar/config": {
+      "get": {
+        "operationId": "getAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Read payment configuration",
+        "security": [
+          {
+            "DashboardSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarConfig"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status503"
+          }
+        },
+        "description": "Discover the currently enabled Stellar inference model and its input and output rates."
+      }
+    },
+    "/api/ai/stellar/session/quote": {
+      "get": {
+        "operationId": "quoteAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Read the verified wallet and its budget",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "Choose an open budget up to the quoted budget."
+      }
+    },
+    "/api/ai/stellar/session": {
+      "get": {
+        "operationId": "inspectAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Read the current payment session",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/ai/stellar/session/open": {
+      "post": {
+        "operationId": "openAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Prepare or recover a funded payment channel",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StellarBudget"
+              },
+              "example": {
+                "network": "stellar:testnet",
+                "asset": "MOCKUSDC",
+                "budgetBaseUnits": 10000000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Funded or reconciled session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "Start this request and poll consent in parallel when wallet approval is required. Retry the same account and budget after a timeout. An already reserved session keeps its original wallet and funding operation."
+      }
+    },
+    "/api/ai/stellar/session/consent": {
+      "get": {
+        "operationId": "getConsentAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Read the pending wallet approval",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingConsent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Status410"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "A 404 can mean no approval is pending. Validate the envelope, signer, recipient, amount, fee, network, operation and expiry before signing."
+      },
+      "post": {
+        "operationId": "submitConsentAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Submit the owner's approval signature",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentSignature"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Signature accepted for submission. Poll the session for confirmation."
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Status410"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/ai/stellar/session/close": {
+      "post": {
+        "operationId": "closeAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Settle or start recovery for an unused channel",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current settled or recovery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "A funded channel with no voucher follows the owner-approved refund flow. An open session with data.recovery equal to waiting-ledger needs another close request after eligibility, plus the next wallet approval. A settled session returns the same receipt when replayed."
+      }
+    },
+    "/api/ai/stellar/session/next": {
+      "post": {
+        "operationId": "rotateAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "Rotate the current settled session",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The previous settlement remains in history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/ai/stellar/settlements": {
+      "get": {
+        "operationId": "listSettlementsAI",
+        "tags": [
+          "AI payment sessions"
+        ],
+        "summary": "List confirmed settlements for this owner",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settlements"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Before"
+          }
+        ]
+      }
+    },
+    "/api/hosting/stellar/config": {
+      "get": {
+        "operationId": "getHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Read payment configuration",
+        "security": [
+          {
+            "DashboardSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostingConfig"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status503"
+          }
+        },
+        "description": "The model list is shared metadata. The hosting meter is specified by hosting.rateBaseUnits and hosting.maxSeconds."
+      }
+    },
+    "/api/hosting/stellar/session/quote": {
+      "get": {
+        "operationId": "quoteHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Read the verified wallet and its budget",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "Choose an open budget up to the smaller of the quoted budget and hosting.reserveLimitBaseUnits from config."
+      }
+    },
+    "/api/hosting/stellar/session": {
+      "get": {
+        "operationId": "inspectHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Read the current payment session",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/hosting/stellar/session/open": {
+      "post": {
+        "operationId": "openHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Prepare or recover a funded payment channel",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostingBudget"
+              },
+              "example": {
+                "network": "stellar:testnet",
+                "asset": "MOCKUSDC",
+                "budgetBaseUnits": 100000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Funded or reconciled session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "Start this request and poll consent in parallel when wallet approval is required. Retry the same account and budget after a timeout. An already reserved session keeps its original wallet and funding operation."
+      }
+    },
+    "/api/hosting/stellar/session/consent": {
+      "get": {
+        "operationId": "getConsentHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Read the pending wallet approval",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingConsent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Status410"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "A 404 can mean no approval is pending. Validate the envelope, signer, recipient, amount, fee, network, operation and expiry before signing."
+      },
+      "post": {
+        "operationId": "submitConsentHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Submit the owner's approval signature",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentSignature"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Signature accepted for submission. Poll the session for confirmation."
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Status410"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/hosting/stellar/session/close": {
+      "post": {
+        "operationId": "closeHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Stop the container and settle the channel",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current settled or recovery state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "A funded channel with no voucher follows the owner-approved refund flow. An open session with data.recovery equal to waiting-ledger needs another close request after eligibility, plus the next wallet approval. A settled session returns the same receipt when replayed."
+      }
+    },
+    "/api/hosting/stellar/session/next": {
+      "post": {
+        "operationId": "rotateHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Rotate the current settled session",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The previous settlement remains in history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StellarSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/hosting/stellar/settlements": {
+      "get": {
+        "operationId": "listSettlementsHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "List confirmed settlements for this owner",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settlements"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Before"
+          }
+        ]
+      }
+    },
+    "/api/hosting/stellar/session/runtime": {
+      "get": {
+        "operationId": "runtimeHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Read the current container state and preview",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current authorized result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostingRuntime"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        }
+      }
+    },
+    "/api/hosting/stellar/session/start": {
+      "post": {
+        "operationId": "startHosting",
+        "tags": [
+          "Container Hosting"
+        ],
+        "summary": "Start the pinned QA container",
+        "security": [
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current runtime record, including the signed preview when running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostingRuntime"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          }
+        },
+        "description": "An open funded channel is required. Repeating start for the same session returns its original runtime record. The 45-second limit stops the container, then close settles the accrued seconds."
+      }
+    },
+    "/v1/models": {
+      "get": {
+        "operationId": "listCreditModels",
+        "tags": [
+          "AI inference"
+        ],
+        "summary": "List models available to the Dockbench API key",
+        "security": [
+          {
+            "DockbenchKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligible models.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status503"
+          }
+        }
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "operationId": "createChatCompletion",
+        "tags": [
+          "AI inference"
+        ],
+        "summary": "Create a non-streaming AI completion",
+        "security": [
+          {
+            "DockbenchKey": []
+          },
+          {
+            "PrivyBearer": []
+          }
+        ],
+        "description": "Sandbox credits use a Dockbench API key. Selecting Stellar uses a linked Privy bearer token, a funded AI session, and a stable idempotency key. The API route does not need a dashboard cookie.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Payment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              },
+              "examples": {
+                "Sandbox credits": {
+                  "summary": "Text request billed to sandbox credits",
+                  "value": {
+                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "What is 12 plus 9?"
+                      }
+                    ],
+                    "stream": false
+                  }
+                },
+                "Stellar Testnet": {
+                  "summary": "One message using the model from AI Stellar config",
+                  "value": {
+                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Give one sentence about container readiness."
+                      }
+                    ],
+                    "stream": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed inference, including dockbench_payment for Stellar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAICompletion"
+                }
+              }
+            },
+            "headers": {
+              "Dockbench-Payment": {
+                "description": "Emitted for a Stellar completion.",
+                "schema": {
+                  "type": "string",
+                  "const": "stellar-testnet-mockusdc"
+                }
+              },
+              "Dockbench-Stellar-Receipt": {
+                "description": "Opaque verified Stellar voucher receipt reference.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Dockbench-Stellar-Settlement": {
+                "description": "Close transaction hash when available, including replay after close.",
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionHash"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Status500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status503"
+          }
+        },
+        "x-stellar-request-schema": {
+          "$ref": "#/components/schemas/StellarCompletionRequest"
+        }
+      }
+    },
+    "/api/ai/playground": {
+      "post": {
+        "operationId": "completePlayground",
+        "tags": [
+          "AI inference"
+        ],
+        "summary": "Create a non-streaming AI completion",
+        "security": [
+          {
+            "DashboardSession": []
+          },
+          {
+            "DashboardSession": [],
+            "PrivyBearer": []
+          }
+        ],
+        "description": "Sandbox credits use the dashboard cookie. Selecting Stellar requires the dashboard cookie plus its linked Privy token, a funded AI session, and a stable idempotency key.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Payment"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/Origin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              },
+              "examples": {
+                "Sandbox credits": {
+                  "summary": "Text request billed to sandbox credits",
+                  "value": {
+                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "What is 12 plus 9?"
+                      }
+                    ],
+                    "stream": false
+                  }
+                },
+                "Stellar Testnet": {
+                  "summary": "One message using the model from AI Stellar config",
+                  "value": {
+                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": "Give one sentence about container readiness."
+                      }
+                    ],
+                    "stream": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed inference, including dockbench_payment for Stellar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PlaygroundCredits"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StellarCompletion"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Dockbench-Payment": {
+                "description": "Emitted for a Stellar completion.",
+                "schema": {
+                  "type": "string",
+                  "const": "stellar-testnet-mockusdc"
+                }
+              },
+              "Dockbench-Stellar-Receipt": {
+                "description": "Opaque verified Stellar voucher receipt reference.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Dockbench-Stellar-Settlement": {
+                "description": "Close transaction hash when available, including replay after close.",
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionHash"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Status400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Status401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Status403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Status404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Status409"
+          },
+          "429": {
+            "$ref": "#/components/responses/Status429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Status500"
+          },
+          "502": {
+            "$ref": "#/components/responses/Status502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status503"
+          }
+        },
+        "x-stellar-request-schema": {
+          "$ref": "#/components/schemas/StellarCompletionRequest"
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "DashboardSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "dockbench_session",
+        "description": "HttpOnly dashboard session issued by the first-party Privy sign-in flow."
+      },
+      "PrivyBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Privy access token for the same linked Dockbench identity."
+      },
+      "DockbenchKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Dockbench API key issued in Dashboard → API Keys. Use for sandbox-credit API calls."
+      }
+    },
+    "parameters": {
+      "Origin": {
+        "in": "header",
+        "name": "Origin",
+        "required": true,
+        "description": "The same-origin browser supplies this header for dashboard POSTs.",
+        "schema": {
+          "type": "string",
+          "const": "https://dockbench.endpx.workers.dev"
+        }
+      },
+      "Before": {
+        "in": "query",
+        "name": "before",
+        "description": "An opaque settlement cursor returned in nextCursor for this owner and product.",
+        "schema": {
+          "$ref": "#/components/schemas/TransactionHash"
+        }
+      },
+      "Payment": {
+        "in": "header",
+        "name": "Dockbench-Payment",
+        "description": "Omit or send sandbox-credit for sandbox billing. Select stellar-testnet-mockusdc for a funded AI channel.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "sandbox-credit",
+            "stellar-testnet-mockusdc"
+          ],
+          "default": "sandbox-credit"
+        }
+      },
+      "IdempotencyKey": {
+        "in": "header",
+        "name": "Idempotency-Key",
+        "description": "Required for Stellar and must match [A-Za-z0-9_-]{16,64}. Credits accept an optional 1–128 printable ASCII character key without spaces.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        }
+      }
+    },
+    "schemas": {
+      "StellarWallet": {
+        "type": "string",
+        "pattern": "^G[A-Z2-7]{55}$"
+      },
+      "StellarContract": {
+        "type": "string",
+        "pattern": "^C[A-Z2-7]{55}$"
+      },
+      "TransactionHash": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "SessionID": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{48}$"
+      },
+      "BaseUnitsText": {
+        "type": "string",
+        "pattern": "^[0-9]+$"
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "quote": {
+            "$ref": "#/components/schemas/WalletQuote"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OpenAIError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "APIError": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Problem"
+          },
+          {
+            "$ref": "#/components/schemas/OpenAIError"
+          }
+        ]
+      },
+      "EmptyBody": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "TokenUsage": {
+        "type": "object",
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "prompt_tokens",
+          "completion_tokens"
+        ]
+      },
+      "CompletionUsage": {
+        "type": "object",
+        "properties": {
+          "prompt_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completion_tokens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_tokens": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens"
+        ]
+      },
+      "WalletQuote": {
+        "type": "object",
+        "properties": {
+          "payer": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "availableBaseUnits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "budgetBaseUnits": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "minBudgetBaseUnits": {
+            "type": "integer",
+            "const": 59264
+          },
+          "maxBudgetBaseUnits": {
+            "type": "integer",
+            "const": 10000000
+          }
+        },
+        "required": [
+          "payer",
+          "availableBaseUnits",
+          "budgetBaseUnits",
+          "minBudgetBaseUnits",
+          "maxBudgetBaseUnits"
+        ]
+      },
+      "StellarModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "inputBaseUnitsPerToken": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputBaseUnitsPerToken": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "inputBaseUnitsPerToken",
+          "outputBaseUnitsPerToken"
+        ]
+      },
+      "StellarConfig": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "type": "string",
+            "const": "stellar:testnet"
+          },
+          "asset": {
+            "type": "string",
+            "const": "MOCKUSDC"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "budgetBaseUnits": {
+            "type": "integer",
+            "const": 10000000
+          },
+          "minBudgetBaseUnits": {
+            "type": "integer",
+            "const": 59264
+          },
+          "maxBudgetBaseUnits": {
+            "type": "integer",
+            "const": 10000000
+          },
+          "acceptNew": {
+            "type": "boolean"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StellarModel"
+            }
+          }
+        },
+        "required": [
+          "network",
+          "asset",
+          "recipient",
+          "budgetBaseUnits",
+          "minBudgetBaseUnits",
+          "maxBudgetBaseUnits",
+          "acceptNew",
+          "models"
+        ]
+      },
+      "HostingTerms": {
+        "type": "object",
+        "properties": {
+          "maxSeconds": {
+            "type": "integer",
+            "const": 45
+          },
+          "rateBaseUnits": {
+            "type": "integer",
+            "const": 1000
+          },
+          "reserveLimitBaseUnits": {
+            "type": "integer",
+            "const": 100000
+          }
+        },
+        "required": [
+          "maxSeconds",
+          "rateBaseUnits",
+          "reserveLimitBaseUnits"
+        ]
+      },
+      "HostingConfig": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StellarConfig"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "hosting": {
+                "$ref": "#/components/schemas/HostingTerms"
+              }
+            },
+            "required": [
+              "hosting"
+            ]
+          }
+        ]
+      },
+      "StellarBudget": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "type": "string",
+            "const": "stellar:testnet"
+          },
+          "asset": {
+            "type": "string",
+            "const": "MOCKUSDC"
+          },
+          "budgetBaseUnits": {
+            "type": "integer",
+            "minimum": 59264,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "network",
+          "asset",
+          "budgetBaseUnits"
+        ],
+        "additionalProperties": false
+      },
+      "HostingBudget": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/StellarBudget"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "budgetBaseUnits": {
+                "type": "integer",
+                "minimum": 59264,
+                "maximum": 100000
+              }
+            }
+          }
+        ]
+      },
+      "RotateRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      },
+      "PendingConsent": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "address": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "uploadHash",
+              "fundingHash",
+              "closeStartHash",
+              "refundHash"
+            ]
+          },
+          "digest": {
+            "$ref": "#/components/schemas/TransactionHash"
+          },
+          "expires": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "feeStroops": {
+            "$ref": "#/components/schemas/BaseUnitsText"
+          },
+          "unsignedEnvelope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stellar unsigned envelope XDR encoded as base64. Treat as sensitive pending wallet authorization."
+          },
+          "network": {
+            "type": "string",
+            "const": "stellar:testnet"
+          },
+          "asset": {
+            "type": "string",
+            "const": "MOCKUSDC"
+          },
+          "budgetBaseUnits": {
+            "type": "integer",
+            "minimum": 59264,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "sessionId",
+          "recipient",
+          "address",
+          "operation",
+          "digest",
+          "expires",
+          "feeStroops",
+          "unsignedEnvelope",
+          "network",
+          "asset",
+          "budgetBaseUnits"
+        ]
+      },
+      "ConsentSignature": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          },
+          "digest": {
+            "$ref": "#/components/schemas/TransactionHash"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^(0x)?[0-9a-fA-F]{128}$"
+          }
+        },
+        "required": [
+          "sessionId",
+          "digest",
+          "signature"
+        ],
+        "additionalProperties": false
+      },
+      "SessionData": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "const": "stellar:testnet"
+          },
+          "asset": {
+            "type": "string",
+            "const": "MOCKUSDC"
+          },
+          "sac": {
+            "$ref": "#/components/schemas/StellarContract"
+          },
+          "issuer": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "decimals": {
+            "type": "integer",
+            "const": 7
+          },
+          "channel": {
+            "$ref": "#/components/schemas/StellarContract"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/StellarWallet"
+          },
+          "budgetBaseUnits": {
+            "type": "integer",
+            "minimum": 59264,
+            "maximum": 10000000
+          },
+          "deposit": {
+            "type": "string",
+            "description": "Deposit in base units when known."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 45
+          },
+          "model": {
+            "type": "string"
+          },
+          "receipt": {
+            "type": "string"
+          },
+          "fundingHash": {
+            "$ref": "#/components/schemas/TransactionHash"
+          },
+          "closeHash": {
+            "$ref": "#/components/schemas/TransactionHash"
+          },
+          "payoutBaseUnits": {
+            "$ref": "#/components/schemas/BaseUnitsText"
+          },
+          "refundBaseUnits": {
+            "$ref": "#/components/schemas/BaseUnitsText"
+          },
+          "refund": {
+            "$ref": "#/components/schemas/BaseUnitsText"
+          },
+          "settlementStatus": {
+            "type": "string"
+          },
+          "settlementLedger": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recovery": {
+            "type": "string",
+            "enum": [
+              "waiting-ledger",
+              "refunded"
+            ]
+          },
+          "currentLedger": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "refundEligibleLedger": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nextOperation": {
+            "type": "string",
+            "const": "refund"
+          }
+        }
+      },
+      "StellarSession": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "open",
+              "infer",
+              "close"
+            ]
+          },
+          "sessionId": {
+            "$ref": "#/components/schemas/SessionID"
+          },
+          "ownerConsent": {
+            "type": "boolean"
+          },
+          "multiOwner": {
+            "type": "boolean"
+          },
+          "chatOnly": {
+            "type": "boolean"
+          },
+          "preview": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SessionData"
+          }
+        },
+        "required": [
+          "stage",
+          "data"
+        ]
+      },
+      "Settlement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SessionData"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "settlementStatus": {
+                "type": "string",
+                "const": "SUCCESS"
+              },
+              "settlementLedger": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fundingHash": {
+                "$ref": "#/components/schemas/TransactionHash"
+              },
+              "closeHash": {
+                "$ref": "#/components/schemas/TransactionHash"
+              }
+            },
+            "required": [
+              "settlementStatus",
+              "settlementLedger",
+              "fundingHash",
+              "closeHash"
+            ]
+          }
+        ]
+      },
+      "Settlements": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Settlement"
+            },
+            "maxItems": 25
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Pass this close transaction hash as before. An empty string marks the end."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "HostingRuntime": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "provisioning",
+              "running",
+              "stopped",
+              "failed"
+            ]
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 45
+          },
+          "preview": {
+            "type": "string",
+            "format": "uri",
+            "description": "Short-lived signed URL on the separate HTTPS preview origin. Use the URL as returned without forwarding the dashboard cookie."
+          }
+        },
+        "required": [
+          "state",
+          "seconds"
+        ]
+      },
+      "TextMessage": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "system",
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Nonblank UTF-8 text. Limits are measured in bytes."
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "CompletionRequest": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextMessage"
+            },
+            "minItems": 1,
+            "maxItems": 32
+          },
+          "stream": {
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "required": [
+          "model",
+          "messages"
+        ],
+        "additionalProperties": false
+      },
+      "StellarCompletionRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CompletionRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "messages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "const": "user"
+                    },
+                    "content": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "One user message of at most 1,024 UTF-8 bytes."
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "content"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 1
+              }
+            }
+          }
+        ]
+      },
+      "StellarPayment": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "stellar-testnet-mockusdc"
+          },
+          "network": {
+            "type": "string",
+            "const": "stellar:testnet"
+          },
+          "asset": {
+            "type": "string",
+            "const": "MOCKUSDC"
+          },
+          "amountBaseUnits": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decimals": {
+            "type": "integer",
+            "const": 7
+          },
+          "receipt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channel": {
+            "$ref": "#/components/schemas/StellarContract"
+          },
+          "closeHash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransactionHash"
+              },
+              {
+                "type": "string",
+                "const": ""
+              }
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "network",
+          "asset",
+          "amountBaseUnits",
+          "decimals",
+          "receipt",
+          "channel",
+          "closeHash"
+        ]
+      },
+      "OpenAICompletion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "chat.completion"
+          },
+          "created": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "model": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "finish_reason": {
+                  "type": "string"
+                },
+                "message": {
+                  "$ref": "#/components/schemas/TextMessage"
+                }
+              },
+              "required": [
+                "index",
+                "finish_reason",
+                "message"
+              ]
+            },
+            "minItems": 1
+          },
+          "usage": {
+            "$ref": "#/components/schemas/CompletionUsage"
+          },
+          "dockbench_payment": {
+            "$ref": "#/components/schemas/StellarPayment"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "created",
+          "model",
+          "choices",
+          "usage"
+        ]
+      },
+      "StellarCompletion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OpenAICompletion"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "dockbench_payment": {
+                "$ref": "#/components/schemas/StellarPayment"
+              }
+            },
+            "required": [
+              "dockbench_payment"
+            ]
+          }
+        ]
+      },
+      "PlaygroundCredits": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishReason": {
+            "type": "string"
+          },
+          "reply": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "model": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage"
+          },
+          "costSubcredits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balanceSubcredits": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "reply",
+          "model",
+          "usage",
+          "costSubcredits"
+        ]
+      },
+      "ModelList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "object": {
+                  "type": "string",
+                  "const": "model"
+                },
+                "created": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "owned_by": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "object",
+                "created",
+                "owned_by"
+              ]
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ]
+      }
+    },
+    "responses": {
+      "Status401": {
+        "description": "Required authentication is missing, invalid or expired.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status404": {
+        "description": "Resource unavailable, or hosting account is outside the canary.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status503": {
+        "description": "Feature or origin temporarily unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status400": {
+        "description": "Invalid body, header, range, or cursor.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status403": {
+        "description": "Cross-origin request, owner mismatch, or signature rejected.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status502": {
+        "description": "An upstream action is unconfirmed. Read state before retrying.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status409": {
+        "description": "State conflict, different payload, changed quote, or conflicting retry.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status410": {
+        "description": "The pending owner authorization expired. Check current status.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status429": {
+        "description": "Quota or API key budget reached.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      },
+      "Status500": {
+        "description": "An internal handler error occurred.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/APIError"
+            }
+          }
+        }
+      }
+    }
+  }
+}
