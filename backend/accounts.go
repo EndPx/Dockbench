@@ -62,7 +62,17 @@ func (a *app) sessionResponse(w http.ResponseWriter, status int, u *user) {
 	if a.groqKey != "" || a.workersAIKey != "" {
 		mode = "live"
 	}
-	body := map[string]any{"user": u, "aiMode": mode, "models": a.models(), "runtimeEnabled": a.runtime != nil, "imageRuntimeEnabled": u != nil && a.imageAllowed(u.ID), "imagePublic": a.publicImages}
+	models := a.models()
+	if a.stellarOnly {
+		available := make([]aiModel, 0, 1)
+		for _, model := range models {
+			if publicAIModelID(model.ID) == publicAIModelID(a.aiStellar.model) {
+				available = append(available, model)
+			}
+		}
+		models = available
+	}
+	body := map[string]any{"user": u, "aiMode": mode, "models": models, "runtimeEnabled": a.runtime != nil, "imageRuntimeEnabled": !a.stellarOnly && u != nil && a.imageAllowed(u.ID), "imagePublic": !a.stellarOnly && a.publicImages}
 	if a.stellarTestnet && u != nil {
 		body["stellarTestnet"] = true
 		body["stellarSessionEnabled"] = a.stellarRunner != nil && a.stellarRunner.email == u.Email

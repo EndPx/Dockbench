@@ -200,6 +200,9 @@ func (a *app) listV1Models(w http.ResponseWriter, r *http.Request, _ string) {
 	access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
 	data := make([]map[string]any, 0, 2)
 	for _, model := range a.models() {
+		if a.stellarOnly && publicAIModelID(model.ID) != publicAIModelID(a.aiStellar.model) {
+			continue
+		}
 		if model.Pricing != nil && access.allows(model.ID) {
 			data = append(data, map[string]any{"id": publicAIModelID(model.ID), "object": "model", "created": 0, "owned_by": "dockbench"})
 		}
@@ -292,7 +295,7 @@ func (a *app) workspaceCompletion(source string) func(http.ResponseWriter, *http
 
 func completionResponse(reply tokenReply) map[string]any {
 	return map[string]any{
-		"id": "chatcmpl-" + reply.ID, "object": "chat.completion", "created": reply.Created.Unix(), "model": reply.Model.ID,
+		"id": "chatcmpl-" + reply.ID, "object": "chat.completion", "created": reply.Created.Unix(), "model": publicAIModelID(reply.Model.ID),
 		"choices": []map[string]any{{"index": 0, "finish_reason": reply.FinishReason,
 			"message": chatMessage{Role: "assistant", Content: reply.Reply}}},
 		"usage": map[string]any{"prompt_tokens": reply.Usage.Input, "completion_tokens": reply.Usage.Output,
@@ -315,7 +318,7 @@ type aiUsageEntry struct {
 
 func (a *app) aiUsage(w http.ResponseWriter, r *http.Request, uid string) {
 	q := r.URL.Query()
-	if q.Get("view") != "" {
+	if q.Get("view") != "" || a.stellarOnly {
 		a.aiUsageReport(w, r, uid)
 		return
 	}

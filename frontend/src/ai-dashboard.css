@@ -184,3 +184,66 @@
   .stellar-playground-chat { min-height: 400px; }
   .dbx-report-dates label { grid-template-columns: 1fr; }
 }
+
+.dockbench-workspace .content.chat-page { max-width: none; min-height: calc(100dvh - var(--topbar-height)); padding: 0; }
+.dockbench-workspace .chat-page-header { min-height: 52px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--rail); align-items: center; }
+.dockbench-workspace .chat-page-header h1 { font-size: 1.08rem; }
+.dockbench-workspace .chat-page-header .lede { margin: 3px 0 0; }
+.dockbench-workspace .chat-page .stellar-playground {
+  display: grid;
+  grid-template-columns: minmax(210px, 246px) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  min-height: calc(100dvh - var(--topbar-height) - 58px);
+  background: var(--surface);
+}
+.dockbench-workspace .chat-page .stellar-playground-controls {
+  min-width: 0;
+  padding: 14px;
+  border-inline-end: 1px solid var(--line);
+  background: var(--rail);
+}
+.stellar-payment-controls { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stellar-new-chat { justify-content: center; background: var(--accent); color: var(--accent-ink); min-height: 38px; }
+.stellar-new-chat:hover:not(:disabled) { background: var(--accent-hover); }
+.dockbench-workspace .chat-page .stellar-playground-chat { min-width: 0; min-height: 0; grid-template-rows: auto minmax(310px, 1fr) auto; }
+.dockbench-workspace .chat-page .stellar-playground-title { min-height: 46px; padding-inline: 20px; }
+.dockbench-workspace .chat-page .stellar-playground-scroll {
+  align-self: stretch;
+  max-height: none;
+  display: grid;
+  padding: clamp(14px, 3vw, 32px);
+}
+.dockbench-workspace .chat-page .stellar-chat-messages { width: min(100%, 800px); margin-inline: auto; align-content: start; }
+.dockbench-workspace .chat-page .stellar-playground-empty { align-self: center; }
+.stellar-playground-empty > svg { margin-bottom: 7px; color: var(--accent); }
+.dockbench-workspace .chat-page .stellar-playground-empty > div { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 540px; }
+.dockbench-workspace .chat-page .stellar-playground-composer {
+  width: min(100% - 24px, 750px);
+  margin: 8px auto 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.dockbench-workspace .chat-page .stellar-playground-composer textarea { border: 0; background: transparent; }
+.dockbench-workspace .chat-page .stellar-playground-composer button { grid-column: 2; grid-row: 1; }
+@media (max-width: 800px) {
+  .dockbench-workspace .chat-page .stellar-playground { grid-template-columns: minmax(0, 1fr); }
+  .dockbench-workspace .chat-page .stellar-playground-controls { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 460px) {
+  .dockbench-workspace .chat-page .stellar-playground-empty > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dockbench-workspace .dbx-quick-start { width: min(100%, 790px); padding: clamp(16px, 3.2vw, 36px); gap: 22px; }
+.dockbench-workspace .dbx-guide-header { gap: 15px; text-align: center; }
+.dockbench-workspace .dbx-guide-header h2 { font-size: clamp(1.3rem, 2.3vw, 1.85rem); }
+.dockbench-workspace .dbx-guide-base { text-align: left; border-color: var(--accent); }
+.dockbench-workspace .dbx-guide-section { gap: 14px; }
+.dockbench-workspace .dbx-guide-models { grid-template-columns: repeat(auto-fit,minmax(min(100%, 206px),1fr)); gap: 10px; }
+.dockbench-workspace .dbx-guide-models li { border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
+.dockbench-workspace .dbx-guide-steps { list-style-position: inside; padding-inline: 0; gap: 10px; }
+.dockbench-workspace .dbx-guide-steps li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; }
+.dockbench-workspace .dbx-guide-steps li > strong { display: inline; }

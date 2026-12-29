@@ -196,14 +196,59 @@ func (a *app) stellarReservation(ctx context.Context, uid, did, key, fingerprint
 	return bound, err
 }
 
+type stellarAPIAccount struct {
+	userID string
+	keyID string
+}
+
+type stellarAPIAccountContext struct{}
+
+func (a *app) completeStellarWithAPIKey(w http.ResponseWriter, r *http.Request) {
+	a.authorizeAPI(func(w http.ResponseWriter, r *http.Request, userID string) {
+		access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
+		if !access.allows(a.aiStellar.model) {
+			openAIError(w, 404, "model_not_found", "This API key does not have access to the Stellar model.")
+			return
+		}
+		var legacyLimit *int64
+		if err := a.db.QueryRow(r.Context(), `SELECT budget_subcredits FROM ai_api_keys WHERE id=$1 AND user_id=$2`, access.ID, userID).Scan(&legacyLimit); err != nil {
+			openAIError(w, 503, "service_unavailable", "API key settings are unavailable.")
+			return
+		}
+		if legacyLimit != nil {
+			openAIError(w, 409, "stellar_key_requires_update", "Clear the legacy key limit or create a new key before using a Stellar channel.")
+			return
+		}
+		token := strings.TrimSpace(r.Header.Get("Dockbench-Privy-Token"))
+		if token == "" {
+			openAIError(w, 401, "stellar_owner_required", "Provide a current Privy session token for the funded Stellar channel.")
+			return
+		}
+		request := r.Clone(context.WithValue(r.Context(), stellarAPIAccountContext{}, stellarAPIAccount{userID: userID, keyID: access.ID}))
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Del("Dockbench-Privy-Token")
+		a.aiStellar.gate.authenticate(func(w http.ResponseWriter, request *http.Request, did string) {
+			a.completeStellar(w, request, did, "api")
+		})(w, request)
+	})(w, r)
+}
+
 func (a *app) completionRoute(source string, credit http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		switch r.Header.Get("Dockbench-Payment") {
 		case "", "sandbox-credit":
+			if a.stellarOnly {
+				openAIError(w, 402, "stellar_payment_required", "Use a funded Stellar Testnet channel.")
+				return
+			}
 			credit(w, r)
 		case stellarPaymentRoute:
 			if a.aiStellar == nil {
 				openAIError(w, 503, "payment_unavailable", "Stellar Testnet payment is unavailable.")
+				return
+			}
+			if source == "api" && a.stellarOnly {
+				a.completeStellarWithAPIKey(w, r)
 				return
 			}
 			a.aiStellar.gate.authenticate(func(w http.ResponseWriter, r *http.Request, did string) {
@@ -240,6 +285,11 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 		fail(err)
 		return
 	}
+	apiAccount, usesKey := r.Context().Value(stellarAPIAccountContext{}).(stellarAPIAccount)
+	if usesKey && apiAccount.userID != uid {
+		fail(errStellarOwner)
+		return
+	}
 	if source == "playground" {
 		account, err := a.identity(r)
 		if err != nil {
@@ -261,7 +311,11 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	}
 	input.Model = a.aiStellar.model
 	prompt := strings.TrimSpace(input.Messages[0].Content)
-	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(input.Model+"\x00"+prompt)))
+	fingerprint := input.Model + "\x00" + prompt
+	if usesKey {
+		fingerprint = apiAccount.keyID + "\x00" + fingerprint
+	}
+	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(fingerprint)))
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 65*time.Second)
 	defer cancel()
 	if a.aiStellar.requireOwnerConsent {
@@ -313,7 +367,15 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 		w.Header().Set("Dockbench-Stellar-Settlement", proof.Close)
 	}
 	var created time.Time
-	if err := a.db.QueryRow(ctx, "SELECT created_at FROM ai_stellar_requests WHERE user_id=$1 AND request_key=$2", uid, key).Scan(&created); err != nil {
+	if err := a.db.QueryRow(ctx, `WITH usage AS (
+		UPDATE ai_stellar_requests SET api_key_id=NULLIF($3,''), model=$4,
+			input_tokens=$5, output_tokens=$6, amount_base_units=$7
+		WHERE user_id=$1 AND request_key=$2 RETURNING created_at
+	), key_usage AS (
+		UPDATE ai_api_keys SET last_used_at=greatest(last_used_at,usage.created_at)
+		FROM usage WHERE user_id=$1 AND id=NULLIF($3,'')
+	) SELECT created_at FROM usage`, uid, key, apiAccount.keyID, publicAIModelID(proof.Model),
+		proof.Usage.Input, proof.Usage.Output, proof.Amount).Scan(&created); err != nil {
 		fail(err)
 		return
 	}

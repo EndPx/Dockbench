@@ -11,12 +11,16 @@ const chargedAIRequests = `FROM ai_requests r
 	LEFT JOIN ai_api_keys k ON k.id=r.api_key_id AND k.user_id=r.user_id
 	WHERE r.user_id=$1 AND r.status='completed'`
 const usageCost = `-COALESCE(l.delta_subcredits, l.delta::bigint*$2)`
+const stellarAIRequests = `FROM ai_stellar_requests r
+	LEFT JOIN ai_api_keys k ON k.id=r.api_key_id AND k.user_id=r.user_id
+	WHERE r.user_id=$1 AND r.amount_base_units IS NOT NULL`
 
 type usageTotals struct {
 	Requests int64 `json:"requests"`
 	Input    int64 `json:"input"`
 	Output   int64 `json:"output"`
-	Cost     int64 `json:"costSubcredits"`
+	Cost     int64 `json:"costSubcredits,omitempty"`
+	StellarCost *int64 `json:"costBaseUnits,omitempty"`
 }
 
 type usageBucket struct {
@@ -43,23 +47,35 @@ func usageRange(r *http.Request) (time.Time, time.Time, bool) {
 
 func (a *app) aiUsageReport(w http.ResponseWriter, r *http.Request, uid string) {
 	query := r.URL.Query()
+	fromClause, cost, scale := chargedAIRequests, usageCost, int64(subcreditsPerCredit)
+	if a.stellarOnly {
+		fromClause, cost, scale = stellarAIRequests, "r.amount_base_units*$2", 1
+	}
+	setUnit := func(bucket *usageTotals) {
+		if a.stellarOnly {
+			amount := bucket.Cost
+			bucket.StellarCost, bucket.Cost = &amount, 0
+		}
+	}
 	w.Header().Set("Cache-Control", "no-store")
-	if query.Get("view") == "summary" {
+	if query.Get("view") == "summary" || (a.stellarOnly && query.Get("view") == "") {
 		var all, recent usageTotals
 		err := a.db.QueryRow(r.Context(), `SELECT
 			count(*), COALESCE(sum(r.input_tokens),0), COALESCE(sum(r.output_tokens),0),
-			COALESCE(sum(`+usageCost+`),0),
+			COALESCE(sum(`+cost+`),0),
 			count(*) FILTER(WHERE r.created_at >= now()-interval '24 hours'),
 			COALESCE(sum(r.input_tokens) FILTER(WHERE r.created_at >= now()-interval '24 hours'),0),
 			COALESCE(sum(r.output_tokens) FILTER(WHERE r.created_at >= now()-interval '24 hours'),0),
-			COALESCE(sum(`+usageCost+`) FILTER(WHERE r.created_at >= now()-interval '24 hours'),0)
-			`+chargedAIRequests, uid, int64(subcreditsPerCredit)).Scan(
+			COALESCE(sum(`+cost+`) FILTER(WHERE r.created_at >= now()-interval '24 hours'),0)
+			`+fromClause, uid, scale).Scan(
 			&all.Requests, &all.Input, &all.Output, &all.Cost,
 			&recent.Requests, &recent.Input, &recent.Output, &recent.Cost)
 		if err != nil {
 			internal(w, err)
 			return
 		}
+		setUnit(&all)
+		setUnit(&recent)
 		respond(w, 200, map[string]usageTotals{"all": all, "recent": recent})
 		return
 	}
@@ -72,17 +88,17 @@ func (a *app) aiUsageReport(w http.ResponseWriter, r *http.Request, uid string) 
 	}
 	filter := ` AND r.created_at >= $3 AND r.created_at < $4
 		AND ($5='' OR r.api_key_id=$5) AND ($6='' OR r.model ILIKE '%'||$6||'%')`
-	args := []any{uid, int64(subcreditsPerCredit), from, to, key, model}
-	counts := `, count(*), COALESCE(sum(r.input_tokens),0), COALESCE(sum(r.output_tokens),0), COALESCE(sum(` + usageCost + `),0) `
+	args := []any{uid, scale, from, to, key, model}
+	counts := `, count(*), COALESCE(sum(r.input_tokens),0), COALESCE(sum(r.output_tokens),0), COALESCE(sum(` + cost + `),0) `
 	var statement string
 	limit := 1000
 	switch query.Get("view") {
 	case "models":
-		statement = `SELECT COALESCE(r.model,'Unknown'), '', '', NULL::timestamptz`+counts+chargedAIRequests+filter+
+		statement = `SELECT COALESCE(r.model,'Unknown'), '', '', NULL::timestamptz`+counts+fromClause+filter+
 			` GROUP BY r.model ORDER BY 8 DESC,1 LIMIT 1001`
 	case "keys":
 		filter += ` AND r.api_key_id IS NOT NULL`
-		statement = `SELECT COALESCE(k.name,'Unknown'), '', COALESCE(k.id,''), NULL::timestamptz`+counts+chargedAIRequests+filter+
+		statement = `SELECT COALESCE(k.name,'Unknown'), '', COALESCE(k.id,''), NULL::timestamptz`+counts+fromClause+filter+
 			` GROUP BY k.id,k.name ORDER BY 8 DESC,1,3 LIMIT 1001`
 	case "hours":
 		page, pageErr := strconv.Atoi(query.Get("page"))
@@ -92,7 +108,7 @@ func (a *app) aiUsageReport(w http.ResponseWriter, r *http.Request, uid string) 
 			return
 		}
 		statement = `SELECT COALESCE(k.name,'Workspace'), COALESCE(r.model,'Unknown'), COALESCE(k.id,''),
-			date_trunc('hour',r.created_at)`+counts+chargedAIRequests+filter+
+			date_trunc('hour',r.created_at)`+counts+fromClause+filter+
 			` GROUP BY 1,2,3,4 ORDER BY 4 DESC,2,3 LIMIT $7 OFFSET $8`
 		args = append(args, limit+1, (page-1)*limit)
 	default:
@@ -113,6 +129,7 @@ func (a *app) aiUsageReport(w http.ResponseWriter, r *http.Request, uid string) 
 			internal(w, err)
 			return
 		}
+		setUnit(&item.usageTotals)
 		result = append(result, item)
 	}
 	if err := rows.Err(); err != nil {

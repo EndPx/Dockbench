@@ -22,10 +22,14 @@ function GuideSection({ title, icon: Icon, hint, children }) {
 function exampleRequests(base, model) {
   const body = JSON.stringify({ model, messages: [{ role: 'user', content: prompt }] })
   const endpoint = JSON.stringify(base + '/chat/completions')
+  const payment = 'stellar-testnet-mockusdc'
   const request = [
     'curl --fail-with-body ' + endpoint + ' \\',
     '  -H "Authorization: Bearer $DOCKBENCH_API_KEY" \\',
     '  -H "Content-Type: application/json" \\',
+    '  -H "Dockbench-Payment: ' + payment + '" \\',
+    '  -H "Dockbench-Privy-Token: $DOCKBENCH_PRIVY_TOKEN" \\',
+    '  -H "Idempotency-Key: $DOCKBENCH_REQUEST_ID" \\',
     "  -d '" + body + "'",
   ]
   return [
@@ -40,6 +44,7 @@ function exampleRequests(base, model) {
       ')',
       'result = client.chat.completions.create(',
       '    model=' + JSON.stringify(model) + ',',
+      '    extra_headers={"Dockbench-Payment": "' + payment + '", "Dockbench-Privy-Token": os.environ["DOCKBENCH_PRIVY_TOKEN"], "Idempotency-Key": os.environ["DOCKBENCH_REQUEST_ID"]},',
       '    messages=[{"role": "user", "content": ' + JSON.stringify(prompt) + '}],',
       ')',
       'print(result.choices[0].message.content)',
@@ -51,6 +56,9 @@ function exampleRequests(base, model) {
       '  headers: {',
       '    Authorization: "Bearer " + process.env.DOCKBENCH_API_KEY,',
       '    "Content-Type": "application/json",',
+      '    "Dockbench-Payment": "' + payment + '",',
+      '    "Dockbench-Privy-Token": process.env.DOCKBENCH_PRIVY_TOKEN,',
+      '    "Idempotency-Key": process.env.DOCKBENCH_REQUEST_ID,',
       '  },',
       '  body: JSON.stringify(' + body + '),',
       '});',
@@ -65,7 +73,11 @@ function exampleRequests(base, model) {
       '  baseURL: ' + JSON.stringify(base) + ',',
       '  apiKey: process.env.DOCKBENCH_API_KEY,',
       '});',
-      'const result = await client.chat.completions.create(' + body + ');',
+      'const result = await client.chat.completions.create(' + body + ', { headers: {',
+      '  "Dockbench-Payment": "' + payment + '",',
+      '  "Dockbench-Privy-Token": process.env.DOCKBENCH_PRIVY_TOKEN,',
+      '  "Idempotency-Key": process.env.DOCKBENCH_REQUEST_ID,',
+      '} });',
       'console.log(result.choices[0].message.content);',
     ].join('\n')],
   ]
@@ -89,14 +101,14 @@ function WorkflowGuide({ base, model }) {
     hint="Call Dockbench from an HTTP Request node in your workflow.">
     <ol className="dbx-guide-steps">
       <li><strong>Set the request</strong><span>Use POST and this URL.</span><code>{base}/chat/completions</code></li>
-      <li><strong>Set the credentials</strong><span>Choose Generic Credential Type and Bearer Auth. Enter your Dockbench API key in the credential.</span></li>
-      <li><strong>Send JSON</strong><span>Enable Send Body, select JSON, and use this body.</span></li>
+      <li><strong>Set the credentials</strong><span>Store the Dockbench API key as a Bearer credential. Add the current Privy token and Stellar payment headers as shown in the cURL example.</span></li>
+      <li><strong>Send JSON</strong><span>Enable Send Body, select JSON, and use this body. Set a new UUID in Idempotency-Key for each new request and reuse it on retry.</span></li>
     </ol>
     <CodeSample label="n8n JSON body" value={body} />
   </GuideSection>
 }
 
-export function AIQuickStart({ models, balance, onKeys, onModels, onUsage, onBilling }) {
+export function AIQuickStart({ models, onKeys, onModels, onUsage, onBilling }) {
   const base = window.location.origin + '/v1'
   const model = publicModelID(models[0]?.id)
   return <section className="dbx-quick-start" aria-labelledby="quick-start-title">
@@ -107,17 +119,17 @@ export function AIQuickStart({ models, balance, onKeys, onModels, onUsage, onBil
         <Copy value={base} label="Copy base URL" /></div>
     </header>
     <GuideSection title="Authentication" icon={KeyRound}
-      hint="Create an API key with an optional spending limit. Store it in DOCKBENCH_API_KEY on the server.">
+      hint="Create a Dockbench API key and fund a channel in Chat with the same Privy account. Keep the key and current Privy token on your server.">
       <CodeSample label="Authorization header" value="Authorization: Bearer <DOCKBENCH_API_KEY>" />
       <button type="button" className="dbx-guide-link" onClick={onKeys}>Manage API Keys <ArrowRight size={15} aria-hidden="true" /></button>
     </GuideSection>
     {model && <GuideSection title="Code examples" icon={Code2} hint="Each example calls Chat Completions and reads the complete text response.">
       <RequestExamples base={base} model={model} />
-      <small>The Dockbench API key workflow returns a complete JSON response. The response text is at <code>choices[0].message.content</code>.</small>
+      <small>Use one text message per request. Set <code>DOCKBENCH_REQUEST_ID</code> to a new UUID and reuse it if the request is retried. The response includes token counts and a Stellar receipt.</small>
     </GuideSection>}
     <GuideSection title="Check balance and usage" icon={Wallet}
-      hint="API key requests draw from the workspace sandbox balance. Stellar Testnet activity appears in a separate receipt history.">
-      <div className="dbx-guide-balance"><div><span>Sandbox balance</span><strong>{balance} credits</strong></div>
+      hint="Review your Stellar wallet in Billing and your metered requests or channel receipts in Usage.">
+      <div className="dbx-guide-balance"><div><span>Payment network</span><strong>Stellar Testnet</strong></div>
         <button type="button" onClick={onBilling}>Open Billing</button>
         <button type="button" onClick={onUsage}>View Usage</button></div>
     </GuideSection>

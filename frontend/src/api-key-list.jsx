@@ -5,7 +5,7 @@ import { KeyCreated, KeyDialog, KeyForm } from './api-key-dialogs'
 import { RowsPerPage } from './data-controls'
 
 const time = value => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-const credits = value => (Number(value ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '')
+const testnetAmount = value => (Number(value ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '') || '0'
 const titleFor = key => key.revokedAt ? 'Revoked' : key.disabledAt ? 'Disabled' : 'Active'
 
 function KeyUsage({ record, close }) {
@@ -32,8 +32,8 @@ function KeyUsage({ record, close }) {
         <p>Completed requests billed to this key will appear here.</p>
       </div>}
       {!!data?.items.length && <div className="ai-table"><table aria-label="Hourly key usage">
-        <thead><tr><th>Hour</th><th>Model</th><th>Requests</th><th>Input</th><th>Output</th><th>Credits used</th></tr></thead>
-        <tbody>{data.items.map(item => <tr key={item.hour + item.model}><td>{time(item.hour)}</td><td>{item.model}</td><td>{item.requests}</td><td>{item.input}</td><td>{item.output}</td><td>{credits(item.costSubcredits)}</td></tr>)}</tbody>
+        <thead><tr><th>Hour</th><th>Model</th><th>Requests</th><th>Input</th><th>Output</th><th>MOCKUSDC used</th></tr></thead>
+        <tbody>{data.items.map(item => <tr key={item.hour + item.model}><td>{time(item.hour)}</td><td>{item.model}</td><td>{item.requests}</td><td>{item.input}</td><td>{item.output}</td><td>{testnetAmount(item.costBaseUnits)}</td></tr>)}</tbody>
       </table></div>}
       {(page > 1 || data?.hasMore) && <nav className="dbx-data-pagination" aria-label="Key usage pages">
         <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
@@ -43,7 +43,7 @@ function KeyUsage({ record, close }) {
   </KeyDialog>
 }
 
-export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPlayground, onGuides }) {
+export function APIKeys({ models, createOpen, onCreate, onCancel, onPlayground, onGuides }) {
   const [keys, setKeys] = useState(null)
   const [error, setError] = useState('')
   const [revealed, setRevealed] = useState(null)
@@ -63,8 +63,8 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
     })
     return () => controller.abort()
   }, [])
-  const sorted = [...(keys ?? [])].sort((a, b) => sort === 'spend'
-    ? (b.spentSubcredits ?? 0) - (a.spentSubcredits ?? 0)
+  const sorted = [...(keys ?? [])].sort((a, b) => sort === 'lastUsed'
+    ? (Date.parse(b.lastUsedAt) || 0) - (Date.parse(a.lastUsedAt) || 0)
     : Date.parse(b.createdAt) - Date.parse(a.createdAt))
   const pages = Math.max(1, Math.ceil(sorted.length / size))
   const visible = sorted.slice((page - 1) * size, page * size)
@@ -104,15 +104,13 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
         <button type="button" onClick={() => setSelected([])}>Clear selection</button></div>}
       <div className="ai-table dbx-key-table" tabIndex={0}><table aria-label="Account API keys">
         <thead><tr><th scope="col" className="dbx-key-checkbox"><input type="checkbox" aria-label="Select keys on this page" checked={allSelected} disabled={!visibleIds.length} onChange={togglePage} /></th><th scope="col">API key</th><th scope="col">Status</th>
-          <th scope="col" aria-sort={sort === 'spend' ? 'descending' : undefined}><button type="button" onClick={() => changeSort('spend')}>Spend / limit</button></th>
           <th scope="col" aria-sort={sort === 'created' ? 'descending' : undefined}><button type="button" onClick={() => changeSort('created')}>Created</button></th>
-          <th scope="col">Last used</th><th scope="col">Actions</th></tr></thead>
+          <th scope="col" aria-sort={sort === 'lastUsed' ? 'descending' : undefined}><button type="button" onClick={() => changeSort('lastUsed')}>Last used</button></th><th scope="col">Actions</th></tr></thead>
         <tbody>{visible.map(key => <tr key={key.id} data-selected={selected.includes(key.id)}>
           <td className="dbx-key-checkbox"><input type="checkbox" aria-label={'Select ' + key.name} checked={selected.includes(key.id)}
             disabled={!!key.revokedAt} onChange={() => toggleKey(key.id)} /></td>
           <th scope="row"><strong>{key.name}</strong><code>{key.masked}</code></th>
           <td><span className={'dbx-key-status ' + (titleFor(key) === 'Active' ? 'active' : '')}>{titleFor(key)}</span></td>
-          <td><strong>{credits(key.spentSubcredits)}</strong> / {key.budgetSubcredits == null ? 'No limit' : credits(key.budgetSubcredits)} credits</td>
           <td>{time(key.createdAt)}</td><td>{key.lastUsedAt ? time(key.lastUsedAt) : 'Never'}</td>
           <td><div className="dbx-key-row-actions">
             <button type="button" onClick={() => setUsage(key)}>Usage</button>
@@ -129,14 +127,14 @@ export function APIKeys({ models, balance, createOpen, onCreate, onCancel, onPla
         <span>{page} / {pages}</span><button type="button" aria-label="Next page" disabled={page === pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
       </nav>
     </>}
-    {createOpen && enabled && <KeyForm balance={balance} close={onCancel} saved={result => {
+    {createOpen && enabled && <KeyForm close={onCancel} saved={result => {
       setKeys(items => [result.key, ...(items ?? [])])
       setRevealed({ secret: result.secret, name: result.key.name })
       setSort('created')
       setPage(1)
       onCancel()
     }} />}
-    {edit && <KeyForm key={edit.id} keyRecord={edit} balance={balance} close={() => setEdit(null)} saved={(_, key) => { replaceKey(key); setEdit(null) }} />}
+    {edit && <KeyForm key={edit.id} keyRecord={edit} close={() => setEdit(null)} saved={(_, key) => { replaceKey(key); setEdit(null) }} />}
     {usage && <KeyUsage record={usage} close={() => setUsage(null)} />}
     {revoke && <KeyDialog title="Revoke API key" close={() => setRevoke(null)} canClose={!revokeBusy}>
       <div className="dbx-dialog-body"><p><strong>{revoke.length === 1 ? revoke[0].name : revoke.length + ' API keys'}</strong> will lose access. Usage history stays available.</p>

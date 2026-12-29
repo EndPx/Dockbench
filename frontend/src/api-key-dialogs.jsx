@@ -28,11 +28,10 @@ export function KeyDialog({ title, children, close, canClose = true, wide = fals
   </dialog>
 }
 
-const showCredits = amount => (Number(amount ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '')
 
-export function KeyForm({ keyRecord, balance, close, saved }) {
+export function KeyForm({ keyRecord, close, saved }) {
   const [name, setName] = useState(keyRecord?.name ?? '')
-  const [limit, setLimit] = useState(keyRecord?.budgetSubcredits == null ? '' : showCredits(keyRecord.budgetSubcredits))
+  const [clearOldLimit, setClearOldLimit] = useState(false)
   const [enabled, setEnabled] = useState(!keyRecord?.disabledAt)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -41,15 +40,10 @@ export function KeyForm({ keyRecord, balance, close, saved }) {
     event.preventDefault()
     if (lock.current) return
     setError('')
-    const [whole, fraction = ''] = limit.trim().replace(',', '.').split('.')
-    const amount = limit.trim() ? Number(whole + fraction.padEnd(7, '0')) : null
-    if (amount != null && (!Number.isSafeInteger(amount) || amount <= 0)) {
-      setError('Enter a positive limit in sandbox credits or leave it blank.')
-      return
-    }
     lock.current = true
     setBusy(true)
     try {
+      const amount = clearOldLimit ? null : keyRecord?.budgetSubcredits ?? null
       const body = { name: name.trim(), budgetSubcredits: amount }
       if (keyRecord) body.enabled = enabled
       const path = keyRecord ? '/ai/keys/' + encodeURIComponent(keyRecord.id) + '/edit' : '/ai/keys'
@@ -63,10 +57,11 @@ export function KeyForm({ keyRecord, balance, close, saved }) {
     <form onSubmit={submit}>
       <div className="dbx-dialog-body">
         <label>Key name<input value={name} onChange={event => setName(event.target.value)} required maxLength={80} placeholder="Production API key" autoFocus /></label>
-        <label>Limit (optional)<input value={limit} onChange={event => setLimit(event.target.value)}
-          inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,7})?" maxLength={17} placeholder="No key limit" /><small>In sandbox credits</small></label>
         {keyRecord && <label className="dbx-key-switch">Enabled <input type="checkbox" role="switch" checked={enabled} onChange={event => setEnabled(event.target.checked)} /></label>}
-        <div className="dbx-credit-box"><span>Current sandbox balance</span><strong>{balance} credits</strong></div>
+        {keyRecord?.budgetSubcredits != null && <label className="dbx-key-switch">Remove previous limit to use this key with Stellar
+          <input type="checkbox" checked={clearOldLimit} onChange={event => setClearOldLimit(event.target.checked)} />
+        </label>}
+        <small>Requests require a funded Stellar Testnet channel from the same account.</small>
         {error && <p className="feedback error" role="alert">{error}</p>}
       </div>
       <footer className="dbx-dialog-actions">

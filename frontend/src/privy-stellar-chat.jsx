@@ -1,7 +1,7 @@
 import './privy-browser-runtime'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUp, CircleCheck, Copy, ExternalLink, MessageSquare } from 'lucide-react'
+import { ArrowUp, CircleCheck, Copy, ExternalLink, MessageSquare, Plus } from 'lucide-react'
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth'
 import { useSignRawHash } from '@privy-io/react-auth/extended-chains'
 import { reviewEnvelope } from './stellar-consent-envelope'
@@ -395,7 +395,7 @@ function StellarChat({ apiBase, hosting = false }) {
     </dl>}
     {!hosting && hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
     {wallet && currentQuote && config?.acceptNew && !hasBudget &&
-      <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. {hosting ? 'Fund your wallet from the Testnet Faucet, then check the session.' : 'You can use sandbox credits while you fund your Testnet wallet.'}</p>}
+      <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. {hosting ? 'Fund your wallet from the Testnet Faucet, then check the session.' : 'Fund your wallet from Faucet and check this session.'}</p>}
     {!ready && <p role="status">Connecting to Privy?</p>}
     {ready && !authenticated && <p><a className="stellar-inline-link" href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
     {config?.acceptNew === false && <p role="status">New Stellar channels are paused. You can review existing payments.</p>}
@@ -449,9 +449,15 @@ function StellarChat({ apiBase, hosting = false }) {
 
   const canSend = canMessage && !processing && !waitingRefund && model && (config?.acceptNew || needsReplay)
   return <section className="stellar-chat stellar-playground" aria-label="Stellar Testnet Chat">
-    <aside className="stellar-playground-controls panel" aria-labelledby={titleId}>{controls}</aside>
-    <section className="stellar-playground-chat panel" aria-label="Conversation">
-      <header className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2>Conversation</h2>
+    <aside className="stellar-playground-controls" aria-labelledby={titleId}>
+      <button className="stellar-new-chat" type="button" disabled={!!busy || needsReplay} onClick={() => {
+        setPrompt('')
+        setReplies([])
+      }}><Plus size={16} aria-hidden="true" />New chat</button>
+      <div className="stellar-payment-controls">{controls}</div>
+    </aside>
+    <section className="stellar-playground-chat" aria-label="Conversation">
+      <header className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2>{replies.length ? 'Conversation' : 'New chat'}</h2>
         {model && <small>{model.label || model.id}</small>}
       </header>
       <div className="stellar-playground-scroll">
@@ -464,7 +470,7 @@ function StellarChat({ apiBase, hosting = false }) {
             return <article className="stellar-playground-turn" key={result.id}>
               <div className="stellar-playground-user"><small>You</small><p>{result.prompt}</p></div>
               <div className="stellar-playground-assistant">
-                <div className="stellar-playground-meta"><strong>{result.model || model?.label || 'AI response'}</strong>
+                <div className="stellar-playground-meta"><strong>{result.model?.replace(/^workers-/, '') || model?.label || 'AI response'}</strong>
                   <small>{result.usage?.prompt_tokens} input · {result.usage?.completion_tokens} output tokens</small>
                   {transaction && <a href={transaction} target="_blank" rel="noopener noreferrer">
                     {settlement ? 'Settlement' : 'Channel funding'} <ExternalLink size={13} aria-hidden="true" />
@@ -478,7 +484,7 @@ function StellarChat({ apiBase, hosting = false }) {
               </div>
             </article>
           })}
-        </div> : <div className="stellar-playground-empty"><h3>Start a conversation</h3>
+        </div> : <div className="stellar-playground-empty"><MessageSquare size={26} aria-hidden="true" /><h3>Start a conversation</h3>
           <p>{canMessage ? 'Write a message or start with a prompt.' : 'Prepare a payment channel to send your first message.'}</p>
           <div>{initialPrompts.map(text => <button type="button" key={text} onClick={() => setPrompt(text)} disabled={!!busy}>{text}</button>)}</div>
         </div>}

@@ -3,11 +3,10 @@ import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
 import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
 import { api } from './api'
-import { ModelCatalog, Playground } from './ai-workspace'
+import { ModelCatalog } from './ai-workspace'
 import { AIQuickStart } from './ai-quick-start'
 import { APIKeys } from './api-key-list'
-import { UsageDashboard, WorkspaceOverview } from './usage-dashboard'
-import { BillingWorkspace, TopupDialog } from './billing-workspace'
+import { StellarWalletCard, UsageDashboard, WorkspaceOverview } from './usage-dashboard'
 import { StellarHistory } from './stellar-history'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 import { SettingsWorkspace } from './account-workspace'
@@ -51,19 +50,6 @@ const subtitles = {
   Settings: 'View your profile and manage workspace preferences.',
   Support: 'Find help for your Dockbench workspace.',
 }
-const time = (value) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-const signed = (value) => value > 0 ? '+' + value : value
-const creditUnit = (value) => Math.abs(Number(value)) === 1 ? 'credit' : 'credits'
-const subcredits = 10000000n
-const creditAmount = (amount) => {
-  const absolute = amount < 0n ? -amount : amount
-  const fraction = (absolute % subcredits).toString().padStart(7, '0').replace(/0+$/, '')
-  return (amount < 0n ? '-' : '') + (absolute / subcredits).toString() + (fraction ? '.' + fraction : '')
-}
-const balanceAmount = (user) => BigInt(user.balance) * subcredits + BigInt(user.balanceSubcredits ?? 0)
-const ledgerAmount = (entry) => entry.deltaSubcredits == null ? entry.delta : creditAmount(BigInt(entry.deltaSubcredits))
-const rate = (milli) => '$' + (milli / 1000).toFixed(3)
-const pricingText = (pricing) => rate(pricing.inputMilliUSDPerMillion) + ' input / ' + rate(pricing.outputMilliUSDPerMillion) + ' output per 1M tokens'
 const unifiedPrivyLogin = Boolean(import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE) && import.meta.env.MODE !== 'sumopod-review'
 const accountEntry = unifiedPrivyLogin ? '/login' : '/register'
 const authRoutes = unifiedPrivyLogin ? { '/login': 'login' } : { '/login': 'login', '/register': 'register' }
@@ -104,17 +90,11 @@ function App() {
   const page = dashboardPages.get(route) ?? 'Overview'
   const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia(compactWorkspace).matches)
   const [deployments, setDeployments] = useState(null)
-  const [transactions, setTransactions] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [topupOpen, setTopupOpen] = useState(false)
   const [creatingKey, setCreatingKey] = useState(false)
-  const [prompt, setPrompt] = useState('')
-  const [answer, setAnswer] = useState(null)
-  const [model, setModel] = useState('')
   const actionLock = useRef(false)
-  const pendingChat = useRef(null)
   const heading = useRef(null)
   const menuToggle = useRef(null)
   const user = session?.user
@@ -122,13 +102,6 @@ function App() {
   const email = user?.email?.endsWith('@wallet.dockbench.invalid') ? 'Wallet account' : user?.email
   const models = session?.models ?? []
   const meteredModels = models.filter((item) => item.pricing)
-  const selectedModel = models.find((item) => item.id === model) ?? models[0]
-  const available = user ? balanceAmount(user) : 0n
-  const displayBalance = creditAmount(available)
-  const required = BigInt(selectedModel?.pricing?.reserveSubcredits ?? subcredits)
-  const chatInput = { prompt: prompt.trim(), ...(selectedModel && { model: selectedModel.id }) }
-  const chatFingerprint = JSON.stringify(chatInput)
-  const canChat = available >= required || (selectedModel?.pricing && pendingChat.current?.fingerprint === chatFingerprint)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -160,12 +133,7 @@ function App() {
 
   const clearWorkspace = useCallback(() => {
     setDeployments(null)
-    setTransactions(null)
-    setTopupOpen(false)
     setCreatingKey(false)
-    setPrompt('')
-    setAnswer(null)
-    pendingChat.current = null
   }, [])
 
   const run = async (label, task) => {
@@ -212,7 +180,6 @@ function App() {
     if (!signal?.aborted) setter(data[key])
   }, [])
   const readDeployments = useCallback((signal) => read('/deployments', 'deployments', setDeployments, signal), [read])
-  const readTransactions = useCallback((signal) => read('/transactions', 'transactions', setTransactions, signal), [read])
 
   const hasPending = deployments?.some((item) => isPendingDeployment(item.status))
   const hasRunningImage = deployments?.some((item) => item.image && item.status === 'running')
@@ -231,7 +198,6 @@ function App() {
       setError(problem.message)
     }
     if (deployments === null) readDeployments(controller.signal).catch(report)
-    if (transactions === null) readTransactions(controller.signal).catch(report)
     let poll
     const schedule = () => {
       poll = window.setTimeout(async () => {
@@ -248,7 +214,7 @@ function App() {
       controller.abort()
       window.clearTimeout(poll)
     }
-  }, [email, busy, deployments === null, transactions === null, pollingInterval, readDeployments, readTransactions, clearWorkspace])
+  }, [email, busy, deployments === null, pollingInterval, readDeployments, clearWorkspace])
 
   const navigate = (name) => {
     const path = dashboardPaths.get(name)
@@ -261,25 +227,9 @@ function App() {
     setNotice('')
     requestAnimationFrame(() => heading.current?.focus())
   }
-  const setBalance = useCallback(({ balance, balanceSubcredits }) => {
-    setSession((current) => current?.user ? { ...current, user: { ...current.user, balance, balanceSubcredits } } : current)
-  }, [])
-  const openTopup = () => {
-    setError('')
-    setNotice('')
-    setTopupOpen(true)
-  }
   const saveDeployment = (deployment) => setDeployments((items) => [
     deployment, ...(items ?? []).filter((item) => item.id !== deployment.id),
   ])
-  const refreshAfterCreditChange = async () => {
-    try {
-      await readTransactions()
-    } catch (problem) {
-      setError('Your balance was updated. Activity could not refresh. Use Refresh activity to retry.')
-    }
-  }
-
   const submitAuth = (event, registration) => {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
@@ -380,20 +330,18 @@ function App() {
           {inAI || inChat ? <div className={inChat ? 'chat-page-header' : 'ai-page-header'}>
             <div>
               <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : page === 'Models' ? 'AI Models' : page}</h1>
-              <p className="lede">{inChat ? 'Try the available models with sandbox credits or Stellar Testnet.' : 'Browse models, manage API keys, and track your AI usage.'}</p>
+              <p className="lede">{inChat ? 'Run conversations on Stellar Testnet.' : 'Browse models, manage API keys, and track your AI usage.'}</p>
             </div>
             <div className="ai-page-actions">
               {inChat ? <>
-                <span className="chat-credit"><CircleDollarSign size={16} aria-hidden="true" />{displayBalance} sandbox credits</span>
                 <button type="button" onClick={() => navigate('Quick Start')}>API Quick Start</button>
               </> : <button type="button" disabled={!!busy || !meteredModels.length} onClick={startKey}><Plus size={16} aria-hidden="true" />API Key</button>}
-              <button type="button" className={inChat ? undefined : 'primary'} disabled={!!busy} onClick={openTopup}><Plus size={16} aria-hidden="true" />Top up</button>
             </div>
           </div> : !inDeployments && !inBilling && <>
             <h1 ref={heading} tabIndex={-1}>{page}</h1>
             <p className="lede">{subtitles[page]}</p>
           </>}
-          {!inDeployments && !inBilling && <Feedback error={topupOpen ? '' : error} notice={notice} />}
+          {!inDeployments && !inBilling && <Feedback error={error} notice={notice} />}
           {page === 'Settings' && <SettingsWorkspace email={email} theme={theme} onThemeChange={setTheme}
             onKeys={() => navigate('API Keys')} onSignOut={signOut} busy={busy} />}
           {page === 'Support' && <SupportWorkspace health={health} busy={busy} run={run} onQuickStart={() => navigate('Quick Start')} onBilling={() => navigate('Billing')} />}
@@ -404,17 +352,17 @@ function App() {
                   <Icon size={16} aria-hidden="true" />{name}
                 </button>)}
               </nav>
-              {page === 'Quick Start' && <AIQuickStart models={meteredModels} balance={displayBalance} onKeys={() => navigate('API Keys')}
+              {page === 'Quick Start' && <AIQuickStart models={meteredModels} onKeys={() => navigate('API Keys')}
                 onModels={() => navigate('Models')} onUsage={() => navigate('Usage')} onBilling={() => navigate('Billing')} />}
-              {page === 'API Keys' && <APIKeys key={email} models={meteredModels} balance={displayBalance} createOpen={creatingKey} onCreate={startKey} onCancel={() => setCreatingKey(false)}
+              {page === 'API Keys' && <APIKeys key={email} models={meteredModels} createOpen={creatingKey} onCreate={startKey} onCancel={() => setCreatingKey(false)}
                 onPlayground={() => navigate('Playground')} onGuides={() => navigate('Quick Start')} />}
-              {page === 'Usage' && <UsageDashboard models={meteredModels} balance={displayBalance} />}
+              {page === 'Usage' && <UsageDashboard models={meteredModels} />}
               {page === 'Models' && <ModelCatalog models={meteredModels} />}
             </section>
           </>}
           {page === 'Overview' && <WorkspaceOverview onUsage={() => navigate('Usage')} onApps={() => navigate('Deployments')} theme={theme} />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
-            deployments={deployments} busy={busy} feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
+            deployments={deployments} busy={busy} feedback={<Feedback error={error} notice={notice} />}
             hosting={hostingMPP && stellarChatModule ? <StellarChatMount key={email + '-hosting'} hosting /> : null}
             onRefresh={() => run('refresh-deployments', () => readDeployments())}
             onStop={(id) => run('stop:' + id, async () => {
@@ -423,57 +371,14 @@ function App() {
               setNotice('Deployment stopped.')
             })}
           />}
-          {meteredModels.length > 0 && (
-            <div hidden={!inChat}>
-              <Playground key={email} models={meteredModels} busy={busy} run={run} hasCredits={available > 0n} onCompletion={async (result) => {
-                setBalance(result)
-                await refreshAfterCreditChange()
-              }} />
-            </div>
-          )}
-          {page === 'Playground' && !meteredModels.length && <section className="panel playground">
-            <div className="section-head"><h2><Sparkles size={21} /> AI Playground</h2><span className="state good">{session.aiMode === 'live' ? 'Live' : 'Demo'}</span></div>
-            <form onSubmit={(event) => {
-              event.preventDefault()
-              if (!prompt.trim() || !canChat) return
-              run('chat', async () => {
-                const input = { ...chatInput }
-                if (selectedModel?.pricing) {
-                  if (pendingChat.current?.fingerprint !== chatFingerprint) {
-                    pendingChat.current = { fingerprint: chatFingerprint, key: crypto.randomUUID() }
-                  }
-                  input.requestKey = pendingChat.current.key
-                }
-                let result
-                try {
-                  result = await api('/ai/chat', { method: 'POST', body: input })
-                } catch (error) {
-                  if (([400, 401, 403, 409, 429].includes(error.status) && error.code !== 'AI_IN_PROGRESS') || error.code === 'PROVIDER_FAILED') {
-                    pendingChat.current = null
-                  }
-                  throw error
-                }
-                pendingChat.current = null
-                setAnswer(result)
-                setSession((current) => ({ ...current, aiMode: result.mode, user: { ...current.user, balance: result.balance, balanceSubcredits: result.balanceSubcredits } }))
-                await refreshAfterCreditChange()
-              })
-            }}>
-              {selectedModel && <label>Model<select value={selectedModel.id} onChange={(event) => setModel(event.target.value)} disabled={!!busy}>
-                {models.map((item) => <option key={item.id} value={item.id}>{item.provider} · {item.model}</option>)}
-              </select></label>}
-              {selectedModel?.pricing && <p>{pricingText(selectedModel.pricing)} · 1 sandbox credit = $0.01 simulated</p>}
-              <label>Prompt<textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={6} required placeholder="Write a prompt…" /></label>
-              <div className="composer-foot"><span>{selectedModel?.pricing ? 'Billed per token' : '1 credit per request'} · {displayBalance} {creditUnit(displayBalance)} available</span><button className="primary" disabled={!!busy || !prompt.trim() || !canChat}>{busy === 'chat' ? 'Sending…' : 'Send prompt'}<ArrowRight size={17} /></button></div>
-              {!canChat && <p className="empty">Add credits in Billing to send a prompt.</p>}
-            </form>
-            {answer && <div className="reply" aria-live="polite"><h3>{answer.model ? `${answer.model.provider} · ${answer.model.model}` : 'AI response'}</h3><p>{answer.reply}</p>{answer.usage && <small>{answer.usage.prompt_tokens} input tokens · {answer.usage.completion_tokens} output tokens · {creditAmount(BigInt(answer.costSubcredits))} sandbox credits charged</small>}</div>}
-          </section>}
-          {inBilling && <BillingWorkspace headingRef={heading} balance={`${displayBalance} ${creditUnit(displayBalance)}`}
-            feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
-            transactions={transactions} busy={busy} onTopup={openTopup} onRefresh={() => run('activity', () => readTransactions())}
-            formatAmount={(entry) => signed(ledgerAmount(entry))} formatTime={time} formatPricing={pricingText} />}
-          {stellarChatModule && page === 'Usage' && <>
+          {inChat && (stellarChatModule ? <StellarChatMount key={email} />
+            : <p className="empty" role="status">Stellar Testnet Chat is unavailable.</p>)}
+          {inBilling && <>
+            <h1 ref={heading} tabIndex={-1}>Billing</h1>
+            <p className="lede">View your wallet and AI or hosting settlements on Stellar Testnet.</p>
+            <StellarWalletCard theme={theme} />
+          </>}
+          {stellarChatModule && (page === 'Usage' || inBilling) && <>
             <StellarChatMount key={email} history />
             {hostingMPP && <StellarChatMount key={email + '-hosting-history'} hosting history />}
             {session.stellarTestnet && <details className="stellar-chat-previous">
@@ -486,12 +391,6 @@ function App() {
               onUsage={inChat ? () => navigate('Usage') : undefined} />}
         </main>
       </div>
-      {topupOpen && <TopupDialog balance={`${displayBalance} ${creditUnit(displayBalance)}`} busy={busy} error={error} run={run} close={() => { setTopupOpen(false); setError('') }} onConfirmed={async (result) => {
-        setBalance(result)
-        setTopupOpen(false)
-        setNotice(`${result.amount} sandbox credits added.`)
-        await refreshAfterCreditChange()
-      }} />}
     </div>
   )
 }
@@ -713,7 +612,7 @@ function PublicFooter({ signedIn, theme, onThemeChange }) {
   if (!submission) return <footer className="landing-footer public-site-footer">
     <div>
       <Brand />
-      <p>Deploy apps, try AI models, and track sandbox credits in one workspace.</p>
+      <p>Deploy apps, try AI models, and track Stellar Testnet usage in one workspace.</p>
     </div>
     <nav aria-label="Platform">
       <strong>Platform</strong>

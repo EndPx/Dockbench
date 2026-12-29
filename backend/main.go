@@ -36,6 +36,7 @@ type app struct {
 	groqKey             string
 	workersAIKey        string
 	tokenBilling        bool
+	stellarOnly         bool
 	aiStellar           *aiStellarGateway
 	hosting             *hostingPilot
 	stellarTestnet      bool
@@ -273,6 +274,10 @@ func main() {
 			log.Fatal("public Faucet claim ledger is not ready")
 		}
 	}
+	a.stellarOnly = os.Getenv("DOCKBENCH_STELLAR_ONLY") == "1"
+	if a.stellarOnly && a.aiStellar == nil {
+		log.Fatal("Stellar-only mode requires the Stellar payment gateway")
+	}
 	a.emailCodeEnabled = supabase != nil && os.Getenv("DOCKBENCH_SUPABASE_EMAIL_OTP") == "1"
 	if contextName := os.Getenv("DOCKBENCH_DOCKER_CONTEXT"); contextName != "" {
 		runtime, err := newContainerRuntime(ctx, contextName, os.Getenv("DOCKBENCH_TEMPLATE_IMAGE"), origin != "")
@@ -464,7 +469,9 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/support/tickets", a.authorize(a.listSupportTickets))
 	mux.HandleFunc("POST /api/support/tickets", a.authorize(a.createSupportTicket))
 	mux.HandleFunc("GET /api/support/tickets/{id}", a.authorize(a.getSupportTicket))
-	mux.HandleFunc("GET /api/transactions", a.authorize(a.transactions))
+	if !a.stellarOnly {
+		mux.HandleFunc("GET /api/transactions", a.authorize(a.transactions))
+	}
 	if a.stellarPrivy != nil {
 		mux.HandleFunc("GET /api/stellar-qa/session", a.authorizeStellarPilot(a.stellarWorkspaceSession))
 		mux.HandleFunc("POST /api/stellar-qa/session/{step}", a.authorizeStellarPilot(a.stellarWorkspaceSession))
@@ -490,14 +497,18 @@ func (a *app) routes() http.Handler {
 			mux.HandleFunc("POST /api/stellar/session/{step}", a.authorize(a.stellarWorkspaceSession))
 		}
 	}
-	mux.HandleFunc("POST /api/topups", a.authorize(a.topup))
-	mux.HandleFunc("POST /api/topups/{id}/confirm", a.authorize(a.confirm))
+	if !a.stellarOnly {
+		mux.HandleFunc("POST /api/topups", a.authorize(a.topup))
+		mux.HandleFunc("POST /api/topups/{id}/confirm", a.authorize(a.confirm))
+		mux.HandleFunc("POST /api/ai/chat", a.authorize(a.chat))
+	}
 	mux.HandleFunc("GET /api/deployments", a.authorize(a.deployments))
-	mux.HandleFunc("POST /api/deployments", a.authorize(a.deploy))
-	mux.HandleFunc("POST /api/deployments/image", a.authorize(a.deployImage))
+	if !a.stellarOnly {
+		mux.HandleFunc("POST /api/deployments", a.authorize(a.deploy))
+		mux.HandleFunc("POST /api/deployments/image", a.authorize(a.deployImage))
+	}
 	mux.HandleFunc("POST /api/deployments/{id}/stop", a.authorize(a.stop))
 	mux.HandleFunc("GET /api/deployments/{id}/preview", a.authorize(a.preview))
-	mux.HandleFunc("POST /api/ai/chat", a.authorize(a.chat))
 	mux.HandleFunc("GET /api/ai/keys", a.authorize(a.listAPIKeys))
 	mux.HandleFunc("POST /api/ai/keys", a.authorize(a.createAPIKey))
 	mux.HandleFunc("POST /api/ai/keys/{id}/edit", a.authorize(a.editAPIKey))
@@ -506,7 +517,7 @@ func (a *app) routes() http.Handler {
 	registerStellarGateway(mux, a)
 	mux.HandleFunc("POST /api/ai/playground", a.completionRoute("playground", a.authorize(a.workspaceCompletion("playground"))))
 	mux.HandleFunc("GET /v1/models", a.authorizeAPI(a.listV1Models))
-	if a.stellarRunner != nil && a.stellarRunner.chatKey != "" {
+	if !a.stellarOnly && a.stellarRunner != nil && a.stellarRunner.chatKey != "" {
 		mux.HandleFunc("POST /v1/chat/completions", a.stellarChatCompletion)
 		mux.HandleFunc("POST /v1/responses", a.stellarChatCompletion)
 		mux.HandleFunc("POST /v1/messages", a.stellarChatCompletion)
