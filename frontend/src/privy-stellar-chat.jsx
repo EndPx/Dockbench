@@ -1,5 +1,7 @@
+import './privy-browser-runtime'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CircleCheck, ExternalLink } from 'lucide-react'
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth'
 import { useSignRawHash } from '@privy-io/react-auth/extended-chains'
 import { reviewEnvelope } from './stellar-consent-envelope'
@@ -374,10 +376,10 @@ function StellarChat({ apiBase, hosting = false }) {
     {wallet && currentQuote && config?.acceptNew && !hasBudget &&
       <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. {hosting ? 'Fund your wallet from the Testnet Faucet, then check the session.' : 'You can use sandbox credits while you fund your Testnet wallet.'}</p>}
     {!ready && <p role="status">Connecting to Privy?</p>}
-    {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
+    {ready && !authenticated && <p><a className="stellar-inline-link" href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
     {config?.acceptNew === false && <p role="status">New Stellar channels are paused. You can review existing payments.</p>}
     {authenticated && config && !wallet && <p>Create your Stellar wallet in the Testnet Faucet, then check this session.</p>}
-    {stage && <p role="status" className="stellar-chat-status">{opening
+    {stage && !(stage === 'close' && closeLink && !processing) && <p role="status" className="stellar-chat-status">{opening
       ? 'Preparing the channel. Review each transaction when it appears.'
       : closing ? 'Preparing the settlement. Review any transaction shown below.'
       : waitingRefund ? (refundReady ? 'Your refund is ready to claim.' : 'Waiting for the refund ledger.')
@@ -428,15 +430,38 @@ function StellarChat({ apiBase, hosting = false }) {
     {retry && !processing && (canMessage || stage === 'close') && <div className="stellar-chat-actions">
       <button type="button" disabled={!!busy} onClick={() => action('replay', () => completion(retry))}>Replay last response</button>
     </div>}
-    {closeLink && <div className="stellar-chat-settlement">
-      {hosting && Number.isSafeInteger(session.data.seconds) && <span>{session.data.seconds} billable seconds</span>}
-      {session.data.payoutBaseUnits != null && <span>Paid {stellarAmount(session.data.payoutBaseUnits)} MOCKUSDC</span>}
-      {session.data.refundBaseUnits != null && <span>Returned {stellarAmount(session.data.refundBaseUnits)} MOCKUSDC</span>}
-      <a href={closeLink} target="_blank" rel="noreferrer">View Testnet settlement</a>
-    </div>}
+    {closeLink && <StellarSettlementReceipt
+      title="Settlement confirmed" href={closeLink}
+      seconds={hosting ? session.data.seconds : undefined}
+      paid={session.data.payoutBaseUnits} refunded={session.data.refundBaseUnits} />}
     {!!busy && <p role="status">{hosting && busy === 'start' ? 'Starting the container…' : 'Working on your payment session…'}</p>}
     {(error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
   </section>
+}
+
+function StellarExternalLink({ href, children }) {
+  return <a className="button stellar-external-link" href={href} target="_blank" rel="noopener noreferrer">
+    {children}
+    <ExternalLink size={15} aria-hidden="true" />
+  </a>
+}
+
+function StellarSettlementReceipt({ title, href, seconds, paid, refunded, usage, ledger }) {
+  const hasSeconds = Number.isSafeInteger(seconds)
+  const hasAmounts = paid != null || refunded != null
+  return <article className="stellar-settlement-card">
+    <header className="stellar-settlement-heading">
+      <h3><CircleCheck size={17} aria-hidden="true" />{title}</h3>
+      {Number.isSafeInteger(ledger) && <small>Ledger {ledger}</small>}
+    </header>
+    {(hasSeconds || hasAmounts || usage) && <dl className="stellar-settlement-values">
+      {hasSeconds && <div><dt>Billable time</dt><dd>{seconds} {seconds === 1 ? 'second' : 'seconds'}</dd></div>}
+      {usage && <div><dt>Model usage</dt><dd>{usage.prompt_tokens} input / {usage.completion_tokens} output tokens</dd></div>}
+      {paid != null && <div><dt>Paid</dt><dd>{stellarAmount(paid)} MOCKUSDC</dd></div>}
+      {refunded != null && <div><dt>Refunded</dt><dd>{stellarAmount(refunded)} MOCKUSDC</dd></div>}
+    </dl>}
+    {href && <StellarExternalLink href={href}>View Testnet settlement</StellarExternalLink>}
+  </article>
 }
 
 function HostingRuntimeDetails({ runtime, busy, terms, deposit }) {
@@ -455,7 +480,7 @@ function HostingRuntimeDetails({ runtime, busy, terms, deposit }) {
 
   return <section className="hosting-runtime" aria-label="Container runtime">
     <p role="status">{busy === 'start' ? 'Waiting for the container to serve HTTP.' : descriptions[phase] || 'Checking container state…'}</p>
-    {phase === 'running' && runtime.preview && <a href={runtime.preview} target="_blank" rel="noreferrer">Open container preview</a>}
+    {phase === 'running' && runtime.preview && <StellarExternalLink href={runtime.preview}>Open container preview</StellarExternalLink>}
     {showTotals && <dl className="hosting-terms">
       <div><dt>Billable seconds</dt><dd>{seconds}</dd></div>
       <div><dt>Usage charge</dt><dd>{stellarAmount(charge)} MOCKUSDC</dd></div>
@@ -502,21 +527,16 @@ function StellarPaymentHistory({ apiBase, hosting = false }) {
   return <section className="stellar-chat panel" aria-labelledby={title}>
     <h2 id={title}>{hosting ? "Container Hosting usage" : "Stellar Testnet usage"}</h2>
     {!ready && <p role="status">Connecting to Privy?</p>}
-    {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to view Stellar payments.</p>}
+    {ready && !authenticated && <p><a className="stellar-inline-link" href="/pay-per-token/?view=link">Link your Privy account</a> to view Stellar payments.</p>}
     {error && <p role="alert" className="stellar-chat-error">{error}</p>}
     {authenticated && !error && items === null && <p role="status">Loading settlements?</p>}
     {items?.length === 0 && <p>No settled payments yet.</p>}
-    {items?.map((row) => {
-      const link = stellarTxLink(row.closeHash)
-      return <article className="stellar-chat-receipt" key={row.id || row.closeHash}>
-        <strong>{row.model || 'Stellar payment'}</strong>
-        {hosting && Number.isSafeInteger(row.seconds) && <small>{row.seconds} billable seconds</small>}
-        {!hosting && row.usage && <small>{row.usage.prompt_tokens} input tokens ? {row.usage.completion_tokens} output tokens</small>}
-        <span>Paid {stellarAmount(row.payoutBaseUnits ?? row.amount)} MOCKUSDC</span>
-        <span>Returned {stellarAmount(row.refundBaseUnits ?? row.refund)} MOCKUSDC</span>
-        {link && <a href={link} target="_blank" rel="noreferrer">View settlement{row.settlementLedger ? ' ? ledger ' + row.settlementLedger : ''}</a>}
-      </article>
-    })}
+    {items?.map((row) => <StellarSettlementReceipt key={row.id || row.closeHash}
+      title={hosting ? 'Container settlement' : row.model || 'Stellar payment'}
+      href={stellarTxLink(row.closeHash)}
+      seconds={hosting ? row.seconds : undefined} usage={hosting ? undefined : row.usage}
+      paid={row.payoutBaseUnits ?? row.amount} refunded={row.refundBaseUnits ?? row.refund}
+      ledger={row.settlementLedger} />)}
     {cursor && <div className="stellar-chat-actions">
       <button type="button" disabled={loadingMore} onClick={more}>{loadingMore ? 'Loading?' : 'Load older settlements'}</button>
     </div>}

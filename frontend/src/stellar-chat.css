@@ -18,7 +18,7 @@
   .stellar-chat { padding: 14px; }
   .stellar-chat-review dl div { grid-template-columns: 1fr; gap: 2px; }
 }
-.stellar-chat-quote, .stellar-chat-settlement { display: grid; gap: 6px; }
+.stellar-chat-quote { display: grid; gap: 6px; }
 .stellar-chat-quote label { max-width: 440px; }
 .stellar-chat-previous { max-width: 790px; margin: 12px auto; }
 .stellar-chat-previous summary { cursor: pointer; }
@@ -34,4 +34,35 @@
   .hosting-terms { grid-template-columns: 1fr; gap: 9px; }
   .hosting-terms > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .hosting-terms dd { margin: 0; text-align: right; }
+}
+
+.stellar-settlement-card {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 16px);
+  background: var(--inset, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.stellar-settlement-heading,
+.stellar-settlement-heading h3 { display: flex; align-items: center; gap: 8px; }
+.stellar-settlement-heading { justify-content: space-between; flex-wrap: wrap; }
+.stellar-settlement-heading h3 svg { color: var(--success-ink, var(--accent)); flex-shrink: 0; }
+.stellar-settlement-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 10px 16px;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+}
+.stellar-settlement-values dt { font-size: .82rem; color: var(--muted); }
+.stellar-settlement-values dd { margin: 3px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stellar-chat .stellar-external-link { justify-self: start; gap: 8px; min-height: 44px; color: var(--accent); }
+.stellar-inline-link { color: var(--accent); text-decoration-thickness: .09em; text-underline-offset: .19em; }
+
+@media (max-width: 560px) {
+  .stellar-settlement-values { grid-template-columns: minmax(0, 1fr); }
+  .stellar-settlement-values > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .stellar-settlement-values dd { margin: 0; text-align: right; }
 }

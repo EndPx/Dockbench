@@ -197,7 +197,6 @@
   padding: 3px 8px;
 }
 .dockbench-workspace .hosting-terms dd { font-weight: 650; }
-.dockbench-workspace .stellar-chat :is(.stellar-chat-settlement, .hosting-runtime) a { color: var(--accent); }
 
 .dockbench-workspace .content.chat-page {
   max-width: 1440px;

@@ -32,7 +32,7 @@ Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary
 - **Workspace.** One persistent rail groups Workspace, AI and Account. Overview begins with real balance, runtime and activity. Apps places the hosting action by its current state. Chat keeps the composer and its payment method together. Usage presents receipts with amount, unit, network, and explorer link. Preserve existing routes and identity boundaries.
 - **Apps.** Keep the Testnet hosting panel distinct from the deployments list. Put the list refresh next to the deployment count. Name the catalog entry **Browse templates**, and label self-hosted configuration and downloads by the action they perform.
 - **Chat.** Place **Payment method** immediately above the active chat surface. Identify the sandbox debit or Testnet channel in that control. Keep the selected model and **Send** in the composer, with **Top up** in the page header. On mobile, stack payment controls and keep the conversation within the workspace.
-- **Payments.** Put deposit, tariff, units and test network before confirmation. A pending signature, service start and confirmed settlement are separate states. Display payout and refund with the receipt so users can reconcile them.
+- **Payments.** Put deposit, tariff, units and test network before confirmation. A pending signature, service start and confirmed settlement are separate states. Use a dedicated receipt panel with labeled billable units, payout, and refund. Use secondary link buttons for previews and explorer receipts, indicate external destinations with an icon, and keep inline recovery links visibly underlined.
 
 ## States and responsive checks
 
