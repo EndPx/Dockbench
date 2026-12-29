@@ -210,7 +210,7 @@ func main() {
 		log.Fatal("Workers AI requires the canonical HTTPS origin and a dedicated gateway credential")
 	}
 	tokenBilling := os.Getenv("DOCKBENCH_TOKEN_BILLING") == "1"
-	if tokenBilling && workersAIKey == "" {
+	if tokenBilling && workersAIKey == "" && !hostingGatewayEnabled() {
 		log.Fatal("Token billing requires the Workers AI gateway")
 	}
 	a := &app{db: db, redis: cache, provider: provider, groqKey: os.Getenv("DOCKBENCH_GROQ_API_KEY"), workersAIKey: workersAIKey, tokenBilling: tokenBilling, origin: origin, supabase: supabase, turnstile: turnstile}
@@ -527,6 +527,11 @@ func (a *app) routes() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if a.aiStellar != nil && a.aiStellar.hosting && r.URL.Path != "/api/health" &&
+			!strings.HasPrefix(r.URL.Path, "/api/hosting/stellar/") {
+			problem(w, http.StatusNotFound, "Not found.")
+			return
+		}
 		if a.trustedHost != "" && a.origin != "" && r.Host == a.trustedHost {
 			r = r.Clone(r.Context())
 			r.Host = strings.TrimPrefix(a.origin, "https://")
