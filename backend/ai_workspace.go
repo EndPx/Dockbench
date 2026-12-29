@@ -192,12 +192,16 @@ func (a *app) authorizeAPI(next func(http.ResponseWriter, *http.Request, string)
 	}
 }
 
+func publicAIModelID(id string) string {
+	return strings.TrimPrefix(id, "workers-")
+}
+
 func (a *app) listV1Models(w http.ResponseWriter, r *http.Request, _ string) {
 	access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
 	data := make([]map[string]any, 0, 2)
 	for _, model := range a.models() {
 		if model.Pricing != nil && access.allows(model.ID) {
-			data = append(data, map[string]any{"id": model.ID, "object": "model", "created": 0, "owned_by": "dockbench"})
+			data = append(data, map[string]any{"id": publicAIModelID(model.ID), "object": "model", "created": 0, "owned_by": "dockbench"})
 		}
 	}
 	respond(w, 200, map[string]any{"object": "list", "data": data})
@@ -270,12 +274,13 @@ func (a *app) workspaceCompletion(source string) func(http.ResponseWriter, *http
 			fail(503, "service_unavailable", "Metered chat is unavailable.")
 			return
 		}
-		if access, ok := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess); ok && !access.allows(input.Model) {
-			fail(404, "model_not_found", "This API key does not have access to the requested model.")
-			return
-		}
+		access, scoped := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
 		for _, model := range a.models() {
-			if model.ID == input.Model && model.Pricing != nil {
+			if model.Pricing != nil && (model.ID == input.Model || publicAIModelID(model.ID) == input.Model) {
+				if scoped && !access.allows(model.ID) {
+					fail(404, "model_not_found", "This API key does not have access to the requested model.")
+					return
+				}
 				provider := aiProvider{a.origin + workersAIPath, a.workersAIKey, model.Model}
 				a.meteredChat(w, r, uid, r.Header.Get("Idempotency-Key"), source, input.Messages, model, provider)
 				return

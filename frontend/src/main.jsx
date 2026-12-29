@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
-import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, Menu, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
+import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
 import { api } from './api'
 import { ModelCatalog, Playground } from './ai-workspace'
 import { AIQuickStart } from './ai-quick-start'
@@ -350,8 +350,8 @@ function App() {
         <a className="brand-link topbar-brand" href="/" aria-label="Dockbench home"><Brand /></a>
         <div className="topbar-tools">
           <button type="button" className="icon-button menu-toggle" ref={menuToggle} aria-controls="dashboard-sidebar" aria-expanded={sidebarOpen}
-            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setSidebarOpen(!sidebarOpen)}>
-            <Menu size={19} aria-hidden="true" />
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setSidebarOpen(open => !open)}>
+            <span className="dbx-menu-glyph" aria-hidden="true"><span /><span /><span /></span>
           </button>
           <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />
         </div>
@@ -774,9 +774,31 @@ function TechnologyStrip({ publicImages, submission }) {
   </section>
 }
 
+function LandingWorkspacePreview({ health }) {
+  return <div className="dbx-home-preview">
+    <div className="dbx-home-preview-bar"><Brand /><Runtime health={health} /></div>
+    <div className="dbx-home-preview-body">
+      <div className="dbx-home-preview-nav">
+        <span><House size={16} aria-hidden="true" /> Overview</span>
+        <span><Box size={16} aria-hidden="true" /> Apps</span>
+        <span><MessageSquare size={16} aria-hidden="true" /> Chat</span>
+        <span><Activity size={16} aria-hidden="true" /> Usage</span>
+      </div>
+      <div className="dbx-home-preview-content">
+        <h2>Workspace overview</h2>
+        <div className="dbx-home-preview-cards">
+          <article><Box size={19} aria-hidden="true" /><strong>Container Hosting</strong><span>Deploy and open a private preview.</span></article>
+          <article><Sparkles size={19} aria-hidden="true" /><strong>AI Router</strong><span>Chat or connect through the API.</span></article>
+        </div>
+        <p className="dbx-home-preview-usage"><Activity size={17} aria-hidden="true" /> Review metered usage and Stellar Testnet receipts.</p>
+      </div>
+    </div>
+  </div>
+}
+
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   const landingRef = useRef(null)
-  const headline = submission ? 'Unlock the power of the cloud with our affordable solutions.' : 'A private workspace for apps and AI.'
+  const headline = submission ? 'Unlock the power of the cloud with our affordable solutions.' : 'Run containers and AI in one workspace.'
 
   useEffect(() => {
     const landing = landingRef.current
@@ -809,7 +831,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     }
   }, [])
 
-  return <div className={submission ? 'landing landing-submission' : 'landing landing-public'} ref={landingRef}>
+  return <div className={submission ? 'landing landing-submission' : 'landing landing-public dockbench-home'} ref={landingRef}>
     <a href="#landing-content" className="landing-skip">Skip to content</a>
     <div className="landing-top" aria-hidden="true" />
     <PublicHeader signedIn={signedIn} />
@@ -836,15 +858,11 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       </section>
       <figure className="landing-product">
         <div className="landing-product-window">
-          {!submission && <figcaption><Box size={15} aria-hidden="true" /> A preview of the Dockbench workspace</figcaption>}
-          <div className="landing-preview-summary"><strong>One workspace for your services</strong><span>Deploy a container, try an AI model, or review usage from your dashboard.</span></div>
+          {submission ? <div className="landing-preview-summary"><strong>One workspace for your services</strong><span>Deploy a container, try an AI model, or review usage from your dashboard.</span></div> : <LandingWorkspacePreview health={health} />}
         </div>
         {submission ? submission.badges.map(([label, src], index) => (
           <div key={label} className={`landing-float landing-float-provider provider-${index}`} aria-label={label}><img src={src} alt="" />{index === 1 ? 'Alibaba Cloud' : index === 2 ? 'Cloudeka by Lintasarta' : null}</div>
-        )) : <>
-          <div className="landing-float landing-float-runtime"><Runtime health={health} /></div>
-          <div className="landing-float landing-float-preview"><ExternalLink size={16} aria-hidden="true" /> Private preview</div>
-        </>}
+        )) : null}
       </figure>
       <section className="landing-feature landing-reveal" id="capabilities" aria-labelledby="capabilities-title">
         {submission ? <div className="submission-feature-copy">

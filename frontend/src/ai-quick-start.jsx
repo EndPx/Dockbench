@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ArrowRight, BookOpen, Code2, KeyRound, Layers, Wallet, Workflow } from 'lucide-react'
-import { Copy, ModelMark } from './ai-workspace'
+import { Copy, ModelMark, publicModelID } from './ai-workspace'
 
 const prompt = 'Explain what a container is in one sentence.'
 
@@ -98,7 +98,7 @@ function WorkflowGuide({ base, model }) {
 
 export function AIQuickStart({ models, balance, onKeys, onModels, onUsage, onBilling }) {
   const base = window.location.origin + '/v1'
-  const model = models[0]?.id
+  const model = publicModelID(models[0]?.id)
   return <section className="dbx-quick-start" aria-labelledby="quick-start-title">
     <header className="dbx-guide-header">
       <div><h2 id="quick-start-title">AI API Quick Start</h2>
@@ -123,7 +123,7 @@ export function AIQuickStart({ models, balance, onKeys, onModels, onUsage, onBil
     </GuideSection>
     <GuideSection title="Available models" icon={Layers} hint="Use the public Dockbench model ID in your request.">
       {models.length ? <ul className="dbx-guide-models">{models.map(item => <li key={item.id}>
-        <ModelMark model={item} /><code>{item.id}</code><Copy value={item.id} label={'Copy model ID ' + item.id} iconOnly />
+        <ModelMark model={item} /><code>{publicModelID(item.id)}</code><Copy value={publicModelID(item.id)} label={'Copy model ID ' + publicModelID(item.id)} iconOnly iconFeedback />
       </li>)}</ul> : <p role="status">No metered models are available.</p>}
       <button type="button" className="dbx-guide-link" onClick={onModels}>Models and pricing <ArrowRight size={15} aria-hidden="true" /></button>
     </GuideSection>

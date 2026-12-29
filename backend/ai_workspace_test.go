@@ -154,7 +154,7 @@ func TestAIWorkspaceIntegration(t *testing.T) {
 	const granite = `{"model":"workers-granite","messages":[{"role":"user","content":"hello"}]}`
 	idem := id()
 	first := call(owner, "POST", "/v1/chat/completions", granite, key, idem, 200)
-	replay := call(owner, "POST", "/v1/chat/completions", granite, key, idem, 200)
+	replay := call(owner, "POST", "/v1/chat/completions", strings.Replace(granite, "workers-granite", "granite", 1), key, idem, 200)
 	if first["id"] != replay["id"] || first["created"] != replay["created"] ||
 		first["choices"].([]any)[0].(map[string]any)["finish_reason"] != "length" || calls.Load() != 1 {
 		t.Fatal("replay changed response identity, finish reason, or provider call count")
@@ -222,7 +222,7 @@ func TestAIWorkspaceIntegration(t *testing.T) {
 	}
 	models = call(owner, "GET", "/v1/models", "", limitedKey, "", 200)
 	filtered := models["data"].([]any)
-	if len(filtered) != 1 || filtered[0].(map[string]any)["id"] != "workers-granite" {
+	if len(filtered) != 1 || filtered[0].(map[string]any)["id"] != "granite" {
 		t.Fatal("restricted key received the unfiltered catalog")
 	}
 	call(owner, "POST", "/v1/chat/completions", mistral, limitedKey, "", 404)

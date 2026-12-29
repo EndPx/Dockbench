@@ -254,11 +254,12 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	r = r.WithContext(context.WithValue(r.Context(), stellarRelayOwner{}, uid))
 	input, ok := decodeCompletionInput(w, r)
 	key := r.Header.Get("Idempotency-Key")
-	if !ok || input.Model != a.aiStellar.model || len(input.Messages) != 1 ||
+	if !ok || (input.Model != a.aiStellar.model && input.Model != publicAIModelID(a.aiStellar.model)) || len(input.Messages) != 1 ||
 		len(input.Messages[0].Content) > 1024 || !requestKeyPattern.MatchString(key) {
 		openAIError(w, 400, "invalid_request", "Use the enabled Stellar model, one text prompt up to 1024 bytes, and an idempotency key.")
 		return
 	}
+	input.Model = a.aiStellar.model
 	prompt := strings.TrimSpace(input.Messages[0].Content)
 	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(input.Model+"\x00"+prompt)))
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 65*time.Second)
