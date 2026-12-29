@@ -22,7 +22,7 @@ const stellarPaymentRoute = "stellar-testnet-mockusdc"
 type aiStellarGateway struct {
 	multiOwner          bool
 	hosting             bool
-	hostingOwner        string
+	hostingAudience     hostingAudience
 	recipient, relayKey string
 	pilotURL            string
 	gate                *stellarPrivyGate
@@ -63,12 +63,19 @@ func configureAIStellar(a *app) (*aiStellarGateway, error) {
 	}
 	pilotURL := "http://" + ownerConsentAddress
 	hosting := hostingGatewayEnabled()
-	hostingOwner := os.Getenv("DOCKBENCH_HOSTING_CANARY_OWNER")
+	var audience hostingAudience
 	if hosting {
-		if !multi || !workloadKeyPattern.MatchString(hostingOwner) { return nil, errors.New("hosting gateway requires an approved account and private relay") }
+		if !multi {
+			return nil, errors.New("hosting gateway requires the multi-owner private relay")
+		}
+		var err error
+		audience, err = configureHostingAudience(os.Getenv("DOCKBENCH_HOSTING_CANARY_OWNER"), os.Getenv("DOCKBENCH_HOSTING_ALL_ACCOUNTS"))
+		if err != nil {
+			return nil, err
+		}
 		pilotURL = "http://" + hostingPilotAddr
 	}
-	return &aiStellarGateway{gate: g, model: model, hosting: hosting, hostingOwner: hostingOwner, origin: a.origin, pilotURL: pilotURL, multiOwner: multi, relayKey: relay, recipient: recipient,
+	return &aiStellarGateway{gate: g, model: model, hosting: hosting, hostingAudience: audience, origin: a.origin, pilotURL: pilotURL, multiOwner: multi, relayKey: relay, recipient: recipient,
 		acceptNew:           qa || os.Getenv("DOCKBENCH_AI_STELLAR_ACCEPT_NEW") == "1",
 		requireOwnerConsent: !qa, client: &http.Client{
 			Timeout:       58 * time.Second,
@@ -346,7 +353,7 @@ func (a *app) stellarBrowserSession(path string) http.HandlerFunc {
 				problem(w, 401, "Dashboard sign-in required.")
 				return
 			}
-			if g.hosting && uid != g.hostingOwner {
+			if g.hosting && !g.hostingAudience.allows(uid) {
 				problem(w, 404, "Hosting is unavailable.")
 				return
 			}

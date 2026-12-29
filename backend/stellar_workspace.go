@@ -185,7 +185,10 @@ func (a *app) stellarWorkspaceSession(w http.ResponseWriter, r *http.Request, ui
 	}
 	step := r.PathValue("step")
 	if a.hosting != nil {
-		if uid != a.hosting.owner || step == "infer" { problem(w, 404, "Hosting action unavailable."); return }
+		if step == "infer" {
+			problem(w, 404, "Hosting action unavailable.")
+			return
+		}
 		if step == "start" { a.hostingRuntime(w, r, uid); return }
 		if step == "close" {
 			var body struct{}

@@ -47,6 +47,10 @@ func (a *app) authorizeStellarPilot(next func(http.ResponseWriter, *http.Request
 			problem(w, 403, "Private Stellar owner relay required.")
 			return
 		}
+		if a.hosting != nil && !a.hosting.audience.allows(uid) {
+			problem(w, 404, "Hosting is unavailable.")
+			return
+		}
 		err := a.bindStellarOwner(r.Context(), uid, did, false)
 		if errors.Is(err, errStellarOwner) {
 			problem(w, 403, "Stellar session owner does not match.")
@@ -150,7 +154,10 @@ func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, uid s
 		problem(w, 503, "Stellar Testnet payment is unavailable.")
 		return
 	}
-	if g.hosting && uid != g.hostingOwner { problem(w, 404, "Hosting is unavailable."); return }
+	if g.hosting && !g.hostingAudience.allows(uid) {
+		problem(w, 404, "Hosting is unavailable.")
+		return
+	}
 	config := map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
 		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": []map[string]any{{
 			"id": g.model, "label": "Granite", "inputBaseUnitsPerToken": stellarDemoInputRate, "outputBaseUnitsPerToken": stellarDemoOutputRate,

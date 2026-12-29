@@ -20,9 +20,25 @@ const hostingPilotAddr = "127.0.0.1:8131"
 const hostingControlURL = "http://127.0.0.1:8196"
 const hostingReserveLimit = 100_000
 
+type hostingAudience struct {
+	owner       string
+	allAccounts bool
+}
+
+func configureHostingAudience(owner, mode string) (hostingAudience, error) {
+	if !workloadKeyPattern.MatchString(owner) || (mode != "" && mode != "0" && mode != "1") {
+		return hostingAudience{}, errors.New("invalid hosting audience configuration")
+	}
+	return hostingAudience{owner: owner, allAccounts: mode == "1"}, nil
+}
+
+func (a hostingAudience) allows(uid string) bool {
+	return workloadKeyPattern.MatchString(uid) && (a.allAccounts || uid == a.owner)
+}
+
 type hostingPilot struct {
-	mu      sync.Mutex
-	owner   string
+	mu       sync.Mutex
+	audience hostingAudience
 	token   string
 	preview string
 	client  *http.Client
@@ -33,15 +49,18 @@ func configureHostingPilot(a *app) (*hostingPilot, error) {
 		return nil, nil
 	}
 	token := os.Getenv("DOCKBENCH_HOSTING_WORKER_TOKEN")
-	owner := os.Getenv("DOCKBENCH_HOSTING_CANARY_OWNER")
+	audience, err := configureHostingAudience(os.Getenv("DOCKBENCH_HOSTING_CANARY_OWNER"), os.Getenv("DOCKBENCH_HOSTING_ALL_ACCOUNTS"))
+	if err != nil {
+		return nil, err
+	}
 	preview := os.Getenv("DOCKBENCH_HOSTING_PREVIEW_ORIGIN")
 	u, err := url.Parse(preview)
 	if err != nil || u == nil || u.Scheme != "https" || u.Host == "" || u.User != nil ||
 		preview != "https://"+u.Host || preview == a.origin || !strings.HasSuffix(u.Hostname(), ".instabox.tech") ||
-		a.stellarOwners == nil || a.stellarPrivy == nil || len(token) < 32 || !workloadKeyPattern.MatchString(owner) {
-		return nil, errors.New("hosting requires its dedicated owner-consent pilot, preview and approved account")
+		a.stellarOwners == nil || a.stellarPrivy == nil || len(token) < 32 {
+		return nil, errors.New("hosting requires its dedicated owner-consent runtime and isolated preview")
 	}
-	return &hostingPilot{owner: owner, token: token, preview: preview, client: &http.Client{
+	return &hostingPilot{audience: audience, token: token, preview: preview, client: &http.Client{
 		Timeout: 30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
@@ -88,7 +107,7 @@ func hostingActionError(w http.ResponseWriter, err error) {
 
 func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string) {
 	h := a.hosting
-	if h == nil || uid != h.owner {
+	if h == nil || !h.audience.allows(uid) {
 		problem(w, 404, "Hosting is unavailable.")
 		return
 	}
