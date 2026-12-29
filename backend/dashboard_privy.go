@@ -344,4 +344,3 @@ func (a *app) dashboardPrivyRoutes(host string) http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
-
