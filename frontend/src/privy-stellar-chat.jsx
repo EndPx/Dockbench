@@ -470,7 +470,7 @@ function StellarChat({ apiBase, hosting = false }) {
             return <article className="stellar-playground-turn" key={result.id}>
               <div className="stellar-playground-user"><small>You</small><p>{result.prompt}</p></div>
               <div className="stellar-playground-assistant">
-                <div className="stellar-playground-meta"><strong>{result.model?.replace(/^workers-/, '') || model?.label || 'AI response'}</strong>
+                <div className="stellar-playground-meta"><strong>{model?.label || result.model || 'AI response'}</strong>
                   <small>{result.usage?.prompt_tokens} input · {result.usage?.completion_tokens} output tokens</small>
                   {transaction && <a href={transaction} target="_blank" rel="noopener noreferrer">
                     {settlement ? 'Settlement' : 'Channel funding'} <ExternalLink size={13} aria-hidden="true" />

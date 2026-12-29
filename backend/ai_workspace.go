@@ -196,13 +196,25 @@ func publicAIModelID(id string) string {
 	return strings.TrimPrefix(id, "workers-")
 }
 
+func (a *app) stellarCatalog() []aiModel {
+	models := make([]aiModel, 0, 1)
+	for _, model := range a.models() {
+		if model.Model == a.stellarCatalogModel || model.ID == a.stellarCatalogModel {
+			model.Pricing = newTokenPricing(stellarDemoInputRate*100, stellarDemoOutputRate*100)
+			return append(models, model)
+		}
+	}
+	return models
+}
+
 func (a *app) listV1Models(w http.ResponseWriter, r *http.Request, _ string) {
 	access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
 	data := make([]map[string]any, 0, 2)
-	for _, model := range a.models() {
-		if a.stellarOnly && publicAIModelID(model.ID) != publicAIModelID(a.aiStellar.model) {
-			continue
-		}
+	models := a.models()
+	if a.stellarOnly {
+		models = a.stellarCatalog()
+	}
+	for _, model := range models {
 		if model.Pricing != nil && access.allows(model.ID) {
 			data = append(data, map[string]any{"id": publicAIModelID(model.ID), "object": "model", "created": 0, "owned_by": "dockbench"})
 		}

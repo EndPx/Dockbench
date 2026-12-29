@@ -247,3 +247,5 @@
 .dockbench-workspace .dbx-guide-steps { list-style-position: inside; padding-inline: 0; gap: 10px; }
 .dockbench-workspace .dbx-guide-steps li { border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; }
 .dockbench-workspace .dbx-guide-steps li > strong { display: inline; }
+
+.dbx-guide-wallet { margin-bottom: 18px; }

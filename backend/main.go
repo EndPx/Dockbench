@@ -37,6 +37,7 @@ type app struct {
 	workersAIKey        string
 	tokenBilling        bool
 	stellarOnly         bool
+	stellarCatalogModel string
 	aiStellar           *aiStellarGateway
 	hosting             *hostingPilot
 	stellarTestnet      bool
@@ -275,8 +276,9 @@ func main() {
 		}
 	}
 	a.stellarOnly = os.Getenv("DOCKBENCH_STELLAR_ONLY") == "1"
-	if a.stellarOnly && a.aiStellar == nil {
-		log.Fatal("Stellar-only mode requires the Stellar payment gateway")
+	a.stellarCatalogModel = env("DOCKBENCH_STELLAR_CATALOG_MODEL", os.Getenv("DOCKBENCH_AI_STELLAR_MODEL"))
+	if a.stellarOnly && a.stellarCatalogModel == "" {
+		log.Fatal("Stellar-only mode requires the deployed Stellar model identifier")
 	}
 	a.emailCodeEnabled = supabase != nil && os.Getenv("DOCKBENCH_SUPABASE_EMAIL_OTP") == "1"
 	if contextName := os.Getenv("DOCKBENCH_DOCKER_CONTEXT"); contextName != "" {

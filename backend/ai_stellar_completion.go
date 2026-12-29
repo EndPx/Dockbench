@@ -206,7 +206,8 @@ type stellarAPIAccountContext struct{}
 func (a *app) completeStellarWithAPIKey(w http.ResponseWriter, r *http.Request) {
 	a.authorizeAPI(func(w http.ResponseWriter, r *http.Request, userID string) {
 		access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
-		if !access.allows(a.aiStellar.model) {
+		catalog := a.stellarCatalog()
+		if len(catalog) == 0 || !access.allows(catalog[0].ID) {
 			openAIError(w, 404, "model_not_found", "This API key does not have access to the Stellar model.")
 			return
 		}
@@ -304,7 +305,11 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	r = r.WithContext(context.WithValue(r.Context(), stellarRelayOwner{}, uid))
 	input, ok := decodeCompletionInput(w, r)
 	key := r.Header.Get("Idempotency-Key")
-	if !ok || (input.Model != a.aiStellar.model && input.Model != publicAIModelID(a.aiStellar.model)) || len(input.Messages) != 1 ||
+	modelID := publicAIModelID(a.aiStellar.model)
+	if catalog := a.stellarCatalog(); len(catalog) != 0 {
+		modelID = publicAIModelID(catalog[0].ID)
+	}
+	if !ok || (input.Model != a.aiStellar.model && input.Model != modelID) || len(input.Messages) != 1 ||
 		len(input.Messages[0].Content) > 1024 || !requestKeyPattern.MatchString(key) {
 		openAIError(w, 400, "invalid_request", "Use the enabled Stellar model, one text prompt up to 1024 bytes, and an idempotency key.")
 		return
@@ -374,7 +379,7 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	), key_usage AS (
 		UPDATE ai_api_keys SET last_used_at=greatest(last_used_at,usage.created_at)
 		FROM usage WHERE user_id=$1 AND id=NULLIF($3,'')
-	) SELECT created_at FROM usage`, uid, key, apiAccount.keyID, publicAIModelID(proof.Model),
+	) SELECT created_at FROM usage`, uid, key, apiAccount.keyID, modelID,
 		proof.Usage.Input, proof.Usage.Output, proof.Amount).Scan(&created); err != nil {
 		fail(err)
 		return
@@ -383,7 +388,7 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	if proof.FinishReason == "length" {
 		finish = "length"
 	}
-	result := completionResponse(tokenReply{ID: proof.ID, Created: created, Model: aiModel{ID: proof.Model}, Reply: proof.Reply, FinishReason: finish, Usage: proof.Usage})
+	result := completionResponse(tokenReply{ID: proof.ID, Created: created, Model: aiModel{ID: modelID}, Reply: proof.Reply, FinishReason: finish, Usage: proof.Usage})
 	result["dockbench_payment"] = map[string]any{"method": stellarPaymentRoute, "network": proof.Network, "asset": proof.Asset,
 		"amountBaseUnits": proof.Amount, "decimals": proof.Decimals, "receipt": proof.Receipt, "channel": proof.Channel, "closeHash": proof.Close}
 	respond(w, 200, result)

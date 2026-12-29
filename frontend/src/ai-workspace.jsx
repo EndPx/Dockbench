@@ -46,7 +46,7 @@ function ModelPrice({ value }) {
 export function ModelCatalog({ models }) {
   if (!models.length) return <p className="empty">Metered models are unavailable in this workspace.</p>
   return <section className="ai-panel dbx-model-panel">
-    <div className="section-head"><h2>Model catalog</h2><small>Sandbox rates</small></div>
+    <div className="section-head"><h2>Model catalog</h2><small>Stellar Testnet</small></div>
     <div className="ai-table dbx-model-catalog dbx-model-flat" tabIndex={0}><table aria-label="AI models and rates">
       <thead><tr><th scope="col">Model ID</th><th scope="col">Context length</th><th scope="col">Input price</th><th scope="col">Cache price</th><th scope="col">Output price</th></tr></thead>
       <tbody>{models.map(model => {
@@ -66,6 +66,6 @@ export function ModelCatalog({ models }) {
         </tr>
       })}</tbody>
     </table></div>
-    <small className="dbx-catalog-note">Context length is the model’s capacity. Dockbench API requests accept up to 3,000 UTF-8 bytes of text.</small>
+    <small className="dbx-catalog-note">Context length is the model’s capacity. Dockbench API requests accept up to 1,024 UTF-8 bytes of text.</small>
   </section>
 }

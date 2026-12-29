@@ -64,13 +64,7 @@ func (a *app) sessionResponse(w http.ResponseWriter, status int, u *user) {
 	}
 	models := a.models()
 	if a.stellarOnly {
-		available := make([]aiModel, 0, 1)
-		for _, model := range models {
-			if publicAIModelID(model.ID) == publicAIModelID(a.aiStellar.model) {
-				available = append(available, model)
-			}
-		}
-		models = available
+		models = a.stellarCatalog()
 	}
 	body := map[string]any{"user": u, "aiMode": mode, "models": models, "runtimeEnabled": a.runtime != nil, "imageRuntimeEnabled": !a.stellarOnly && u != nil && a.imageAllowed(u.ID), "imagePublic": !a.stellarOnly && a.publicImages}
 	if a.stellarTestnet && u != nil {

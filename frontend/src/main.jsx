@@ -345,6 +345,7 @@ function App() {
           {page === 'Settings' && <SettingsWorkspace email={email} theme={theme} onThemeChange={setTheme}
             onKeys={() => navigate('API Keys')} onSignOut={signOut} busy={busy} />}
           {page === 'Support' && <SupportWorkspace health={health} busy={busy} run={run} onQuickStart={() => navigate('Quick Start')} onBilling={() => navigate('Billing')} />}
+          {page === 'Quick Start' && <div className="dbx-guide-wallet"><StellarWalletCard theme={theme} /></div>}
           {inAI && <>
             <section className="panel ai-workspace">
               <nav className="workspace-tabs" aria-label="AI workspace">
