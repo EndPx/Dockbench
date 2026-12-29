@@ -7,7 +7,7 @@ const themes = [
   ['dark', 'Dark', Moon],
 ]
 
-export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, email, privyLink, busy, onSettings, onSignOut }) {
+export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, email, busy, onSettings, onSignOut }) {
   const [open, setOpen] = useState(null)
   const faucet = useRef(null)
   const faucetTrigger = useRef(null)
@@ -79,7 +79,6 @@ export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, emai
       <div id="workspace-account-options" className="header-popover account-options" hidden={open !== 'account'}>
         <div className="account-details"><strong>User</strong><small>{email}</small></div>
         <button type="button" onClick={() => { setOpen(null); onSettings() }}><Settings size={16} aria-hidden="true" />Settings</button>
-        {privyLink && <a href={'/pay-per-token/?view=link&theme=' + theme}>Link Privy</a>}
         <button type="button" className="account-sign-out" disabled={!!busy} onClick={() => { setOpen(null); onSignOut() }}><LogOut size={16} aria-hidden="true" />Log out</button>
       </div>
     </div>}

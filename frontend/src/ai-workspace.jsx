@@ -3,11 +3,9 @@ import { ArrowUp, Code2, KeyRound, MessageSquare, PanelLeftClose, PanelLeftOpen,
 import { api } from './api'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 
-const localTime = (value) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 const dollars = (milli) => '$' + (milli / 1000).toFixed(3)
 const credits = (subcredits) => (subcredits / 10000000).toFixed(7).replace(/\.?0+$/, '')
 const modelName = (model) => ({ 'workers-granite': 'Granite', 'workers-mistral': 'Mistral' })[model.id] ?? model.id
-const sources = { api: 'API', playground: 'Playground', legacy: 'Legacy chat' }
 
 function Copy({ value, label }) {
   const [status, setStatus] = useState('')
@@ -71,195 +69,24 @@ export function AIOverview({ enabled, onKeys }) {
   </section>
 }
 
-function KeyReveal({ secret, close }) {
-  const dialog = useRef(null)
-  useEffect(() => { dialog.current.showModal() }, [])
-  return <dialog ref={dialog} aria-labelledby="key-created" onClose={close}>
-    <h2 id="key-created">API key created</h2>
-    <p>Copy this key now. It is shown only once.</p>
-    <input aria-label="New API key" value={secret} readOnly spellCheck={false} autoComplete="off" />
-    <div className="ai-actions"><Copy label="Copy key" value={secret} /><button type="button" onClick={close}>Done</button></div>
-  </dialog>
-}
-
-export function APIKeys({ models, busy, run, createOpen, onCreate, onCancel }) {
-  const [keys, setKeys] = useState(null)
-  const [error, setError] = useState('')
-  const [secret, setSecret] = useState('')
-  const [name, setName] = useState('')
-  const [budget, setBudget] = useState('')
-  const [allowedModels, setAllowedModels] = useState([])
-  const [target, setTarget] = useState(null)
-  const [formError, setFormError] = useState('')
-  const createDialog = useRef(null)
-  const enabled = models.length > 0
-  useEffect(() => {
-    if (createOpen) createDialog.current?.showModal()
-  }, [createOpen])
-  useEffect(() => {
-    const controller = new AbortController()
-    api('/ai/keys', { signal: controller.signal }).then(({ keys }) => {
-      if (!controller.signal.aborted) setKeys(keys)
-    }).catch((error) => {
-      if (!controller.signal.aborted) setError(error.message)
-    })
-    return () => controller.abort()
-  }, [])
-  return <section className="ai-panel ai-keys-panel">
-    <h2>API Keys</h2>
-    {createOpen && <dialog ref={createDialog} className="ai-key-dialog" aria-labelledby="create-key-title" onCancel={(event) => {
-      event.preventDefault()
-      if (!busy) onCancel()
-    }}>
-    <h2 id="create-key-title">Create API key</h2>
-    <form onSubmit={(event) => {
-      event.preventDefault()
-      run('create-key', async () => {
-        setFormError('')
-        const body = { name }
-        if (allowedModels.length) body.allowedModels = allowedModels
-        if (budget) {
-          const [whole, fraction = ''] = budget.replace(',', '.').split('.')
-          const amount = Number(whole + fraction.padEnd(7, '0'))
-          if (!Number.isSafeInteger(amount) || amount <= 0) {
-            setFormError('Enter a positive budget in sandbox credits within the supported range.')
-            return
-          }
-          body.budgetSubcredits = amount
-        }
-        let result
-        try {
-          result = await api('/ai/keys', { method: 'POST', body })
-        } catch (error) {
-          setFormError(error.message)
-          if (error.status === 401) throw error
-          return
-        }
-        onCancel()
-        setSecret(result.secret)
-        setKeys((items) => [result.key, ...(items ?? [])])
-        setName('')
-        setBudget('')
-        setAllowedModels([])
-      })
-    }}>
-      <label>Key name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="Example integration" /></label>
-      <label>Budget in sandbox credits<input value={budget} onChange={(event) => setBudget(event.target.value)}
-        inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,7})?" maxLength={17} placeholder="No key budget" /></label>
-      {enabled && <fieldset className="ai-key-models">
-        <legend>Allowed models</legend>
-        {models.map((model) => <label key={model.id}>
-          <input type="checkbox" checked={allowedModels.includes(model.id)} onChange={(event) => {
-            const checked = event.target.checked
-            setAllowedModels((current) => checked ? [...current, model.id] : current.filter((id) => id !== model.id))
-          }} />
-          {modelName(model)}
-        </label>)}
-        <small>Leave all unchecked to allow every model.</small>
-      </fieldset>}
-      {formError && <p className="feedback error" role="alert">{formError}</p>}
-      <div className="ai-actions">
-        <button type="button" disabled={!!busy} onClick={() => { setFormError(''); onCancel() }}>Cancel</button>
-        <button className="primary" disabled={!!busy || !enabled || keys === null}>{busy === 'create-key' ? 'Creating…' : 'Create API key'}</button>
-      </div>
-    </form>
-    </dialog>}
-    {!enabled && <p role="status">Key creation is available when metered AI is enabled.</p>}
-    {error && <p role="alert">{error}</p>}
-    {!error && !keys && <p role="status">Loading keys…</p>}
-    {keys?.length === 0 && <div className="ai-empty">
-      <KeyRound size={28} aria-hidden="true" />
-      <p>No API keys yet.</p>
-      <button type="button" onClick={onCreate} disabled={!!busy || !enabled}><Plus size={16} aria-hidden="true" />Create API key</button>
-    </div>}
-    {!!keys?.length && <div className="ai-table"><table aria-label="Account API keys">
-      <thead><tr><th>Name</th><th>Key</th><th>Budget</th><th>Models</th><th>Created</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>{keys.map((key) => <tr key={key.id}>
-        <td>{key.name}</td><td><code>{key.masked}</code></td>
-        <td>{key.budgetSubcredits == null ? 'No key budget' : `${credits(key.budgetSubcredits)} credits`}</td>
-        <td>{key.allowedModels?.length ? key.allowedModels.map((id) => modelName({ id })).join(', ') : 'All models'}</td>
-        <td>{localTime(key.createdAt)}</td>
-        <td>{key.revokedAt ? 'Revoked' : 'Active'}</td>
-        <td>{!key.revokedAt && <button type="button" aria-label={`Revoke ${key.name}`} disabled={!!busy} onClick={() => setTarget(key)}>Revoke</button>}</td>
-      </tr>)}</tbody>
-    </table></div>}
-    {target && <div className="ai-confirm">
-      <p>Revoke <strong>{target.name}</strong>? Requests using this key will lose access.</p>
-      <div className="ai-actions">
-        <button type="button" disabled={!!busy} onClick={() => setTarget(null)}>Cancel</button>
-        <button type="button" disabled={!!busy} onClick={() => run('revoke-key', async () => {
-          await api('/ai/keys/' + encodeURIComponent(target.id) + '/revoke', { method: 'POST' })
-          setKeys((items) => items.map((key) => key.id === target.id ? { ...key, revokedAt: new Date().toISOString() } : key))
-          setTarget(null)
-        })}>Confirm revoke</button>
-      </div>
-    </div>}
-    {secret && <KeyReveal secret={secret} close={() => setSecret('')} />}
-  </section>
-}
-
-export function Usage({ models, onBalance }) {
-  const [days, setDays] = useState('7')
-  const [source, setSource] = useState('')
-  const [model, setModel] = useState('')
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState('')
-  const [refresh, setRefresh] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    setResult(null)
-    setError('')
-    const query = new URLSearchParams({ days, source, model })
-    api('/session', { signal: controller.signal }).then(({ user }) => {
-      if (user && !controller.signal.aborted) onBalance(user)
-    }).catch(() => {
-      // The usage request reports session or service failures independently.
-    })
-    api('/ai/usage?' + query, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setResult(result)
-    }).catch((error) => {
-      if (!controller.signal.aborted) setError(error.message)
-    })
-    return () => controller.abort()
-  }, [days, source, model, refresh, onBalance])
-  return <section className="panel ai-panel">
-    <div className="section-head"><h2>AI charges</h2><button onClick={() => setRefresh(refresh + 1)}>Refresh</button></div>
-    <div className="ai-filters">
-      <label>Time range<select value={days} onChange={(e) => setDays(e.target.value)}>
-        <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
-      </select></label>
-      <label>Source<select value={source} onChange={(e) => setSource(e.target.value)}>
-        <option value="">All sources</option>{Object.entries(sources).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select></label>
-      <label>Model<select value={model} onChange={(e) => setModel(e.target.value)}>
-        <option value="">All models</option>{models.map((item) => <option key={item.id} value={item.model}>{modelName(item)}</option>)}
-      </select></label>
-    </div>
-    {error && <p role="alert">{error}</p>}
-    {!error && !result && <p role="status">Loading usage…</p>}
-    {result?.items.length === 0 && <p className="empty">No charges match these filters.</p>}
-    {!!result?.items.length && <div className="ai-table"><table aria-label="AI charges">
-      <thead><tr><th>Time</th><th>Source</th><th>Model</th><th>Input tokens</th><th>Output tokens</th><th>Credits debited</th></tr></thead>
-      <tbody>{result.items.map((item) => <tr key={item.id}>
-        <td>{localTime(item.time)}</td><td>{sources[item.source]}</td><td>{models.find((model) => model.model === item.model)?.id ?? item.model ?? '—'}</td>
-        <td>{item.inputTokens ?? '—'}</td><td>{item.outputTokens ?? '—'}</td><td>{credits(item.costSubcredits)}</td>
-      </tr>)}</tbody>
-    </table></div>}
-    {result?.truncated && <small>Showing the latest 100 charges. Narrow the filters for earlier results.</small>}
-  </section>
-}
-
 export function ModelCatalog({ models }) {
   if (!models.length) return <p className="empty">Metered models are unavailable in this workspace.</p>
   return <section className="ai-panel">
     <div className="section-head"><h2>Model catalog</h2><small>1 sandbox credit = $0.01 simulated</small></div>
-    <div className="ai-table ai-catalog"><table aria-label="AI models and rates">
-      <thead><tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Input / 1M tokens</th><th scope="col">Output / 1M tokens</th><th scope="col">Max output</th></tr></thead>
-      <tbody>{models.map((model) => <tr key={model.id}>
-        <th scope="row"><strong>{modelName(model)}</strong><code>{model.id}</code></th><td>{model.provider}</td>
-        <td>{dollars(model.pricing.inputMilliUSDPerMillion)}</td><td>{dollars(model.pricing.outputMilliUSDPerMillion)}</td><td>384 tokens</td>
+    <div className="ai-table dbx-model-catalog" tabIndex={0}><table aria-label="AI models and rates">
+      <thead><tr><th scope="col">Model name</th><th scope="col">Input / 1M tokens</th><th scope="col">Output / 1M tokens</th><th scope="col">Cache read / 1M tokens</th><th scope="col">Context</th></tr></thead>
+      <tbody>{models.map(model => <tr key={model.id}>
+        <th scope="row"><span className="dbx-model-name">
+          <span className="dbx-model-icon"><MessageSquare size={16} aria-hidden="true" /></span>
+          <span><strong>{modelName(model)}</strong><code>{model.id}</code></span>
+          <Copy label="Copy model ID" value={model.id} />
+        </span></th>
+        <td>{dollars(model.pricing.inputMilliUSDPerMillion)}</td><td>{dollars(model.pricing.outputMilliUSDPerMillion)}</td>
+        <td>{Number.isFinite(model.pricing.cacheReadMilliUSDPerMillion) ? dollars(model.pricing.cacheReadMilliUSDPerMillion) : '—'}</td>
+        <td>{Number.isSafeInteger(model.contextTokens) ? model.contextTokens.toLocaleString() : '—'}</td>
       </tr>)}</tbody>
     </table></div>
+    <small className="dbx-catalog-note">A dash means Dockbench has no published value.</small>
   </section>
 }
 
@@ -272,7 +99,7 @@ const chatStarters = [
 
 export function Playground({ models, busy, run, onCompletion, hasCredits }) {
   const [selected, setSelected] = useState(models[0].id)
-  const [payment, setPayment] = useState('credits')
+  const [payment, setPayment] = useState(stellarChatModule ? 'stellar' : 'credits')
   const [threads, setThreads] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [draft, setDraft] = useState('')

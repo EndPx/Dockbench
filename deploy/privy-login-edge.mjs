@@ -1,5 +1,8 @@
 const canonicalOrigin = 'https://dockbench.endpx.workers.dev'
 const loginAliases = new Set(['/register', '/register/', '/signup', '/signup/', '/login/'])
+const legacyAuthPaths = new Set(['/api/login', '/api/register', '/api/auth/google/start',
+  '/api/auth/supabase/start', '/api/auth/email/start', '/api/auth/email/verify'])
+const keyEditPath = /^\/api\/ai\/keys\/[a-f0-9]{48}\/edit$/
 
 export function withPrivyLogin(fallback, assetPaths) {
   const assets = new Set(assetPaths)
@@ -7,7 +10,21 @@ export function withPrivyLogin(fallback, assetPaths) {
     async fetch(request, env, ctx) {
       const url = new URL(request.url)
       const read = request.method === 'GET' || request.method === 'HEAD'
-      if (!read || url.origin !== canonicalOrigin) return fallback.fetch(request, env, ctx)
+      if (url.origin !== canonicalOrigin) return fallback.fetch(request, env, ctx)
+      if (legacyAuthPaths.has(url.pathname)) {
+        return Response.json({ error: 'Sign in with Privy.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      }
+      if (keyEditPath.test(url.pathname)) {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        if (request.headers.get('Origin') !== canonicalOrigin) return new Response(null, { status: 403 })
+        if (!env.DOCKBENCH_INSTABOX_ORIGIN) return new Response(null, { status: 503 })
+        try {
+          return await env.DOCKBENCH_INSTABOX_ORIGIN.fetch(new Request(request, { redirect: 'manual' }))
+        } catch {
+          return new Response(null, { status: 503 })
+        }
+      }
+      if (!read) return fallback.fetch(request, env, ctx)
 
       if (loginAliases.has(url.pathname)) {
         url.pathname = '/login'

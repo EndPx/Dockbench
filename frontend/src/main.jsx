@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
-import { Activity, ArrowRight, AtSign, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, Menu, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
+import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, Menu, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
 import { api } from './api'
-import { AIOverview, APIKeys, ModelCatalog, Playground, Usage } from './ai-workspace'
+import { AIOverview, ModelCatalog, Playground } from './ai-workspace'
+import { APIKeys } from './api-key-list'
+import { UsageDashboard, WorkspaceOverview } from './usage-dashboard'
 import { BillingWorkspace, TopupDialog } from './billing-workspace'
 import { StellarHistory } from './stellar-history'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
@@ -14,12 +16,13 @@ import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace
 import { Turnstile } from './turnstile'
 import './style.css'
 import './dockbench-design.css'
+import './ai-dashboard.css'
 
 const stellarFaucet = import.meta.env.VITE_DOCKBENCH_STELLAR_FAUCET === '1'
 const hostingMPP = import.meta.env.VITE_DOCKBENCH_HOSTING_MPP === '1'
 const workspaceNavigation = [
   { title: 'Workspace', pages: [
-    ['Overview', LayoutGrid, 'Overview'],
+    ['Overview', House, 'Overview'],
     ['Apps', Cloud, 'Deployments'],
     ['OCI Pods', Box, 'Pods'],
   ] },
@@ -28,7 +31,7 @@ const workspaceNavigation = [
     ['AI Quick Start', Sparkles, 'Quick Start'],
     ['Models', Layers, 'Models'],
     ['API Keys', KeyRound, 'API Keys'],
-    ['Usage', Activity, 'Usage'],
+    ['Usage', BarChart3, 'Usage'],
   ] },
   { title: 'Account', pages: [
     ['Billing', CircleDollarSign, 'Billing'],
@@ -39,7 +42,7 @@ const workspaceNavigation = [
 const aiPages = [['Quick Start', BookOpen], ['Chat', MessageSquare, 'Playground'], ['Usage', Activity], ['Models', Layers], ['API Keys', KeyRound]]
 const compactWorkspace = '(max-width: 800px)'
 const subtitles = {
-  Overview: 'Manage your deployments, AI requests, and credits from one workspace.',
+  Overview: 'Manage your Stellar Testnet wallet, AI usage, and deployments.',
   'API Keys': 'Manage the Dockbench keys used by your integrations.',
   Usage: 'Review AI requests and their credit debits.',
   Models: 'Browse the models and rates available through the AI API.',
@@ -316,7 +319,6 @@ function App() {
     return <main className="auth-redirect" role="status">Opening your dashboard?</main>
   }
   if (user ? !workspaceRoute : !authMode) {
-    if (!submission) return <DockbenchLanding signedIn={Boolean(user)} />
     return <Landing health={health} publicImages={session?.imagePublic === true} signedIn={Boolean(user)} theme={theme} onThemeChange={setTheme} />
   }
 
@@ -324,8 +326,6 @@ function App() {
     onSubmit={submitAuth} onGoogle={submitGoogle} onSendEmailCode={sendEmailCode} onVerifyEmailCode={verifyEmailCode}
     onResetError={() => setError('')} onRetry={() => connect()} />
 
-  const active = deployments?.filter((item) => item.status === 'running').length
-  const lastActivity = transactions?.reduce((latest, item) => !latest || new Date(item.createdAt) > new Date(latest.createdAt) ? item : latest, null)
   const inAI = aiPages.some(([name, , target]) => !target && name === page)
   const inChat = page === 'Playground'
   const startKey = () => {
@@ -352,7 +352,7 @@ function App() {
             aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setSidebarOpen(!sidebarOpen)}>
             <Menu size={19} aria-hidden="true" />
           </button>
-          <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} privyLink={privyLogin} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />
+          <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />
         </div>
       </header>
       <aside className="sidebar" id="dashboard-sidebar" onKeyDown={(event) => {
@@ -365,7 +365,7 @@ function App() {
               {pages.map(([name, Icon, target]) => (
                 <button key={name} disabled={busy === 'create-key'} aria-label={name} title={sidebarOpen ? undefined : name}
                   aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
-                  <Icon size={17} aria-hidden="true" /><span className="nav-label">{name}</span>
+                  <span className="dbx-nav-icon"><Icon size={17} strokeWidth={1.7} aria-hidden="true" /></span><span className="nav-label">{name}</span>
                 </button>
               ))}
             </nav>
@@ -378,7 +378,7 @@ function App() {
         <main className={`content${inChat ? ' chat-page' : ''}`}>
           {inAI || inChat ? <div className={inChat ? 'chat-page-header' : 'ai-page-header'}>
             <div>
-              <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : 'AI Models'}</h1>
+              <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : page === 'Models' ? 'AI Models' : page}</h1>
               <p className="lede">{inChat ? 'Try the available models with sandbox credits or Stellar Testnet.' : 'Browse models, manage API keys, and track your AI usage.'}</p>
             </div>
             <div className="ai-page-actions">
@@ -397,10 +397,6 @@ function App() {
             onKeys={() => navigate('API Keys')} onSignOut={signOut} busy={busy} />}
           {page === 'Support' && <SupportWorkspace health={health} busy={busy} run={run} onQuickStart={() => navigate('Quick Start')} onBilling={() => navigate('Billing')} />}
           {inAI && <>
-            <section className="panel ai-balance" aria-label="AI balance">
-              <span className="ai-balance-icon"><Wallet size={21} aria-hidden="true" /></span>
-              <div><small>AI balance</small><strong>{displayBalance} <span>{creditUnit(displayBalance)}</span></strong><small>Shared sandbox balance from Billing</small></div>
-            </section>
             <section className="panel ai-workspace">
               <nav className="workspace-tabs" aria-label="AI workspace">
                 {aiPages.map(([name, Icon, target = name]) => <button key={name} disabled={busy === 'create-key'} aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
@@ -408,24 +404,13 @@ function App() {
                 </button>)}
               </nav>
               {page === 'Quick Start' && <AIOverview enabled={meteredModels.length > 0} onKeys={() => navigate('API Keys')} />}
-              {page === 'API Keys' && <APIKeys models={meteredModels} busy={busy} run={run} createOpen={creatingKey} onCreate={startKey} onCancel={() => setCreatingKey(false)} />}
-              {page === 'Usage' && <Usage models={meteredModels} onBalance={setBalance} />}
+              {page === 'API Keys' && <APIKeys key={email} models={meteredModels} balance={displayBalance} createOpen={creatingKey} onCreate={startKey} onCancel={() => setCreatingKey(false)}
+                onPlayground={() => navigate('Playground')} onGuides={() => navigate('Quick Start')} />}
+              {page === 'Usage' && <UsageDashboard models={meteredModels} balance={displayBalance} />}
               {page === 'Models' && <ModelCatalog models={meteredModels} />}
             </section>
           </>}
-          {page === 'Overview' && <>
-            <div className="cards">
-              <Summary icon={CircleDollarSign} title="Credit balance" value={`${displayBalance} ${creditUnit(displayBalance)}`} action="Open billing" onClick={() => navigate('Billing')} />
-              <Summary icon={Server} title="Service status" value={active === undefined ? 'Checking deployments' : `${active} running`} detail={<Runtime health={health} />} action="Manage deployments" onClick={() => navigate('Deployments')} />
-              <Summary icon={Activity} title="Last transaction" value={lastActivity ? `${signed(ledgerAmount(lastActivity))} ${creditUnit(ledgerAmount(lastActivity))}` : transactions ? 'No activity yet' : 'Loading activity'} action="View activity" onClick={() => navigate('Billing')} detail={lastActivity && <><span className="transaction-kind">{lastActivity.kind.replace(/[_-]/g, ' ')}</span> · {time(lastActivity.createdAt)}</>} />
-            </div>
-            <AIOverview enabled={meteredModels.length > 0} />
-            <section className="topology-panel">
-              <div className="section-head"><h2>Workspace topology</h2></div>
-              <Topology runtimeDisabled={session.runtimeEnabled === false} />
-              <div className="topology-foot"><span>{session.runtimeEnabled === false ? 'Docker is unavailable in this local session.' : 'The deployment owner can open the Field Notes preview.'}</span><button onClick={() => navigate('Deployments')}>View deployments <ArrowRight size={16} /></button></div>
-            </section>
-          </>}
+          {page === 'Overview' && <WorkspaceOverview onUsage={() => navigate('Usage')} onApps={() => navigate('Deployments')} theme={theme} />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
             deployments={deployments} busy={busy} feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
             hosting={hostingMPP && stellarChatModule ? <StellarChatMount key={email + '-hosting'} hosting /> : null}
@@ -599,7 +584,7 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
   const intro = codeSent ? `If ${emailDraft} is registered, a code is on its way.` : settingPassword ? 'Choose a password to finish creating your Dockbench account.' : registering ? 'Start managing your containers today' : 'Sign in to your account to continue'
   const loginKey = emailCodeLogin ? (session?.emailCodeTurnstileSiteKey ?? session?.loginTurnstileSiteKey) : session?.loginTurnstileSiteKey
   const siteKey = registering ? session?.turnstileSiteKey : loginKey
-  const inlinePrivy = privyLogin && Boolean(import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE)
+  const inlinePrivy = unifiedPrivyLogin || (privyLogin && Boolean(import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE))
   const showProfile = registering && Boolean(submission || siteKey)
   const reviewEmailUnavailable = import.meta.env.MODE === 'sumopod-review' && registering && !siteKey
 
@@ -669,7 +654,7 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
         <Feedback error={error || redirectMessage} />
         {session ? <>
           {inlinePrivy && <PrivyModalLogin />}
-          {(!inlinePrivy || redirectMessage || new URLSearchParams(window.location.search).get('legacy') === '1') && <details className="auth-legacy" open>
+          {!unifiedPrivyLogin && (!inlinePrivy || redirectMessage || new URLSearchParams(window.location.search).get('legacy') === '1') && <details className="auth-legacy" open>
             <summary>{registering ? 'Other sign-up options' : 'Legacy sign-in'}</summary>
           {!settingPassword && !codeSent && <>
             <button type="button" className="submission-auth-google" disabled={busy || !googleAvailable} onClick={onGoogle} aria-describedby={!googleAvailable ? 'submission-google-status' : undefined}>
@@ -787,50 +772,6 @@ function TechnologyStrip({ publicImages, submission }) {
   </section>
 }
 
-function DockbenchLanding({ signedIn }) {
-  const entry = signedIn ? '/dashboard' : '/login'
-  return <div className="dockbench-site">
-    <a href="#landing-content" className="landing-skip">Skip to content</a>
-    <header className="dockbench-site-header">
-      <div className="dockbench-site-inner dockbench-site-nav">
-        <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
-        <nav aria-label="Public navigation">
-          <a className="dockbench-service-nav" href="#capabilities">Services</a>
-          <a href={entry}>{signedIn ? 'Dashboard' : 'Sign in'}</a>
-        </nav>
-      </div>
-    </header>
-    <main className="dockbench-site-inner" id="landing-content" tabIndex={-1}>
-      <section className="dockbench-hero" aria-labelledby="landing-title">
-        <div className="dockbench-hero-copy">
-          <h1 id="landing-title">Run AI.<br />Deploy containers.</h1>
-          <p>Access AI models and run containers in one workspace. Check your usage and Stellar Testnet receipts as you go.</p>
-          <a className="button primary" href={entry}>{signedIn ? 'Open dashboard' : 'Open Dockbench'}</a>
-        </div>
-        <section className="dockbench-service-index" id="capabilities" aria-label="Services">
-          <article>
-            <h2>AI Router</h2>
-            <p>Chat and call available models from your app.</p>
-            <p className="dockbench-meter-unit">Metered by tokens</p>
-          </article>
-          <article>
-            <h2>Container Hosting</h2>
-            <p>Launch a container and open its private preview.</p>
-            <p className="dockbench-meter-unit">Pilot access. Metered by running seconds.</p>
-          </article>
-        </section>
-      </section>
-      <section className="dockbench-meter-section" aria-labelledby="meter-title">
-        <h2 id="meter-title">From request to receipt</h2>
-        <p>Review the rate before you start. Find metered usage and any Stellar Testnet payout or refund in Usage.</p>
-      </section>
-    </main>
-    <footer className="dockbench-site-footer">
-      <div className="dockbench-site-inner">Dockbench</div>
-    </footer>
-  </div>
-}
-
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   const landingRef = useRef(null)
   const headline = submission ? 'Unlock the power of the cloud with our affordable solutions.' : 'A private workspace for apps and AI.'
@@ -884,7 +825,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
               <span className="landing-word" aria-hidden="true"><span style={{ '--word-index': index }}>{word}</span></span>{' '}
             </React.Fragment>
           ))}</h1>
-          <p className="lede">{submission ? 'Elevate your bussiness with our cloud solutions. Experience our seamless interface to managed your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Launch the Field Notes sample app, open a private preview, and try AI models in the same workspace.'}</p>
+          <p className="lede">{submission ? 'Elevate your bussiness with our cloud solutions. Experience our seamless interface to managed your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
             <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
             {!submission && <a href="#capabilities">Explore the workspace</a>}
@@ -911,7 +852,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <ul>{vpsBenefits.map((benefit) => <li key={benefit}><CircleCheck size={17} aria-hidden="true" />{benefit}</li>)}</ul>
         </div> : <div>
           <h2 id="capabilities-title">See what your deployment is doing</h2>
-          <p>{publicImages ? 'Choose an image and HTTP port, then follow it from provisioning to Running.' : 'Start the Field Notes sample and follow it from provisioning to Running.'}</p>
+          <p>{publicImages ? 'Choose an image and HTTP port, then follow it from provisioning to Running.' : 'Start the demo container and follow it from provisioning to Running.'}</p>
           <ul><li>Open the running app in a private preview.</li><li>Stop the container and close its preview from Deployments.</li></ul>
         </div>}
         <div className="landing-feature-frame">
@@ -936,7 +877,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         <div className="capability-grid">
           <article><Sparkles size={22} aria-hidden="true" /><h3>Compare models</h3><p>Try the available models in Playground.</p></article>
           <article><KeyRound size={22} aria-hidden="true" /><h3>Connect via API</h3><p>Create a Dockbench API key to call the AI endpoint.</p></article>
-          <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Track credits</h3><p>See token usage and credit changes in your account.</p></article>
+          <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Review payments</h3><p>Check token usage and Stellar Testnet receipts in Usage.</p></article>
         </div>
       </section>}
       <TechnologyStrip publicImages={publicImages} submission={submission} />
@@ -969,18 +910,6 @@ function Runtime({ health }) {
 
 function Feedback({ error, notice }) {
   return <>{error && <p className="feedback error" role="alert">{error}</p>}{notice && <p className="feedback" role="status">{notice}</p>}</>
-}
-
-function Topology({ runtimeDisabled }) {
-  return <ol className="topology" aria-label="Deployment flow">
-    {[[UserRound, 'Workspace', 'Signed-in session'], [Server, 'Local runtime', runtimeDisabled ? 'Docker disabled' : 'Field Notes container'], [ExternalLink, 'Private preview', 'Owner access']].map(([Icon, title, caption]) => (
-      <li key={title}><span className="node-icon"><Icon size={24} /></span><strong>{title}</strong><small>{caption}</small></li>
-    ))}
-  </ol>
-}
-
-function Summary({ icon: Icon, title, value, detail, action, onClick }) {
-  return <section className="panel summary"><h2><Icon size={17} />{title}</h2><strong>{value}</strong>{detail && <small>{detail}</small>}<button className="text-action" onClick={onClick}>{action}<ArrowRight size={15} /></button></section>
 }
 
 createRoot(document.getElementById('root')).render(<App />)
