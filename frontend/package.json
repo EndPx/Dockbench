@@ -13,8 +13,10 @@
     "@privy-io/react-auth": "3.54.0",
     "@stellar/mpp": "0.7.1",
     "@stellar/stellar-sdk": "16.4.1",
+    "buffer": "6.0.3",
     "lucide-react": "^0.468.0",
     "mppx": "0.6.31",
+    "process": "0.11.10",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

@@ -23,12 +23,18 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 16.4.1
         version: 16.4.1
+      buffer:
+        specifier: 6.0.3
+        version: 6.0.3
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.3.1)
       mppx:
         specifier: 0.6.31
         version: 0.6.31(viem@2.58.15)
+      process:
+        specifier: 0.11.10
+        version: 0.11.10
       react:
         specifier: ^19.0.0
         version: 19.3.1

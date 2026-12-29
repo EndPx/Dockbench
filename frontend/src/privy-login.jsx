@@ -1,3 +1,4 @@
+import './privy-browser-runtime'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PrivyProvider, useLogin, usePrivy } from '@privy-io/react-auth'
