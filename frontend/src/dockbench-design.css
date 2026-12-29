@@ -282,3 +282,12 @@
   .dockbench-workspace .chat-composer .chat-send { grid-column: 2; grid-row: 1; align-self: end; }
   .dockbench-workspace .chat-composer .composer-foot small { grid-column: 1 / -1; text-align: start; }
 }
+
+.dockbench-workspace .workspace-faucet-button { gap: 6px; }
+.dockbench-workspace .workspace-faucet-button svg { color: var(--accent); flex-shrink: 0; }
+@media (max-width: 520px) {
+  .dockbench-workspace .workspace-faucet-button { min-height: 44px; padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .dockbench-workspace .account-trigger > span:last-child { display: none; }
+}

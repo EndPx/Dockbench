@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, LogOut, Monitor, Moon, Settings, Sun, UserRound } from 'lucide-react'
+import { Check, Droplet, LogOut, Monitor, Moon, Settings, Sun, UserRound } from 'lucide-react'
 
 const themes = [
   ['system', 'System', Monitor],
@@ -44,7 +44,7 @@ export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, emai
         setOpen(null)
         setShowFaucet(true)
         faucet.current.showModal()
-      }}>Faucet</button>
+      }}><Droplet size={16} aria-hidden="true" />Faucet</button>
       <dialog ref={faucet} className="workspace-faucet-dialog" aria-labelledby="workspace-faucet-title" onClose={() => {
         setShowFaucet(false)
         faucetTrigger.current?.focus()
