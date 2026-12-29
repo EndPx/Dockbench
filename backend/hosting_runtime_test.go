@@ -69,3 +69,20 @@ func TestHostingJournalRequiresAnImmutableServerMeter(t *testing.T) {
 		t.Fatalf("different receipt returned %d", got)
 	}
 }
+
+func TestHostingRecordedUsageSurvivesRestoredRuntimeLimit(t *testing.T) {
+	for _, tc := range []struct {
+		seconds int64
+		valid   bool
+	}{
+		{45, true},
+		{303, true},
+		{315, true},
+		{316, false},
+	} {
+		ledger := stellarDemoLedger{Model: hostingProduct, Seconds: tc.seconds, Amount: tc.seconds * hostingSecondRate}
+		if ledger.priced() != tc.valid {
+			t.Errorf("recorded usage for %d seconds: want valid=%t", tc.seconds, tc.valid)
+		}
+	}
+}

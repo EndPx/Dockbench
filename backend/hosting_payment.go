@@ -20,6 +20,10 @@ const hostingPilotAddr = "127.0.0.1:8131"
 const hostingControlURL = "http://127.0.0.1:8196"
 const hostingReserveLimit = 100_000
 
+// The five-minute pilot issued receipts with a 315-second ceiling. Keep them
+// valid when owners rotate sessions after returning to the standard runtime.
+const hostingRecordedLimitSeconds = 315
+
 type hostingAudience struct {
 	owner       string
 	allAccounts bool
@@ -209,7 +213,7 @@ func (l stellarDemoLedger) priced() bool {
 		return stellarDemoUsagePriced(l.Usage, l.Amount)
 	}
 	return l.Model == hostingProduct && l.Usage == (tokenUsage{}) && l.Seconds > 0 &&
-		l.Seconds <= hostingLimitSeconds && l.Amount == l.Seconds*hostingSecondRate
+		l.Seconds <= hostingRecordedLimitSeconds && l.Amount == l.Seconds*hostingSecondRate
 }
 
 func registerStellarGateway(mux *http.ServeMux, a *app) {
