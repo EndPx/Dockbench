@@ -378,15 +378,15 @@ function App() {
         <main className={`content${inChat ? ' chat-page' : ''}`}>
           {inAI || inChat ? <div className={inChat ? 'chat-page-header' : 'ai-page-header'}>
             <div>
-              <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat Playground' : 'AI Models'}</h1>
-              {!inChat && <p className="lede">Browse models, manage API keys, and track your AI usage.</p>}
+              <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : 'AI Models'}</h1>
+              <p className="lede">{inChat ? 'Try the available models with sandbox credits or Stellar Testnet.' : 'Browse models, manage API keys, and track your AI usage.'}</p>
             </div>
             <div className="ai-page-actions">
               {inChat ? <>
                 <span className="chat-credit"><CircleDollarSign size={16} aria-hidden="true" />{displayBalance} sandbox credits</span>
-                <button type="button" onClick={() => navigate('Quick Start')}>API Docs</button>
+                <button type="button" onClick={() => navigate('Quick Start')}>API Quick Start</button>
               </> : <button type="button" disabled={!!busy || !meteredModels.length} onClick={startKey}><Plus size={16} aria-hidden="true" />API Key</button>}
-              <button type="button" className="primary" disabled={!!busy} onClick={openTopup}><Plus size={16} aria-hidden="true" />Top up</button>
+              <button type="button" className={inChat ? undefined : 'primary'} disabled={!!busy} onClick={openTopup}><Plus size={16} aria-hidden="true" />Top up</button>
             </div>
           </div> : !inDeployments && !inBilling && <>
             <h1 ref={heading} tabIndex={-1}>{page}</h1>
@@ -438,7 +438,7 @@ function App() {
           />}
           {meteredModels.length > 0 && (
             <div hidden={!inChat}>
-              <Playground key={email} models={meteredModels} busy={busy} run={run} hasCredits={available > 0n} onTopup={openTopup} onCompletion={async (result) => {
+              <Playground key={email} models={meteredModels} busy={busy} run={run} hasCredits={available > 0n} onCompletion={async (result) => {
                 setBalance(result)
                 await refreshAfterCreditChange()
               }} />

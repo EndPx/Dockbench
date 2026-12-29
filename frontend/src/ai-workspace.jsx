@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Code2, KeyRound, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Search, Sparkles } from 'lucide-react'
+import { ArrowUp, Code2, KeyRound, MessageSquare, PanelLeftClose, PanelLeftOpen, Plus, Search } from 'lucide-react'
 import { api } from './api'
 import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 
@@ -270,7 +270,7 @@ const chatStarters = [
   'Explain input and output tokens in simple terms.',
 ]
 
-export function Playground({ models, busy, run, onCompletion, hasCredits, onTopup }) {
+export function Playground({ models, busy, run, onCompletion, hasCredits }) {
   const [selected, setSelected] = useState(models[0].id)
   const [payment, setPayment] = useState('credits')
   const [threads, setThreads] = useState([])
@@ -303,20 +303,25 @@ export function Playground({ models, busy, run, onCompletion, hasCredits, onTopu
     input.current?.focus()
   }
 
-  const paymentChoice = stellarChatModule && <label className="stellar-chat-mode">
-      Payment
-      <select value={payment} disabled={!!busy} onChange={(event) => setPayment(event.target.value)}>
+  const paymentChoice = stellarChatModule && <div className="chat-payment-bar">
+    <label>
+      Payment method
+      <select aria-describedby="chat-payment-help" value={payment} disabled={!!busy} onChange={(event) => setPayment(event.target.value)}>
         <option value="credits">Sandbox credits</option>
         <option value="stellar">Stellar Testnet</option>
       </select>
     </label>
-  if (payment === 'stellar') return <>{paymentChoice}<StellarChatMount /></>
+    <p id="chat-payment-help">{payment === 'stellar'
+      ? 'Prepare a MOCKUSDC channel and review the reserve before signing.'
+      : 'The selected model uses your sandbox credit balance.'}</p>
+  </div>
+  if (payment === 'stellar') return <div className="chat-surface chat-surface-stellar">{paymentChoice}<StellarChatMount /></div>
 
-  return <>
+  return <div className="chat-surface">
     {paymentChoice}
     <section className="chat-workspace" data-history-open={historyOpen}>
     <aside id="chat-history" className="chat-history" aria-label="Chat history" hidden={!historyOpen}>
-      <button type="button" className="primary" disabled={!!busy} onClick={() => openThread(null)}><Plus size={16} aria-hidden="true" />New chat</button>
+      <button type="button" className="chat-new-thread" disabled={!!busy} onClick={() => openThread(null)}><Plus size={16} aria-hidden="true" />New chat</button>
       <div className="chat-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
       {visibleThreads.length ? <ul>{visibleThreads.map((thread) => <li key={thread.id}><button type="button"
         disabled={!!busy} aria-current={thread.id === activeId ? 'true' : undefined} title={thread.title}
@@ -332,10 +337,9 @@ export function Playground({ models, busy, run, onCompletion, hasCredits, onTopu
         <h2 title={active?.title}>{active?.title ?? 'New chat'}</h2>
         {!historyOpen && <button type="button" className="chat-compact-new" disabled={!!busy} onClick={() => openThread(null)}><Plus size={16} aria-hidden="true" />New chat</button>}
       </header>
-      {!hasCredits && <div className="chat-no-credits" role="status"><span>Add sandbox credits to send a message.</span><button type="button" onClick={onTopup} disabled={!!busy}>Top up</button></div>}
+      {!hasCredits && <p className="chat-no-credits" role="status">Use Top up to add sandbox credits before sending a message.</p>}
       <div ref={log} className="chat-scroll">
         {turns.length === 0 && <div className="chat-empty">
-          <span className="chat-empty-icon"><Sparkles size={23} aria-hidden="true" /></span>
           <h3>Start a conversation</h3>
           <p>Choose a model and write a message, or try a prompt below.</p>
           <div className="chat-starters">{chatStarters.map((prompt) => <button key={prompt} type="button" disabled={!!busy}
@@ -380,11 +384,11 @@ export function Playground({ models, busy, run, onCompletion, hasCredits, onTopu
           </select></label>
           <small id="conversation-size">{overLimit ? 'Conversation limit reached. Shorten the message or start a new chat.' : `${bytes} / 3,000 bytes`}</small>
           <button className="primary chat-send" aria-label={busy === 'playground' ? 'Sending message' : 'Send message'} title="Send message"
-            disabled={!!busy || !draft.trim() || overLimit || !hasCredits}><ArrowUp size={19} aria-hidden="true" /></button>
+            disabled={!!busy || !draft.trim() || overLimit || !hasCredits}><span>Send</span><ArrowUp size={16} aria-hidden="true" /></button>
         </div>
         {busy === 'playground' && <span role="status">Waiting for {modelName(model)}.</span>}
       </form>
     </div>
     </section>
-  </>
+  </div>
 }
