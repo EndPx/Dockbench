@@ -1,0 +1,50 @@
+name: Rebuild the deployed Stellar payment channel
+
+on:
+  push:
+    branches: [verify-stellar-wasm]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Build pinned upstream code with the original path layout
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path 'D:\')) {
+            subst D: $env:RUNNER_TEMP
+            if ($LASTEXITCODE -ne 0) { throw 'Could not provision the build volume' }
+          }
+          $base = 'D:\Dockbench-item81'
+          $env:CARGO_HOME = Join-Path $base 'cargo'
+          $env:RUSTUP_HOME = Join-Path $base 'rustup'
+          $source = Join-Path $base 'one-way-channel'
+          New-Item -ItemType Directory -Path $base -Force | Out-Null
+          $revision = '25dea1b303495a7a4184af7605bbb7671ff08da6'
+          $expected = '4fbc88cfe9c5d8cddcaddbb8984ac94d6d9a100fca47e85ef2f022b8064bcce5'
+          git clone https://github.com/stellar-experimental/one-way-channel.git $source
+          if ($LASTEXITCODE -ne 0) { throw 'Upstream checkout failed' }
+          git -C $source checkout --detach $revision
+          if ($LASTEXITCODE -ne 0 -or (git -C $source rev-parse HEAD).Trim() -ne $revision) { throw 'Upstream revision mismatch' }
+          Set-Location $source
+          $toolchain = '1.99.0-x86_64-pc-windows-msvc'
+          rustup toolchain install $toolchain --profile minimal --target wasm32v1-none
+          if ($LASTEXITCODE -ne 0) { throw 'The pinned toolchain could not be installed' }
+          rustup run $toolchain rustc --version --verbose
+          rustup run $toolchain cargo build --locked --release --target wasm32v1-none -p channel
+          if ($LASTEXITCODE -ne 0) { throw 'Channel build failed' }
+          $wasm = 'target\wasm32v1-none\release\channel.wasm'
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $wasm).Hash.ToLowerInvariant()
+          Write-Output "Expected $expected"
+          Write-Output "Actual   $actual"
+          Write-Output "Bytes    $((Get-Item -LiteralPath $wasm).Length)"
+          if ($actual -ne $expected) { throw 'Wasm SHA-256 mismatch' }
+          Write-Output 'Byte-for-byte match with the deployed Testnet contract'
