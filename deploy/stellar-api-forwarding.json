@@ -1,0 +1,6 @@
+{
+  "sourceModule": "proxy.mjs",
+  "route": "/v1/chat/completions",
+  "forwardHeader": "Dockbench-Privy-Token",
+  "insertBefore": "  headers.set('Authorization','Bearer '+settings.token);"
+}
