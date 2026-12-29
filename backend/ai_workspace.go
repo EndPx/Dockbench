@@ -64,7 +64,12 @@ func (access apiKeyAccess) allows(model string) bool {
 
 func (a *app) listAPIKeys(w http.ResponseWriter, r *http.Request, uid string) {
 	rows, err := a.db.Query(r.Context(), `SELECT key.id,key.name,'dbk_…'||key.suffix,key.created_at,key.revoked_at,
-		key.budget_subcredits,key.allowed_models,key.disabled_at,usage.spent,usage.last_used
+		key.budget_subcredits,key.allowed_models,key.disabled_at,
+		CASE WHEN $3 THEN 0 ELSE usage.spent END,
+		CASE WHEN $3 THEN (
+			SELECT MAX(stellar.created_at) FROM ai_stellar_requests stellar
+			WHERE stellar.user_id=key.user_id AND stellar.api_key_id=key.id AND stellar.amount_base_units IS NOT NULL
+		) ELSE usage.last_used END
 		FROM ai_api_keys key
 		CROSS JOIN LATERAL (
 			SELECT COALESCE(SUM(-COALESCE(charge.delta_subcredits,charge.delta::bigint*$2)),0)::bigint AS spent,
@@ -73,7 +78,7 @@ func (a *app) listAPIKeys(w http.ResponseWriter, r *http.Request, uid string) {
 				AND charge.user_id=request.user_id AND charge.kind='ai_charge' AND request.status='completed'
 			WHERE request.user_id=key.user_id AND request.api_key_id=key.id
 		) usage
-		WHERE key.user_id=$1 ORDER BY key.revoked_at IS NOT NULL, key.created_at DESC, key.id DESC LIMIT 100`, uid, int64(subcreditsPerCredit))
+		WHERE key.user_id=$1 ORDER BY key.revoked_at IS NOT NULL, key.created_at DESC, key.id DESC LIMIT 100`, uid, int64(subcreditsPerCredit), a.stellarOnly)
 	if err != nil {
 		internal(w, err)
 		return

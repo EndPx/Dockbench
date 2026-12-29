@@ -190,7 +190,9 @@ func (a *app) stellarReservation(ctx context.Context, uid, did, key, fingerprint
 			}
 		}
 		bound = channel
-		_, err = tx.Exec(ctx, "INSERT INTO ai_stellar_requests(user_id,request_key,did,channel,fingerprint) VALUES ($1,$2,$3,$4,$5)", uid, key, did, channel, fingerprint)
+		account, _ := ctx.Value(stellarAPIAccountContext{}).(stellarAPIAccount)
+		_, err = tx.Exec(ctx, `INSERT INTO ai_stellar_requests(user_id,request_key,did,channel,fingerprint,api_key_id)
+			VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))`, uid, key, did, channel, fingerprint, account.keyID)
 		return err
 	})
 	return bound, err
@@ -372,14 +374,9 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 		w.Header().Set("Dockbench-Stellar-Settlement", proof.Close)
 	}
 	var created time.Time
-	if err := a.db.QueryRow(ctx, `WITH usage AS (
-		UPDATE ai_stellar_requests SET api_key_id=NULLIF($3,''), model=$4,
-			input_tokens=$5, output_tokens=$6, amount_base_units=$7
-		WHERE user_id=$1 AND request_key=$2 RETURNING created_at
-	), key_usage AS (
-		UPDATE ai_api_keys SET last_used_at=greatest(last_used_at,usage.created_at)
-		FROM usage WHERE user_id=$1 AND id=NULLIF($3,'')
-	) SELECT created_at FROM usage`, uid, key, apiAccount.keyID, modelID,
+	if err := a.db.QueryRow(ctx, `UPDATE ai_stellar_requests SET api_key_id=NULLIF($3,''), model=$4,
+		input_tokens=$5, output_tokens=$6, amount_base_units=$7
+		WHERE user_id=$1 AND request_key=$2 RETURNING created_at`, uid, key, apiAccount.keyID, modelID,
 		proof.Usage.Input, proof.Usage.Output, proof.Amount).Scan(&created); err != nil {
 		fail(err)
 		return
