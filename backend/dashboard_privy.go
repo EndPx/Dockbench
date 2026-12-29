@@ -154,7 +154,7 @@ func (a *app) dashboardPrivySession(w http.ResponseWriter, r *http.Request, did 
 			problem(w, 409, "Sign out of the current Dockbench account before switching.")
 			return
 		}
-		a.signIn(w, r, account.ID, account, 200)
+		a.completeDashboardPrivyLogin(w, r, did, account)
 		return
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
@@ -197,7 +197,7 @@ func (a *app) dashboardPrivySession(w http.ResponseWriter, r *http.Request, did 
 		internal(w, err)
 		return
 	}
-	a.signIn(w, r, account.ID, account, 200)
+	a.completeDashboardPrivyLogin(w, r, did, account)
 }
 
 func (a *app) dashboardPrivyLink(w http.ResponseWriter, r *http.Request, did string) {
