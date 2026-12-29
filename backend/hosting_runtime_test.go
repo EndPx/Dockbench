@@ -21,7 +21,7 @@ func TestHostingBillableSeconds(t *testing.T) {
 		{t0, time.Time{}, 0},
 		{t0, t0.Add(-time.Second), 0},
 		{t0, t0.Add(43*time.Second + 950*time.Millisecond), 43},
-		{t0, t0.Add(46*time.Second), 45},
+		{t0, t0.Add((hostingLimitSeconds + 1) * time.Second), hostingLimitSeconds},
 	} {
 		if got := hostingBillableSeconds(tc.ready, tc.end); got != tc.want {
 			t.Errorf("billable seconds = %d, want %d", got, tc.want)

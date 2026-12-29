@@ -18,7 +18,7 @@ import (
 
 const hostingPilotAddr = "127.0.0.1:8131"
 const hostingControlURL = "http://127.0.0.1:8196"
-const hostingReserveLimit = 100_000
+const hostingReserveLimit = 400_000
 
 type hostingPilot struct {
 	mu      sync.Mutex

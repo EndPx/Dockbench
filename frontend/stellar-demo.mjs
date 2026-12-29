@@ -325,7 +325,7 @@ async function journal(action, fields) {
 async function payUsage(quote) {
   const amount = BigInt(quote.amount)
   if (hosting) {
-    assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= 45)
+    assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= 315)
     assert.equal(quote.model, "Container Hosting")
     assert.equal(amount, BigInt(quote.seconds) * 1000n)
   } else {

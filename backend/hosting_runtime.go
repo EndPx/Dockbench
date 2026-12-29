@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const hostingLimitSeconds = 45
+const hostingLimitSeconds = 315
 const hostingSecondRate = 1000
 const hostingProduct = "Container Hosting"
 const hostingImage = "sha256:682870b88e2e7937c58ef94b49642c7f2e9ac5e3bcfb5006a2b45d437719e591"
