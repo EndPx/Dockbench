@@ -59,7 +59,9 @@ const balanceAmount = (user) => BigInt(user.balance) * subcredits + BigInt(user.
 const ledgerAmount = (entry) => entry.deltaSubcredits == null ? entry.delta : creditAmount(BigInt(entry.deltaSubcredits))
 const rate = (milli) => '$' + (milli / 1000).toFixed(3)
 const pricingText = (pricing) => rate(pricing.inputMilliUSDPerMillion) + ' input / ' + rate(pricing.outputMilliUSDPerMillion) + ' output per 1M tokens'
-const authRoutes = { '/login': 'login', '/register': 'register' }
+const unifiedPrivyLogin = Boolean(import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE) && import.meta.env.MODE !== 'sumopod-review'
+const accountEntry = unifiedPrivyLogin ? '/login' : '/register'
+const authRoutes = unifiedPrivyLogin ? { '/login': 'login' } : { '/login': 'login', '/register': 'register' }
 const dashboardPaths = new Map([
   ['Overview', '/dashboard'], ['Deployments', '/dashboard/apps'], ['Pods', '/dashboard/pods'],
   ['Playground', '/dashboard/chat'], ['Quick Start', '/dashboard/quick-start'], ['Models', '/dashboard/models'],
@@ -72,6 +74,10 @@ const themeKey = 'dockbench-theme'
 
 if (window.location.pathname === '/' && workspaceRoutes.has('/' + window.location.hash.slice(1))) {
   window.history.replaceState(window.history.state, '', '/' + window.location.hash.slice(1) + window.location.search)
+}
+
+if (unifiedPrivyLogin && /^\/(?:register|signup)\/?$/.test(window.location.pathname)) {
+  window.history.replaceState(window.history.state, '', '/login' + window.location.search)
 }
 
 function savedTheme() {
@@ -108,7 +114,7 @@ function App() {
   const menuToggle = useRef(null)
   const user = session?.user
   const authMode = workspaceRoute ? 'login' : authRoutes[route]
-  const email = user?.email
+  const email = user?.email?.endsWith('@wallet.dockbench.invalid') ? 'Wallet account' : user?.email
   const models = session?.models ?? []
   const meteredModels = models.filter((item) => item.pricing)
   const selectedModel = models.find((item) => item.id === model) ?? models[0]
@@ -539,7 +545,7 @@ function PublicHeader({ signedIn, authMode }) {
         : <a href="/#capabilities">Capabilities</a>}
       {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
         <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
-        <a className="button primary" href="/register" aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>
+        {!unifiedPrivyLogin && <a className="button primary" href="/register" aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>}
       </>}
     </nav>
   </header>
@@ -550,7 +556,7 @@ const googleRedirectMessages = new Map([
   ['email-in-use', 'An account already uses this email. Sign in with its original method.'],
 ])
 
-function PrivyEmailLogin() {
+function PrivyModalLogin() {
   const container = useRef(null)
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -657,12 +663,12 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
 
       <section className="submission-auth-card" aria-labelledby="submission-auth-title">
         <h1 id="submission-auth-title">{inlinePrivy ? (registering ? "Create a Dockbench account" : "Sign in to Dockbench") : title}</h1>
-        <p className="submission-auth-intro">{inlinePrivy ? "Use a verification code sent to your email." : intro}</p>
+        <p className="submission-auth-intro">{inlinePrivy ? "Continue with email, Google, or a wallet." : intro}</p>
         <Feedback error={error || redirectMessage} />
         {session ? <>
-          {inlinePrivy && <PrivyEmailLogin />}
-          <details className="auth-legacy" open={!inlinePrivy || Boolean(redirectMessage) || undefined}>
-            <summary>{registering ? 'Other sign-up options' : 'Other sign-in options'}</summary>
+          {inlinePrivy && <PrivyModalLogin />}
+          {(!inlinePrivy || redirectMessage || new URLSearchParams(window.location.search).get('legacy') === '1') && <details className="auth-legacy" open>
+            <summary>{registering ? 'Other sign-up options' : 'Legacy sign-in'}</summary>
           {!settingPassword && !codeSent && <>
             <button type="button" className="submission-auth-google" disabled={busy || !googleAvailable} onClick={onGoogle} aria-describedby={!googleAvailable ? 'submission-google-status' : undefined}>
               {registering ? 'Sign up with Google' : 'Sign in with Google'}
@@ -697,12 +703,12 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
             <button className="primary" disabled={busy || Boolean(siteKey && !turnstileToken)}>{busy ? 'Please wait…' : emailCodeLogin ? 'Send Verification Code' : registering ? 'Create Account' : 'Sign in'}</button>
             {canUseEmailCode && <button type="button" className="submission-auth-back" disabled={busy} onClick={() => chooseLogin(emailCodeLogin)}>{emailCodeLogin ? 'Sign in with a password' : 'Sign in with an email code'}</button>}
           </form>}
-          </details>
+          </details>}
         </> : <button type="button" className="submission-auth-retry" disabled={health === 'Checking'} onClick={onRetry}>{health === 'Checking' ? 'Connecting…' : 'Retry connection'}</button>}
-        <p className="submission-auth-switch">
+        {!unifiedPrivyLogin && <p className="submission-auth-switch">
           {registering ? 'Already have an account? ' : "Don't have an account? "}
           <a href={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Sign up'}</a>
-        </p>
+        </p>}
       </section>
     </main>
     <PublicFooter />
@@ -727,7 +733,7 @@ function PublicFooter({ signedIn, theme, onThemeChange }) {
     </nav>
     <nav aria-label="Account">
       <strong>Account</strong>
-      {signedIn ? <a href="/dashboard">Dashboard</a> : <><a href="/login">Login</a><a href="/register">Sign up</a></>}
+      {signedIn ? <a href="/dashboard">Dashboard</a> : <><a href="/login">Login</a>{!unifiedPrivyLogin && <a href="/register">Sign up</a>}</>}
     </nav>
     <div className="submission-footer-bottom">
       <small>© 2026 Dockbench</small>
@@ -834,7 +840,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           ))}</h1>
           <p className="lede">{submission ? 'Elevate your bussiness with our cloud solutions. Experience our seamless interface to managed your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Launch the Field Notes sample app, open a private preview, and try AI models in the same workspace.'}</p>
           <div className="landing-hero-actions">
-            <a className="button primary" href={signedIn ? '/dashboard' : '/register'}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
+            <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
             {!submission && <a href="#capabilities">Explore the workspace</a>}
           </div>
         </div>
@@ -895,11 +901,11 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <p>Experience lightning-fast VPS hosting. Boost your website's performance today!</p>
           <div className="submission-cta-links">
             {signedIn ? <a href="/dashboard">Dashboard <span aria-hidden="true">↗</span></a> : <>
-              <a href="/register">Get started now! <span aria-hidden="true">↗</span></a>
+              <a href={accountEntry}>Get started now! <span aria-hidden="true">↗</span></a>
               <a href="/login">Log in <span aria-hidden="true">↗</span></a>
             </>}
           </div>
-        </div> : <div><h2>Ready to run your first app?</h2><a className="button" href={signedIn ? '/dashboard' : '/register'}>{signedIn ? 'Open dashboard' : 'Create an account'} <ArrowRight size={17} aria-hidden="true" /></a></div>}
+        </div> : <div><h2>Ready to run your first app?</h2><a className="button" href={signedIn ? '/dashboard' : accountEntry}>{signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} <ArrowRight size={17} aria-hidden="true" /></a></div>}
         <div className="landing-end-preview"><div className="landing-preview-summary"><strong>Deploy, chat, and track usage</strong></div></div>
       </section>
     </main>
