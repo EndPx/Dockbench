@@ -1,0 +1,12 @@
+{
+    "id":  "41f4d9d409894e247df0ccc6b13ad85b4ee9ef0cac24c3d6",
+    "channel":  "CCU6ILUDCOX6N4PN3E4DET5TLVCGQCNJPXDP2XXVPMH2PPZGWCVRWE6S",
+    "model":  "qwen2.5-0.5b-instruct",
+    "usage":  {
+                  "prompt_tokens":  38,
+                  "completion_tokens":  3
+              },
+    "amount":  529,
+    "receipt":  "0a8a829e-5757-4d50-aeed-a73ffe8414c8",
+    "closeHash":  "c590fb67fe9111ece3314cf1713bf1a1951c821acb9383d00386c28848effdd0"
+}

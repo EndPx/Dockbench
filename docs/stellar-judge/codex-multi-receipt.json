@@ -1,0 +1,23 @@
+{
+  "id": "a01853260c62bc6e7ecd829e0633aa0cf07286126ee3768f",
+  "channel": "CCNLVNH4F6BB42WCKMWVJZJ32UBMDUT3JOG55CXHKL3DXEQ6IQPLBXS6",
+  "model": "qwen2.5-0.5b-instruct",
+  "usage": {
+    "prompt_tokens": 111,
+    "completion_tokens": 7
+  },
+  "amount": 1480,
+  "receipt": "e7ff0871-47c1-49e4-a51f-7197b042f768",
+  "closeHash": "9949658ff8ece8a44e18c2976afa6d17e1f754e692cf7252a1183cc4f506a401",
+  "network": "stellar:testnet",
+  "asset": "MOCKUSDC",
+  "issuer": "GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI",
+  "sac": "CB5OL4YWJDM2PC5WXYZQBAINF2NQTICAO3D4AW4PHY5A5HV6HX5CVNUQ",
+  "decimals": 7,
+  "deposit": "10000000",
+  "refund": "9998520",
+  "balance": "0",
+  "fundingHash": "63beb5273bf643e0859d59b2e201ef232458e81b9b040ae68758bbd628405a90",
+  "settlementStatus": "SUCCESS",
+  "settlementLedger": 6469806
+}

@@ -1,0 +1,32 @@
+Dockbench Pay per Token — Stellar Full Orbit submission snapshot
+
+Copyright holder for the covered Dockbench code: EndPx, the repository
+author identity. The LICENSE applies to owner-controlled Dockbench code
+in this submission snapshot.
+
+Third-party software and external prerequisites retain their upstream
+licenses, copyright notices and attribution:
+
+- Stellar MPP SDK 0.7.1 — MIT
+  https://github.com/stellar/stellar-mpp-sdk
+- Stellar JS SDK 16.4.1 — Apache-2.0
+  https://github.com/stellar/js-stellar-sdk
+- mppx 0.6.31 — MIT
+  https://github.com/wevm/mppx
+- One-way-channel contract source at 25dea1b — Apache-2.0
+  https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6
+- llama.cpp at 7b923e60a — MIT
+  https://github.com/ggml-org/llama.cpp/blob/7b923e60a/LICENSE
+- Qwen2.5-0.5B-Instruct GGUF at 2ed9be9 — Apache-2.0
+  https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/2ed9be962c95f7625f4963ff51ed472e4538187a
+
+The snapshot contains dependency manifests and lockfiles. Installed
+packages, model files, runtime binaries and contract WASM are external
+to the archive. Keep the original LICENSE, NOTICE and attribution
+files of any third-party material that is later redistributed.
+
+Captured Dockbench screenshots are held separately as local review evidence
+and remain outside the code license. Public screenshot distribution and
+clearance of third-party marks, assets or other materials are pending.
+SumoPod reviewer materials and application/provider logos are excluded
+from this snapshot.

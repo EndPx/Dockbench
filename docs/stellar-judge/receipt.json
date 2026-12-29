@@ -1,0 +1,17 @@
+{
+  "id": "c34d81391f98ad26b0891e43125997d54877aff2f27d89bd",
+  "channel": "CDELJQAJ73PXCIYXS77UUO5PVIUAJHTU37H6ZPEYIFFM7SWY4QPVI3DO",
+  "model": "qwen2.5-0.5b-instruct",
+  "usage": { "prompt_tokens": 39, "completion_tokens": 86 },
+  "amount": 3611,
+  "receipt": "1e636e1c-8bf2-40cd-b4da-451aebefc18c",
+  "closeHash": "f4d855032cd3f18ff949a9e9aa5efb349d1bc78793755e46504ae82d08ed631b",
+  "fundingHash": "34462f6840844d8890dcf061039453b306cbfc314758b91f468e8ae4f742afc3",
+  "network": "stellar:testnet",
+  "asset": "XLM",
+  "sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "deposit": "10000000",
+  "refund": "9996389",
+  "settlementLedger": 6467842,
+  "settlementStatus": "SUCCESS"
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dockbench Pay per Token</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101522; color: #f3f6ff; }
+    main { max-width: 42rem; margin: 4rem auto; padding: 0 1.4rem; }
+    h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; }
+    h2 { font-size: 1.2rem; }
+    dt { color: #a6b5d4; }
+    dl { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .75rem; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    section { border-top: 1px solid #354262; margin-top: 2rem; padding-top: 1rem; }
+    button { padding: .8rem 1rem; font: inherit; color: #101522; background: #a8cbff; border: 0; border-radius: .4rem; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    a { color: #a8cbff; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Dockbench · Stellar Testnet</p>
+    <h1>Pay per Token</h1>
+    <dl>
+      <dt>Model</dt><dd>Qwen 2.5 Instruct</dd>
+      <dt>Batas sesi</dt><dd>1 MockUSDC Testnet</dd>
+      <dt>Tarif input</dt><dd>11 base units / token</dd>
+      <dt>Tarif output</dt><dd>37 base units / token</dd>
+    </dl>
+    <button id="run" type="button">Jalankan inference dan tutup sesi</button>
+    <p id="status" role="status">Siap menjalankan satu inference.</p>
+    <section id="completed" hidden>
+      <h2>Receipt dan usage</h2>
+      <p id="reply"></p>
+      <dl id="details"></dl>
+      <a id="receipt">Lihat settlement di Stellar Expert</a>
+    </section>
+  </main>
+  <script type="module">
+    const button = document.getElementById('run')
+    const status = document.getElementById('status')
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      status.textContent = 'Menjalankan model, memverifikasi voucher, dan menunggu settlement Testnet.'
+      try {
+        const response = await fetch('/run', { method: 'POST' })
+        if (!response.ok) throw new Error(await response.text())
+        const ledger = await response.json()
+        const details = document.getElementById('details')
+        details.replaceChildren()
+        for (const [label, value] of [
+          ['Input', ledger.usage.prompt_tokens], ['Output', ledger.usage.completion_tokens],
+          ['Aset', ledger.asset === 'USDC' ? 'MockUSDC (USDC Testnet)' : 'MOCKUSDC (Dockbench Testnet)'],
+          ['Biaya', `${ledger.amount} base units`], ['Refund', `${ledger.refund} base units`],
+          ['Saldo di channel', `${ledger.balance} base units`], ['ID ledger', ledger.id],
+          ['Kontrak', ledger.channel],
+        ]) {
+          const term = document.createElement('dt')
+          const description = document.createElement('dd')
+          term.textContent = label
+          description.textContent = value
+          details.append(term, description)
+        }
+        document.getElementById('reply').textContent = ledger.reply
+        document.getElementById('receipt').href = ledger.explorer
+        document.getElementById('completed').hidden = false
+        status.textContent = 'Settlement terkonfirmasi di Stellar Testnet.'
+      } catch (error) {
+        status.textContent = error.message
+        button.disabled = false
+      }
+    })
+  </script>
+</body>
+</html>

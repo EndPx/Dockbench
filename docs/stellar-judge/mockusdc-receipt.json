@@ -1,0 +1,34 @@
+{
+    "channel":  "CADRP4CMAMCG6FD6LVOYCHRCPCTGNP7PFLT7MHYXITEJG4RAZT327HA2",
+    "id":  "7ea053d14ddc66f03f1259d2c840ac193f82fb96125efa37",
+    "model":  "qwen2.5-0.5b-instruct",
+    "usage":  {
+                  "prompt_tokens":  39,
+                  "completion_tokens":  252
+              },
+    "amount":  9753,
+    "receipt":  "067df3b4-965c-4d0b-88d8-7df62d14210a",
+    "closeHash":  "3438f53d83530f981a9293a75d8ea8166a7b035fee99ae99f9eea372fdda6ec9",
+    "network":  "stellar:testnet",
+    "asset":  "MOCKUSDC",
+    "issuer":  "GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI",
+    "sac":  "CB5OL4YWJDM2PC5WXYZQBAINF2NQTICAO3D4AW4PHY5A5HV6HX5CVNUQ",
+    "decimals":  7,
+    "deposit":  "10000000",
+    "refund":  "9990247",
+    "balance":  "0",
+    "transfers":  [
+                      {
+                          "to":  "GDHPOXGSQVWAAUMKLBOVU26MUEVOMUXBTV2RZSGA2GM2DAWVW3MQO7GS",
+                          "amount":  "9753"
+                      },
+                      {
+                          "to":  "GCG5ONMJVWTVTYSFOL4EQPJ3LNMTY353AFHVCWBEALUBRZBAU5D34AU2",
+                          "amount":  "9990247"
+                      }
+                  ],
+    "fundingHash":  "2309568a0ef73a20c93cb4785ff8f8ac05cfda8d8dcb0bda403bafc92b72cc5f",
+    "settlementStatus":  "SUCCESS",
+    "settlementLedger":  6468171,
+    "explorer":  "https://stellar.expert/explorer/testnet/tx/3438f53d83530f981a9293a75d8ea8166a7b035fee99ae99f9eea372fdda6ec9"
+}

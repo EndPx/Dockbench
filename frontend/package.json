@@ -1,0 +1,29 @@
+{
+  "name": "dockbench-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@privy-io/node": "0.43.0",
+    "@privy-io/react-auth": "3.54.0",
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "16.4.1",
+    "lucide-react": "^0.468.0",
+    "mppx": "0.6.31",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@stellar/mpp>@stellar/stellar-sdk": "16.4.1"
+    }
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
+}

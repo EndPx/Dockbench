@@ -1,0 +1,12 @@
+# A separate loopback proxy behind the Access-validated judge tunnel.
+http://stellar-judge.example.invalid:18189 {
+	bind 127.0.0.1
+
+	@register path /register /api/register
+	respond @register 404
+
+	reverse_proxy 127.0.0.1:18188 {
+		header_up Host stellar-judge.example.invalid
+		header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+	}
+}

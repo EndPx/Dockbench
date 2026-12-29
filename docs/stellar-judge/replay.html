@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dockbench Stellar Testnet evidence</title>
+<style>
+  body { font: 1rem/1.55 system-ui, sans-serif; max-width: 50rem; margin: 4rem auto; padding: 0 1rem; }
+  label { display: block; margin: 1em 0; }
+  select { font: inherit; padding: .35rem; }
+  dt { font-weight: 650; }
+  dd { margin: 0 0 .65em; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Dockbench Pay per Token</h1>
+  <p>Recorded Stellar Testnet evidence. Amounts use MOCKUSDC base units (7 decimals).</p>
+  <label>Recorded run
+    <select id="run">
+      <option value="mockusdc">Browser workspace</option>
+      <option value="codex-multi">Codex CLI</option>
+      <option value="claude-multi">Claude Code</option>
+    </select>
+  </label>
+  <p id="status" role="status"></p>
+  <dl id="receipt"></dl>
+</main>
+<script type="module">
+  const picker = document.querySelector('#run');
+  const status = document.querySelector('#status');
+  const receipt = document.querySelector('#receipt');
+  async function show() {
+    const run = picker.value;
+    receipt.replaceChildren();
+    status.textContent = 'Loading receipt…';
+    try {
+      const response = await fetch(`${run}-receipt.json`);
+      if (!response.ok) throw new Error('Receipt could not be loaded');
+      const data = await response.json();
+      if (picker.value !== run) return;
+      const rows = [
+        ['Channel', data.channel],
+        ['Model', data.model],
+        ['Request charges', run === 'mockusdc' ? '9,753' : '518 + 481 + 481'],
+        ['Total tokens (input / output)', `${data.usage.prompt_tokens} / ${data.usage.completion_tokens}`],
+        ['Deposit / payout / refund', `${data.deposit} / ${data.amount} / ${data.refund}`],
+        ['Close ledger', data.settlementLedger],
+      ];
+      for (const [label, value] of rows) {
+        const term = document.createElement('dt');
+        const detail = document.createElement('dd');
+        term.textContent = label;
+        detail.textContent = value;
+        receipt.append(term, detail);
+      }
+      const link = document.createElement('a');
+      link.href = `https://stellar.expert/explorer/testnet/tx/${data.closeHash}`;
+      link.textContent = 'Inspect close on Stellar Expert';
+      status.replaceChildren(link);
+    } catch (error) {
+      if (picker.value === run) status.textContent = error.message;
+    }
+  }
+  picker.addEventListener('change', show);
+  show();
+</script>
+</html>

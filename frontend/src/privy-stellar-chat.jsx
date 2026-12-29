@@ -1,0 +1,475 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { PrivyProvider, usePrivy } from '@privy-io/react-auth'
+import { useSignRawHash } from '@privy-io/react-auth/extended-chains'
+import { reviewEnvelope } from './stellar-consent-envelope'
+import {
+  checkStellarConfig, clearOpenPaymentKey, clearPaymentRequest, keepPaymentRequest, openPaymentKey,
+  readStellarQuote, savedPaymentRequest, sessionScope, stellarAddress, stellarAmount, stellarAsset, stellarNetwork,
+  stellarPayment, stellarTxLink,
+} from './stellar-payment-state'
+import './stellar-chat.css'
+
+function useStellarApi(apiBase) {
+  const { ready, authenticated, getAccessToken, user } = usePrivy()
+  const call = useCallback(async (path, { body, key, payment = false, optional = false, timeout = 20_000 } = {}) => {
+    const token = await getAccessToken()
+    if (!token) throw new Error('Sign in with Privy to use Stellar Testnet.')
+    const endpoint = path === '/completion'
+      ? apiBase ? apiBase + '/v1/chat/completions' : '/v1/chat/completions'
+      : (apiBase || '/api/ai/stellar') + path
+    const response = await fetch(endpoint, {
+      method: body === undefined ? 'GET' : 'POST',
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(timeout),
+      cache: 'no-store',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(key && { 'Idempotency-Key': key }),
+        ...(payment && { 'Dockbench-Payment': stellarPayment }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    if (optional && [404, 410].includes(response.status)) return null
+    if (!response.ok) {
+      const messages = {
+        401: 'Sign in with Privy to use Stellar Testnet.',
+        403: 'Link your Privy account to this Dockbench account to continue.',
+        409: 'This payment session changed. Check the session before retrying.',
+        429: 'Too many requests. Wait a moment before checking your session.',
+      }
+      const failure = new Error(messages[response.status] || 'Dockbench could not complete this action. Check the session before retrying.')
+      if (path === '/session/open' && response.status === 409) {
+        const data = await response.json().catch(() => null)
+        failure.quote = readStellarQuote(data?.quote)
+      }
+      throw failure
+    }
+    return response.status === 204 || response.status === 202 ? null : response.json()
+  }, [apiBase, getAccessToken])
+  return { ready, authenticated, user, call }
+}
+
+function StellarChat({ apiBase }) {
+  const { ready, authenticated, user, call } = useStellarApi(apiBase)
+  const { signRawHash } = useSignRawHash()
+  const [config, setConfig] = useState(null)
+  const [session, setSession] = useState(null)
+  const [quote, setQuote] = useState(null)
+  const [review, setReview] = useState(null)
+  const [opening, setOpening] = useState(false)
+  const [closing, setClosing] = useState('')
+  const [reviewError, setReviewError] = useState('')
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [modelId, setModelId] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [replies, setReplies] = useState([])
+  const [needsReplay, setNeedsReplay] = useState(false)
+  const lastRequest = useRef(null)
+  const starting = useRef(null)
+  const closeRequest = useRef(null)
+  const lock = useRef(false)
+  const quoteRevision = useRef(0)
+  const ownedWallets = (user?.linkedAccounts || [])
+    .filter((account) => account.type === 'wallet' && account.chainType === 'stellar' && stellarAddress(account.address))
+    .map((account) => account.address)
+  const stage = session?.stage
+  const scope = sessionScope(session)
+  const quoteScope = stage === 'ready' || stage === 'close' ? stage + ':' + scope : ''
+  const currentQuote = quote?.scope === quoteScope ? quote.data : null
+  const payer = session?.data?.payer || currentQuote?.payer
+  const wallet = ownedWallets.includes(payer) ? payer : !payer && ownedWallets.length === 1 ? ownedWallets[0] : ''
+  const model = config?.models.find((item) => item.id === modelId) ?? config?.models[0]
+  const bytes = new TextEncoder().encode(prompt.trim()).length
+  const waitingRefund = stage === 'open' && session?.data?.recovery === 'waiting-ledger'
+  const currentLedger = Number(session?.data?.currentLedger)
+  const refundLedger = Number(session?.data?.refundEligibleLedger)
+  const refundReady = waitingRefund && Number.isSafeInteger(currentLedger) && Number.isSafeInteger(refundLedger) && currentLedger >= refundLedger
+  const processing = opening || Boolean(closing)
+  const hasBudget = currentQuote?.budgetBaseUnits >= currentQuote?.minBudgetBaseUnits
+
+  const status = useCallback(async () => {
+    const current = await call('/session')
+    if (current?.ownerConsent !== true) throw new Error('Stellar Testnet payments are temporarily unavailable.')
+    setSession(current)
+    return current
+  }, [call])
+
+  useEffect(() => {
+    if (!ready || !authenticated) return
+    let current = true
+    Promise.all([call('/config'), call('/session')]).then(([settings, existing]) => {
+      if (!current) return
+      if (!checkStellarConfig(settings) || existing?.ownerConsent !== true) throw new Error('Stellar Testnet payments are temporarily unavailable.')
+      setConfig(settings)
+      setSession(existing)
+      if (existing.opening || ['preparing', 'funding'].includes(existing.stage)) setOpening(true)
+      if (['open', 'infer'].includes(existing.stage)) {
+        return call('/session/consent', { optional: true }).then((pending) => {
+          if (!current || !pending) return
+          if (['closeStartHash', 'refundHash'].includes(pending.operation)) {
+            setClosing(pending.operation === 'refundHash' ? 'refund' : 'close')
+          }
+        })
+      }
+    }).catch((failure) => { if (current) setError(failure.message) })
+    return () => { current = false }
+  }, [ready, authenticated, call])
+
+  useEffect(() => {
+    if (!scope) { setNeedsReplay(false); return }
+    try { setNeedsReplay(Boolean(savedPaymentRequest(scope))) }
+    catch { setError('Allow this tab to keep payment recovery information before sending a message.') }
+  }, [scope])
+
+  useEffect(() => {
+    if (!processing || !wallet || !config) return
+    let current = true
+    let timer
+    async function inspect() {
+      try {
+        const [state, pending] = await Promise.all([status(), call('/session/consent', { optional: true, timeout: 8_000 })])
+        if (!current) return
+        const prior = starting.current
+        if (closing && (state.stage === 'close' || (!pending && closing === 'close' && state.data?.recovery === 'waiting-ledger'))) {
+          closeRequest.current = null
+          setClosing('')
+          setReview(null)
+          setReviewError('')
+          return
+        }
+        if (opening && (['open', 'infer'].includes(state.stage) || (state.stage === 'close' && sessionScope(state) !== prior?.previous))) {
+          if (prior?.keyScope) clearOpenPaymentKey(prior.keyScope)
+          starting.current = null
+          setOpening(false)
+          setReview(null)
+          return
+        }
+        if (state.openFailed && !pending) {
+          starting.current = null
+          setOpening(false)
+          setReview(null)
+          setError('Channel preparation ended. Check this session before trying again.')
+          return
+        }
+        if (!pending) { setReview(null); setReviewError(''); return }
+        const pinned = prior || {
+          recipient: state.data?.recipient || config.recipient,
+          budgetBaseUnits: Number(state.data?.deposit || state.data?.budgetBaseUnits || config.budgetBaseUnits),
+          channel: state.data?.channel,
+        }
+        if (!pending.sessionId || pending.sessionId !== state.sessionId || pending.recipient !== pinned.recipient) {
+          throw new Error('This approval does not match the current session or payout wallet. Check the session.')
+        }
+        const verified = await reviewEnvelope(pending, wallet, pinned)
+        if (current) { setReview({ ...verified, pending, pinned }); setReviewError('') }
+      } catch (failure) {
+        if (current) { setReview(null); setReviewError(failure.message) }
+      } finally {
+        if (current) timer = window.setTimeout(inspect, 2000)
+      }
+    }
+    inspect()
+    return () => { current = false; window.clearTimeout(timer) }
+  }, [processing, opening, closing, wallet, config, status, call])
+
+  useEffect(() => {
+    if (!waitingRefund || refundReady || processing) return
+    const timer = window.setInterval(() => { status().catch(() => {}) }, 5000)
+    return () => window.clearInterval(timer)
+  }, [waitingRefund, refundReady, processing, status])
+
+  const refreshQuote = useCallback(async (target) => {
+    if (!target) return
+    const revision = ++quoteRevision.current
+    const payload = await call('/session/quote', { optional: true })
+    const data = readStellarQuote(payload)
+    if (revision === quoteRevision.current) setQuote(data ? { scope: target, data } : null)
+  }, [call])
+
+  useEffect(() => {
+    if (!quoteScope || !ownedWallets.length || config?.acceptNew !== true) return
+    let current = true
+    refreshQuote(quoteScope).catch((failure) => { if (current) setError(failure.message) })
+    return () => { current = false }
+  }, [quoteScope, ownedWallets.length, config?.acceptNew, refreshQuote])
+
+  async function action(label, fn) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(label)
+    setError('')
+    try { await fn() }
+    catch (failure) {
+      setError(failure.name === 'TimeoutError'
+        ? 'The response timed out. Check the session or replay the same request before sending another.'
+        : failure.message)
+    } finally {
+      lock.current = false
+      setBusy('')
+    }
+  }
+
+  async function checkSession() {
+    const current = await status()
+    const pending = current.stage !== 'close' ? await call('/session/consent', { optional: true }) : null
+    if (pending) {
+      if (['closeStartHash', 'refundHash'].includes(pending.operation)) setClosing(pending.operation === 'refundHash' ? 'refund' : 'close')
+      else setOpening(true)
+      return
+    }
+    const prior = starting.current
+    if (current.opening || ['preparing', 'funding'].includes(current.stage)) { setOpening(true); return }
+    if (['open', 'infer'].includes(current.stage) || current.openFailed || (prior?.finished && ['ready', 'close'].includes(current.stage))) {
+      if (prior?.keyScope && ['open', 'infer'].includes(current.stage)) clearOpenPaymentKey(prior.keyScope)
+      starting.current = null
+      setOpening(false)
+      setReview(null)
+    }
+    if (current.stage === 'close' || closeRequest.current?.finished) {
+      closeRequest.current = null
+      setClosing('')
+      setReview(null)
+    }
+    if (['ready', 'close'].includes(current.stage) && config?.acceptNew) {
+      await refreshQuote(current.stage + ':' + sessionScope(current))
+    }
+  }
+
+  async function closeChannel() {
+    if (!canMessage || closeRequest.current || processing || busy || needsReplay) return
+    const request = { finished: false }
+    closeRequest.current = request
+    setError('')
+    setClosing(waitingRefund ? 'refund' : 'close')
+    try {
+      await call('/session/close', { body: {}, timeout: 160_000 })
+      request.finished = true
+      await checkSession()
+    } catch {
+      request.finished = true
+      setError('Check the session to recover the outcome before retrying the close or refund.')
+    }
+  }
+
+  async function openChannel() {
+    if (!wallet || !config?.acceptNew || !hasBudget || starting.current || closing || busy) return
+    setError('')
+    const prior = { previous: scope, recipient: config.recipient, budgetBaseUnits: currentQuote.budgetBaseUnits }
+    starting.current = prior
+    setOpening(true)
+    try {
+      const readySession = stage === 'close'
+        ? await call('/session/next', { body: { sessionId: session.sessionId } })
+        : session
+      if (readySession?.stage !== 'ready') throw new Error('Check the session before starting another channel.')
+      setSession(readySession)
+      const readyScope = sessionScope(readySession)
+      prior.quoteScope = 'ready:' + readyScope
+      prior.keyScope = wallet + ':' + (readyScope || 'first')
+      const key = openPaymentKey(prior.keyScope)
+      await call('/session/open', {
+        body: { network: stellarNetwork, asset: stellarAsset, budgetBaseUnits: prior.budgetBaseUnits },
+        key,
+        timeout: 170_000,
+      })
+      prior.finished = true
+      await checkSession()
+    } catch (failure) {
+      prior.finished = true
+      if (failure.quote?.payer === wallet) {
+        clearOpenPaymentKey(prior.keyScope)
+        starting.current = null
+        setOpening(false)
+        setReview(null)
+        ++quoteRevision.current
+        setQuote({ scope: prior.quoteScope, data: failure.quote })
+        setError('Your available balance changed. Review the updated amount before preparing the channel again.')
+      } else {
+        setError('Check the session before retrying. Dockbench may still be opening the channel.')
+      }
+    }
+  }
+
+  async function sign() {
+    const candidate = review
+    if (!candidate || !(Date.now() / 1000 < candidate.expires)) throw new Error('This approval expired. Wait for the next transaction.')
+    const verified = await reviewEnvelope(candidate.pending, wallet, candidate.pinned)
+    const { signature } = await signRawHash({ address: wallet, chainType: 'stellar', hash: verified.hash })
+    if (!/^0x[0-9a-f]{128}$/i.test(signature)) throw new Error('Privy did not return a valid Stellar signature.')
+    await call('/session/consent', {
+      body: { sessionId: candidate.pending.sessionId, digest: candidate.pending.digest, signature },
+    })
+    setReview(null)
+  }
+
+  async function completion(request) {
+    const result = await call('/completion', { body: request.payload, key: request.key, payment: true, timeout: 65_000 })
+    if (result?.dockbench_payment?.method !== stellarPayment || result.dockbench_payment.network !== stellarNetwork ||
+        result.dockbench_payment.asset !== stellarAsset || typeof result.id !== 'string') {
+      throw new Error('Dockbench did not return a Stellar payment receipt. Replay this request to recover its outcome.')
+    }
+    const turn = { ...result, prompt: request.payload.messages[0].content }
+    setReplies((items) => items.some((item) => item.id === result.id)
+      ? items.map((item) => item.id === result.id ? turn : item)
+      : [...items, turn])
+    clearPaymentRequest(request.scope)
+    setNeedsReplay(false)
+    await status()
+  }
+
+  async function send() {
+    if (!model || !scope || !bytes || bytes > 1024) return
+    const payload = { model: model.id, messages: [{ role: 'user', content: prompt.trim() }] }
+    const key = await keepPaymentRequest(scope, payload)
+    const request = { payload, key, scope }
+    lastRequest.current = request
+    setNeedsReplay(true)
+    await completion(request)
+    setPrompt('')
+  }
+
+  const closeLink = stellarTxLink(session?.data?.closeHash)
+  const canMessage = ['open', 'infer'].includes(stage) && !!scope
+  const canPrepare = !processing && wallet === currentQuote?.payer && hasBudget && config?.acceptNew === true
+  const retry = lastRequest.current?.scope === scope ? lastRequest.current : null
+  return <section className="stellar-chat panel" aria-labelledby="stellar-chat-title">
+    <header className="stellar-chat-header">
+      <h2 id="stellar-chat-title">Stellar Testnet payment</h2>
+      <span className="stellar-chat-network">MOCKUSDC</span>
+    </header>
+    {hasBudget && <p>Reserve {stellarAmount(currentQuote.budgetBaseUnits)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
+    {wallet && currentQuote && config?.acceptNew && !hasBudget &&
+      <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. You can use sandbox credits while you fund your Testnet wallet.</p>}
+    {!ready && <p role="status">Connecting to Privy?</p>}
+    {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
+    {config?.acceptNew === false && <p role="status">New Stellar channels are paused. You can review existing payments.</p>}
+    {authenticated && config && !wallet && <p>Create your Stellar wallet in the Testnet Faucet, then check this session.</p>}
+    {stage && <p role="status" className="stellar-chat-status">{opening
+      ? 'Preparing the channel. Review each transaction when it appears.'
+      : closing ? 'Preparing the settlement. Review any transaction shown below.'
+      : waitingRefund ? (refundReady ? 'Your refund is ready to claim.' : 'Waiting for the refund ledger.')
+      : { ready: 'Ready to open a channel', open: 'Channel open', infer: 'Channel open', close: 'Settlement confirmed' }[stage] || 'Check the current payment session'}</p>}
+    {waitingRefund && Number.isSafeInteger(refundLedger) && <small>Refund available at ledger {refundLedger}{Number.isSafeInteger(currentLedger) ? ' ? current ledger ' + currentLedger : ''}.</small>}
+    {model && stage !== 'close' && <div className="stellar-chat-quote">
+      <label>Model
+        <select value={model.id} onChange={(event) => setModelId(event.target.value)} disabled={!!busy || processing}>
+          {config.models.map((item) => <option key={item.id} value={item.id}>{typeof item.label === 'string' && item.label ? item.label : item.id}</option>)}
+        </select>
+      </label>
+      <small>{stellarAmount(model.inputBaseUnitsPerToken)} input / {stellarAmount(model.outputBaseUnitsPerToken)} output MOCKUSDC per token</small>
+    </div>}
+    <div className="stellar-chat-actions">
+      {ready && authenticated && <button type="button" disabled={!!busy} onClick={() => action('status', checkSession)}>Check session</button>}
+      {canPrepare && <button type="button" className="primary" disabled={!!busy} onClick={openChannel}>
+        {stage === 'close' ? 'Open another channel' : 'Prepare channel'}
+      </button>}
+      {canMessage && !processing && <button type="button" disabled={!!busy || needsReplay} onClick={closeChannel}>
+        {waitingRefund ? (refundReady ? 'Claim refund' : 'Check refund availability') : 'Close and settle'}
+      </button>}
+    </div>
+    {review && <div className="stellar-chat-review">
+      <h3>{review.title}</h3>
+      <dl>
+        <div><dt>Funding wallet</dt><dd>{wallet}</dd></div>
+        {review.operation === 'fundingHash' && <div><dt>Payout wallet</dt><dd>{review.recipient}</dd></div>}
+        <div><dt>Maximum network fee</dt><dd>{stellarAmount(review.fee)} Testnet XLM</dd></div>
+        <div><dt>Review before</dt><dd>{new Date(review.expires * 1000).toLocaleTimeString()}</dd></div>
+      </dl>
+      <button type="button" className="primary" disabled={!!busy || Date.now() / 1000 >= review.expires}
+        onClick={() => action('sign', sign)}>Approve and sign Testnet transaction</button>
+    </div>}
+    {!!replies.length && <div className="stellar-chat-messages" role="log" aria-label="Responses and payments">
+      {replies.map((result) => <article className="stellar-chat-receipt" key={result.id}>
+        <p className="stellar-chat-prompt"><strong>You</strong> {result.prompt}</p>
+        <p>{result.choices?.[0]?.message?.content}</p>
+        <small>{result.usage?.prompt_tokens} input tokens ? {result.usage?.completion_tokens} output tokens ? {stellarAmount(result.dockbench_payment.amountBaseUnits)} MOCKUSDC</small>
+      </article>)}
+    </div>}
+    {canMessage && !processing && !waitingRefund && model && <form onSubmit={(event) => { event.preventDefault(); action('inference', send) }}>
+      <label>Message <textarea value={prompt} rows={2} required disabled={!!busy} onChange={(event) => setPrompt(event.target.value)} /></label>
+      {needsReplay && <small>Recover the previous message before starting another payment.</small>}
+      {bytes > 1024 && <small>Shorten the message to 1,024 bytes.</small>}
+      <button className="primary" disabled={!!busy || !bytes || bytes > 1024 || (!config.acceptNew && !needsReplay)}>{needsReplay ? 'Recover response' : 'Send message'}</button>
+    </form>}
+    {retry && !processing && (canMessage || stage === 'close') && <div className="stellar-chat-actions">
+      <button type="button" disabled={!!busy} onClick={() => action('replay', () => completion(retry))}>Replay last response</button>
+    </div>}
+    {closeLink && <div className="stellar-chat-settlement">
+      {session.data.payoutBaseUnits != null && <span>Paid {stellarAmount(session.data.payoutBaseUnits)} MOCKUSDC</span>}
+      {session.data.refundBaseUnits != null && <span>Returned {stellarAmount(session.data.refundBaseUnits)} MOCKUSDC</span>}
+      <a href={closeLink} target="_blank" rel="noreferrer">View Testnet settlement</a>
+    </div>}
+    {!!busy && <p role="status">Working on your payment session?</p>}
+    {(error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
+  </section>
+}
+
+function StellarPaymentHistory({ apiBase }) {
+  const { ready, authenticated, call } = useStellarApi(apiBase)
+  const [items, setItems] = useState(null)
+  const [cursor, setCursor] = useState('')
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!ready || !authenticated) return
+    let current = true
+    call('/settlements').then(({ items: rows, nextCursor }) => {
+      if (current) {
+        setItems(Array.isArray(rows) ? rows : [])
+        setCursor(typeof nextCursor === 'string' ? nextCursor : '')
+      }
+    }).catch((failure) => { if (current) setError(failure.message) })
+    return () => { current = false }
+  }, [ready, authenticated, call])
+
+  async function more() {
+    if (!cursor || loadingMore) return
+    setLoadingMore(true)
+    setError('')
+    try {
+      const { items: rows, nextCursor } = await call('/settlements?before=' + encodeURIComponent(cursor))
+      if (!Array.isArray(rows)) throw new Error('Dockbench could not load the next page of settlements.')
+      setItems((previous) => [...previous, ...rows.filter((row) => !previous.some((item) => item.closeHash === row.closeHash))])
+      setCursor(typeof nextCursor === 'string' && nextCursor !== cursor ? nextCursor : '')
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+  return <section className="stellar-chat panel" aria-labelledby="stellar-usage-title">
+    <h2 id="stellar-usage-title">Stellar Testnet usage</h2>
+    {!ready && <p role="status">Connecting to Privy?</p>}
+    {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to view Stellar payments.</p>}
+    {error && <p role="alert" className="stellar-chat-error">{error}</p>}
+    {authenticated && !error && items === null && <p role="status">Loading settlements?</p>}
+    {items?.length === 0 && <p>No settled payments yet.</p>}
+    {items?.map((row) => {
+      const link = stellarTxLink(row.closeHash)
+      return <article className="stellar-chat-receipt" key={row.id || row.closeHash}>
+        <strong>{row.model || 'Stellar payment'}</strong>
+        {row.usage && <small>{row.usage.prompt_tokens} input tokens ? {row.usage.completion_tokens} output tokens</small>}
+        <span>Paid {stellarAmount(row.payoutBaseUnits ?? row.amount)} MOCKUSDC</span>
+        <span>Returned {stellarAmount(row.refundBaseUnits ?? row.refund)} MOCKUSDC</span>
+        {link && <a href={link} target="_blank" rel="noreferrer">View settlement{row.settlementLedger ? ' ? ledger ' + row.settlementLedger : ''}</a>}
+      </article>
+    })}
+    {cursor && <div className="stellar-chat-actions">
+      <button type="button" disabled={loadingMore} onClick={more}>{loadingMore ? 'Loading?' : 'Load older settlements'}</button>
+    </div>}
+  </section>
+}
+
+function mount(node, Component, apiBase) {
+  const root = createRoot(node)
+  root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
+    <Component apiBase={apiBase} />
+  </PrivyProvider>)
+  return () => root.unmount()
+}
+
+export const mountStellarChat = (node, { apiBase = '' } = {}) => mount(node, StellarChat, apiBase)
+export const mountStellarHistory = (node, { apiBase = '' } = {}) => mount(node, StellarPaymentHistory, apiBase)

@@ -1,0 +1,26 @@
+.stellar-chat { max-width: 790px; margin: 14px auto; padding: 18px; display: grid; gap: 12px; color: var(--text, inherit); }
+.stellar-chat h2, .stellar-chat h3, .stellar-chat p, .stellar-chat dl { margin: 0; }
+.stellar-chat > p, .stellar-chat small { color: var(--muted); }
+.stellar-chat-header, .stellar-chat-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.stellar-chat-header { justify-content: space-between; }
+.stellar-chat-network { font-size: .78rem; color: var(--muted); }
+.stellar-chat-review, .stellar-chat-receipt { display: grid; gap: 10px; border-top: 1px solid var(--line); padding: 13px 0 0; }
+.stellar-chat-review dl { display: grid; gap: 6px; }
+.stellar-chat-review dl div { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr; gap: 8px; }
+.stellar-chat-review dt { color: var(--muted); }
+.stellar-chat-review dd { margin: 0; overflow-wrap: anywhere; }
+.stellar-chat-review button, .stellar-chat form button { justify-self: start; }
+.stellar-chat form, .stellar-chat label { display: grid; gap: 7px; }
+.stellar-chat .stellar-chat-error { color: var(--error, #de6262); }
+.stellar-chat-mode { margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+.stellar-chat-preview { max-width: 880px; margin: 0 auto; padding: 20px 14px; }
+@media (max-width: 520px) {
+  .stellar-chat { padding: 14px; }
+  .stellar-chat-review dl div { grid-template-columns: 1fr; gap: 2px; }
+}
+.stellar-chat-quote, .stellar-chat-settlement { display: grid; gap: 6px; }
+.stellar-chat-quote label { max-width: 440px; }
+.stellar-chat-previous { max-width: 790px; margin: 12px auto; }
+.stellar-chat-previous summary { cursor: pointer; }
+.stellar-chat-messages { display: grid; gap: 10px; }
+.stellar-chat-prompt { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }

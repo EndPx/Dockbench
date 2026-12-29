@@ -1,0 +1,14 @@
+# Render with coordinator-owned values for a dedicated named tunnel.
+tunnel: DEDICATED_STELLAR_TESTNET_TUNNEL_UUID
+credentials-file: /run/secrets/stellar-judge-tunnel.json
+ingress:
+  - hostname: stellar-judge.example.invalid
+    service: http://127.0.0.1:18189
+    originRequest:
+      httpHostHeader: stellar-judge.example.invalid
+      access:
+        required: true
+        teamName: CLOUDFLARE_ZERO_TRUST_TEAM_NAME
+        audTag:
+          - STELLAR_JUDGE_ACCESS_APPLICATION_AUDIENCE
+  - service: http_status:404
