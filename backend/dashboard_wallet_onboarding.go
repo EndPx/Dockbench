@@ -64,7 +64,24 @@ func (p *dashboardPrivyAuth) ensureStellarWallet(ctx context.Context, did string
 		wallet.OwnerID == "" || len(wallet.AdditionalSigners) != 0 {
 		return errors.New("Privy returned an unexpected onboarding wallet")
 	}
-	return nil
+	wait := time.NewTicker(350 * time.Millisecond)
+	defer wait.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return errors.New("Privy has not confirmed the wallet link")
+		case <-wait.C:
+		}
+		profile, err := p.profile(ctx, did)
+		if err != nil {
+			continue
+		}
+		for _, account := range profile.Accounts {
+			if account.Type == "wallet" && account.ChainType == "stellar" && account.Address == wallet.Address {
+				return nil
+			}
+		}
+	}
 }
 
 func (a *app) completeDashboardPrivyLogin(w http.ResponseWriter, r *http.Request, did string, account user) {

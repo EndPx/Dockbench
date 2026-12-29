@@ -15,9 +15,12 @@ func TestDashboardStellarWalletOnboarding(t *testing.T) {
 	var requests int
 	var operation string
 	linked := false
+	checksAfterCreate := 0
 	auth.client = &http.Client{Transport: privyFixtureTransport(func(r *http.Request) (*http.Response, error) {
 		switch r.Method {
 		case http.MethodGet:
+			if requests > 0 && checksAfterCreate >= 1 { linked = true }
+			if requests > 0 { checksAfterCreate++ }
 			profile := `{"id":"did:privy:fixture","linked_accounts":[]}`
 			if linked {
 				profile = `{"id":"did:privy:fixture","linked_accounts":[{"type":"wallet","chain_type":"stellar","address":"` + address + `"}]}`
@@ -25,6 +28,7 @@ func TestDashboardStellarWalletOnboarding(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(profile))}, nil
 		case http.MethodPost:
 			requests++
+			checksAfterCreate = 0
 			key := r.Header.Get("privy-idempotency-key")
 			var input map[string]json.RawMessage
 			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -46,6 +50,8 @@ func TestDashboardStellarWalletOnboarding(t *testing.T) {
 	})}
 	// A retry before the profile has caught up uses the original operation.
 	for range 2 {
+		linked = false
+		checksAfterCreate = 0
 		if err := auth.ensureStellarWallet(t.Context(), did); err != nil {
 			t.Fatal(err)
 		}
