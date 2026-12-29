@@ -51,38 +51,48 @@ func configureDashboardPrivy(a *app) (*dashboardPrivyAuth, error) {
 	}}, nil
 }
 
-func (p *dashboardPrivyAuth) accountEmail(ctx context.Context, did string) (string, error) {
+type dashboardPrivyProfile struct {
+	ID       string `json:"id"`
+	Accounts []struct {
+		Type             string `json:"type"`
+		Address          string `json:"address"`
+		Email            string `json:"email"`
+		ChainType        string `json:"chain_type"`
+		ConnectorType    string `json:"connector_type"`
+		WalletClientType string `json:"wallet_client_type"`
+		WalletClient     string `json:"wallet_client"`
+		VerifiedAt       int64  `json:"verified_at"`
+		FirstVerifiedAt  int64  `json:"first_verified_at"`
+		LatestVerifiedAt int64  `json:"latest_verified_at"`
+	} `json:"linked_accounts"`
+}
+
+func (p *dashboardPrivyAuth) profile(ctx context.Context, did string) (dashboardPrivyProfile, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.privy.io/v1/users/"+url.PathEscape(did), nil)
 	if err != nil {
-		return "", err
+		return dashboardPrivyProfile{}, err
 	}
 	req.SetBasicAuth(p.gate.appID, p.appSecret)
 	req.Header.Set("privy-app-id", p.gate.appID)
 	res, err := p.client.Do(req)
 	if err != nil {
-		return "", err
+		return dashboardPrivyProfile{}, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		return "", errors.New("Privy user lookup failed")
+		return dashboardPrivyProfile{}, errors.New("Privy user lookup failed")
 	}
-	var profile struct {
-		ID       string `json:"id"`
-		Accounts []struct {
-			Type             string `json:"type"`
-			Address          string `json:"address"`
-			Email            string `json:"email"`
-			ChainType        string `json:"chain_type"`
-			ConnectorType    string `json:"connector_type"`
-			WalletClientType string `json:"wallet_client_type"`
-			WalletClient     string `json:"wallet_client"`
-			VerifiedAt       int64  `json:"verified_at"`
-			FirstVerifiedAt  int64  `json:"first_verified_at"`
-			LatestVerifiedAt int64  `json:"latest_verified_at"`
-		} `json:"linked_accounts"`
-	}
+	var profile dashboardPrivyProfile
 	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&profile); err != nil || profile.ID != did {
-		return "", errors.New("Privy user identity mismatch")
+		return dashboardPrivyProfile{}, errors.New("Privy user identity mismatch")
+	}
+	return profile, nil
+}
+
+func (p *dashboardPrivyAuth) accountEmail(ctx context.Context, did string) (string, error) {
+	profile, err := p.profile(ctx, did)
+	if err != nil {
+		return "", err
 	}
 	var googleEmail string
 	externalWallet := false
@@ -301,7 +311,11 @@ func runDashboardPrivyOrigin(migrateOnly bool) error {
 
 func (a *app) dashboardPrivyRoutes(host string) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/auth/privy/config", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/auth/privy/config", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery == "wallet=1" {
+			a.authorize(a.dashboardStellarWallet)(w, r)
+			return
+		}
 		respond(w, 200, map[string]bool{"enabled": true})
 	})
 	mux.HandleFunc("POST /api/auth/privy/session", a.dashboardPrivy.gate.authenticate(a.dashboardPrivySession))
@@ -313,7 +327,8 @@ func (a *app) dashboardPrivyRoutes(host string) http.Handler {
 			problem(w, 421, "Unexpected request host.")
 			return
 		}
-		if r.URL.RawQuery != "" || r.ContentLength != 0 {
+		walletQuery := r.Method == http.MethodGet && r.URL.Path == "/api/auth/privy/config" && r.URL.RawQuery == "wallet=1"
+		if (r.URL.RawQuery != "" && !walletQuery) || r.ContentLength != 0 {
 			problem(w, 400, "Unexpected sign-in parameters.")
 			return
 		}
@@ -329,3 +344,4 @@ func (a *app) dashboardPrivyRoutes(host string) http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
+

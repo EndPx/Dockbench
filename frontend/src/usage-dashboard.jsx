@@ -145,10 +145,28 @@ export function UsageDashboard({ balance, models }) {
 
 export function WorkspaceOverview({ onUsage, onApps, theme }) {
   const summary = useUsage('view=summary')
+  const [wallet, setWallet] = useState(null)
+  const [walletError, setWalletError] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setWalletError('')
+    api('/auth/privy/config?wallet=1', { signal: controller.signal }).then(setWallet).catch(error => {
+      if (!controller.signal.aborted) setWalletError(error.message)
+    })
+    return () => controller.abort()
+  }, [refresh])
+  const value = wallet?.balance?.replace(/(\.\d{2,}?)0+$/, '$1')
   return <div className="dbx-overview">
     <section className="dbx-report-card"><div className="dbx-report-head"><h2><Wallet size={19} aria-hidden="true" />Stellar wallet</h2>
       <a className="button" href={'/pay-per-token/?view=faucet&theme=' + theme}>Open Faucet <ArrowRight size={16} aria-hidden="true" /></a></div>
-      <strong className="dbx-overview-value">MOCKUSDC</strong><p>Use your Stellar Testnet wallet for AI Chat and Container Hosting.</p>
+      <small>Stellar Testnet · USDC</small>
+      {walletError ? <><p role="alert">{walletError}</p><button type="button" onClick={() => setRefresh(refresh + 1)}>Retry balance</button></>
+        : !wallet ? <p role="status">Checking Privy wallet…</p>
+          : wallet.address ? <><strong className="dbx-overview-value">{value} USDC</strong>
+            <code title={wallet.address}>{wallet.address.slice(0, 7)}…{wallet.address.slice(-5)}</code>
+            {!wallet.activated && <p>Wallet is linked. Activate it in Faucet when you are ready.</p>}</>
+            : <p>No Stellar wallet linked yet. Open Faucet to set one up.</p>}
     </section>
     <section className="dbx-report-card"><div className="dbx-report-head"><h2><BarChart3 size={19} aria-hidden="true" />AI usage</h2>
       <button type="button" onClick={onUsage}>View usage <ArrowRight size={16} aria-hidden="true" /></button></div>
