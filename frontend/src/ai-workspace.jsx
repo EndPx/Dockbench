@@ -290,7 +290,7 @@ export function Playground({ models, busy, run, onCompletion, hasCredits }) {
   const overLimit = bytes > 3000 || messages.length > 32
   const visibleThreads = threads.filter((thread) => thread.title.toLowerCase().includes(query.trim().toLowerCase()))
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
+    if (log.current) log.current.scrollTop = turns.length ? log.current.scrollHeight : 0
   }, [turns.length, activeId])
 
   const openThread = (thread) => {

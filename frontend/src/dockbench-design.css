@@ -271,6 +271,7 @@
   .dockbench-workspace .chat-surface .chat-workspace { min-height: 420px; height: max(420px, calc(100dvh - var(--topbar-height) - 335px)); }
   .dockbench-workspace .chat-payment-bar { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .dockbench-workspace .chat-payment-bar p { padding: 0; }
+  .dockbench-workspace .chat-empty { align-content: start; padding: 4px 0; }
   .dockbench-workspace .chat-composer .composer-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
