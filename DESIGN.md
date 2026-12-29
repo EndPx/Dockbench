@@ -47,4 +47,3 @@ Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary
 At 1280 px the landing uses two columns and the workspace keeps a fixed-width rail. Below 800 px the rail becomes the existing drawer. At 390 px the landing service index follows the primary action, and the sign-in card fits with side padding. Scroll long tables inside their region. Mobile primary targets are at least 44 px. Normal text contrast targets WCAG AA at 4.5:1. Keyboard focus is visible, and reduced-motion preferences are respected.
 
 Verify the production landing, login modal, and signed-in Overview, Apps and Chat at desktop and mobile widths. Verify the actual network and receipt states before applying semantic colors.
-
