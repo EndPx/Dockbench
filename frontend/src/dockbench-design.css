@@ -195,6 +195,7 @@
   padding: 3px 8px;
 }
 .dockbench-workspace .hosting-terms dd { font-weight: 650; }
+.dockbench-workspace .stellar-chat :is(.stellar-chat-settlement, .hosting-runtime) a { color: var(--accent); }
 
 .dockbench-workspace .content.chat-page {
   max-width: 1440px;
@@ -267,6 +268,7 @@
 }
 
 @media (max-width: 520px) {
+  .dockbench-workspace .chat-surface .chat-workspace { min-height: 420px; height: max(420px, calc(100dvh - var(--topbar-height) - 335px)); }
   .dockbench-workspace .chat-payment-bar { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .dockbench-workspace .chat-payment-bar p { padding: 0; }
   .dockbench-workspace .chat-composer .composer-foot {
