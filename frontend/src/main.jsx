@@ -13,6 +13,7 @@ import { WorkspaceHeaderMenus } from './workspace-header'
 import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace'
 import { Turnstile } from './turnstile'
 import './style.css'
+import './dockbench-design.css'
 
 const stellarFaucet = import.meta.env.VITE_DOCKBENCH_STELLAR_FAUCET === '1'
 const hostingMPP = import.meta.env.VITE_DOCKBENCH_HOSTING_MPP === '1'
@@ -315,6 +316,7 @@ function App() {
     return <main className="auth-redirect" role="status">Opening your dashboard?</main>
   }
   if (user ? !workspaceRoute : !authMode) {
+    if (!submission) return <DockbenchLanding signedIn={Boolean(user)} />
     return <Landing health={health} publicImages={session?.imagePublic === true} signedIn={Boolean(user)} theme={theme} onThemeChange={setTheme} />
   }
 
@@ -342,7 +344,7 @@ function App() {
   })
 
   return (
-    <div className="shell" data-sidebar-open={sidebarOpen}>
+    <div className={submission ? 'shell' : 'shell dockbench-workspace'} data-sidebar-open={sidebarOpen}>
       <header className="topbar">
         <a className="brand-link topbar-brand" href="/" aria-label="Dockbench home"><Brand /></a>
         <div className="topbar-tools">
@@ -571,7 +573,7 @@ function PrivyModalLogin() {
     return () => { cancelled = true; dispose?.() }
   }, [attempt])
   return <>
-    <div ref={container} aria-label="Privy email sign-in" />
+    <div ref={container} aria-label="Privy sign-in" />
     {failed && <><p role="alert">Could not load Privy sign-in.</p><button type="button" onClick={() => {
       setFailed(false)
       setAttempt(value => value + 1)
@@ -653,7 +655,7 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
     resetLoginChallenge()
   }
 
-  return <div className={`landing ${submission ? 'landing-submission' : 'landing-public'} submission-auth-page${registering ? '' : ' auth-login'}`}>
+  return <div className={`landing ${submission ? 'landing-submission' : 'landing-public'} submission-auth-page${registering ? '' : ' auth-login'}${unifiedPrivyLogin ? ' dockbench-signin' : ''}`}>
     <a href="#submission-auth-content" className="landing-skip" onClick={(event) => {
       event.preventDefault()
       document.getElementById('submission-auth-content').focus()
@@ -783,6 +785,50 @@ function TechnologyStrip({ publicImages, submission }) {
       </div>
     </div>
   </section>
+}
+
+function DockbenchLanding({ signedIn }) {
+  const entry = signedIn ? '/dashboard' : '/login'
+  return <div className="dockbench-site">
+    <a href="#landing-content" className="landing-skip">Skip to content</a>
+    <header className="dockbench-site-header">
+      <div className="dockbench-site-inner dockbench-site-nav">
+        <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
+        <nav aria-label="Public navigation">
+          <a className="dockbench-service-nav" href="#capabilities">Services</a>
+          <a href={entry}>{signedIn ? 'Dashboard' : 'Sign in'}</a>
+        </nav>
+      </div>
+    </header>
+    <main className="dockbench-site-inner" id="landing-content" tabIndex={-1}>
+      <section className="dockbench-hero" aria-labelledby="landing-title">
+        <div className="dockbench-hero-copy">
+          <h1 id="landing-title">Run AI.<br />Deploy containers.</h1>
+          <p>Access AI models and run containers in one workspace. Check your usage and Stellar Testnet receipts as you go.</p>
+          <a className="button primary" href={entry}>{signedIn ? 'Open dashboard' : 'Open Dockbench'}</a>
+        </div>
+        <section className="dockbench-service-index" id="capabilities" aria-label="Services">
+          <article>
+            <h2>AI Router</h2>
+            <p>Chat and call available models from your app.</p>
+            <p className="dockbench-meter-unit">Metered by tokens</p>
+          </article>
+          <article>
+            <h2>Container Hosting</h2>
+            <p>Launch a container and open its private preview.</p>
+            <p className="dockbench-meter-unit">Pilot access. Metered by running seconds.</p>
+          </article>
+        </section>
+      </section>
+      <section className="dockbench-meter-section" aria-labelledby="meter-title">
+        <h2 id="meter-title">From request to receipt</h2>
+        <p>Review the rate before you start. Find metered usage and any Stellar Testnet payout or refund in Usage.</p>
+      </section>
+    </main>
+    <footer className="dockbench-site-footer">
+      <div className="dockbench-site-inner">Dockbench</div>
+    </footer>
+  </div>
 }
 
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
