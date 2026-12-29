@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -45,6 +46,7 @@ type workloadWorker struct {
 	maxBytes     int64
 	minFreeBytes int64
 	diskPath     string
+	hostingDir   string
 }
 
 func runWorkloadWorker() error {
@@ -103,6 +105,16 @@ func runWorkloadWorker() error {
 	if err != nil {
 		return err
 	}
+	hostingDir := os.Getenv("DOCKBENCH_WORKLOAD_HOSTING_DIR")
+	if hostingDir != "" {
+		if !filepath.IsAbs(hostingDir) || public || pinned != hostingImage || runtimeName != "runsc" ||
+			maxSlots != 1 || label != "io.dockbench.mpp-hosting=1" || prefix != "dockbench-hosting-" {
+			return errors.New("hosting worker requires its dedicated namespace, single slot and approved gVisor image")
+		}
+		if err := os.MkdirAll(hostingDir, 0700); err != nil {
+			return err
+		}
+	}
 	config, err := os.MkdirTemp("", "dockbench-registry-")
 	if err != nil {
 		return err
@@ -126,6 +138,7 @@ func runWorkloadWorker() error {
 		maxBytes:     int64(maxMB) << 20,
 		minFreeBytes: int64(minFreeMB) << 20,
 		diskPath:     os.Getenv("DOCKBENCH_WORKLOAD_DISK_PATH"),
+		hostingDir:   hostingDir,
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
@@ -264,6 +277,9 @@ func (o *limitedCommandOutput) Write(p []byte) (int, error) {
 }
 
 func (w *workloadWorker) reap(ctx context.Context, all bool) error {
+	if w.hostingDir != "" {
+		return w.reapHosting(ctx)
+	}
 	raw, err := w.docker(ctx, "ps", "-a", "--filter", "label="+w.label, "--format", "{{.Names}}")
 	if err != nil {
 		return err
@@ -306,6 +322,10 @@ func (w *workloadWorker) control(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := w.prefix + key
+	if w.hostingDir != "" {
+		w.hostingControl(rw, r, key, name)
+		return
+	}
 	switch r.Method {
 	case http.MethodPut:
 		var input workloadInput
@@ -573,12 +593,18 @@ func (w *workloadWorker) start(ctx context.Context, name string, input workloadI
 		return errors.New("unsupported image configuration")
 	}
 	port := strconv.Itoa(input.Port)
-	_, err = w.docker(ctx, "run", "--detach", "--rm", "--pull=never", "--name", name, "--label", w.label,
+	args := []string{"run", "--detach", "--pull=never", "--name", name, "--label", w.label,
 		"--label", "io.dockbench.http-port="+port, "--runtime", w.runtime, "--network=none", "--read-only", "--cap-drop=ALL",
 		"--security-opt=no-new-privileges", "--no-healthcheck", "--memory=128m", "--memory-swap=128m", "--cpus=0.5",
 		"--pids-limit=64", "--ulimit", "nofile=256:256", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=16m",
 		"--log-driver=local", "--log-opt=max-size=1m", "--log-opt=max-file=1", "--log-opt=compress=false",
-		"--mount", "type=bind,source="+w.binary+",target=/dockbench-probe,readonly", image.ID)
+		"--mount", "type=bind,source="+w.binary+",target=/dockbench-probe,readonly"}
+	if w.hostingDir != "" {
+		args = append(args, "--user", "65532:65532", "--entrypoint", "/dockbench-probe", image.ID, "hosting-entrypoint")
+	} else {
+		args = append(args, "--rm", image.ID)
+	}
+	_, err = w.docker(ctx, args...)
 	if err != nil {
 		return err
 	}

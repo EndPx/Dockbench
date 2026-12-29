@@ -21,6 +21,7 @@ type stellarWorkspaceRunner struct {
 	email, root, node, launcher, wasm, binary string
 	asset, issuerFile                         string
 	chatKey                                   string
+	hosting                                   bool
 }
 
 func configureStellarWorkspaceRunner() (*stellarWorkspaceRunner, error) {
@@ -37,6 +38,7 @@ func configureStellarWorkspaceRunner() (*stellarWorkspaceRunner, error) {
 		asset:      env("DOCKBENCH_STELLAR_ASSET", "USDC"),
 		issuerFile: os.Getenv("DOCKBENCH_STELLAR_MOCK_ISSUER_FILE"),
 		chatKey:    os.Getenv("DOCKBENCH_STELLAR_CHAT_KEY"),
+		hosting:    os.Getenv("DOCKBENCH_HOSTING_PILOT") == "1",
 	}
 	if r.asset != "USDC" && (r.asset != "MOCKUSDC" || (!filepath.IsAbs(r.issuerFile) && os.Getenv("DOCKBENCH_STELLAR_OWNER_CONSENT") != "1")) {
 		return nil, errors.New("Stellar workspace requires USDC or a private MOCKUSDC issuer file")
@@ -124,6 +126,9 @@ func (r *stellarWorkspaceRunner) run(ctx context.Context, session, step, turn st
 			cmd.Env = append(cmd.Env, name+"="+os.Getenv(name))
 		}
 	}
+	if r.hosting {
+		cmd.Env = append(cmd.Env, "DOCKBENCH_STELLAR_JOURNAL_ADDR=127.0.0.1:18187", "DOCKBENCH_STELLAR_HOSTING_METER=1")
+	}
 	logFile, err := os.OpenFile(filepath.Join(directory, "runner.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {
 		return nil, err
@@ -179,6 +184,19 @@ func (a *app) stellarWorkspaceSession(w http.ResponseWriter, r *http.Request, ui
 		return
 	}
 	step := r.PathValue("step")
+	if a.hosting != nil {
+		if uid != a.hosting.owner || step == "infer" { problem(w, 404, "Hosting action unavailable."); return }
+		if step == "start" { a.hostingRuntime(w, r, uid); return }
+		if step == "close" {
+			var body struct{}
+			if !readJSON(w, r, &body) { return }
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 130*time.Second)
+			defer cancel()
+			if err := a.closeHosting(ctx, uid, &state); err != nil { hostingActionError(w, err); return }
+			respond(w, 200, state)
+			return
+		}
+	}
 	if step == "next" && a.stellarOwners != nil {
 		var body struct{ SessionID string }
 		if os.Getenv("DOCKBENCH_STELLAR_OWNER_DRAIN") == "1" {
@@ -231,7 +249,7 @@ func (a *app) stellarWorkspaceSession(w http.ResponseWriter, r *http.Request, ui
 			}
 			amount = consent.BudgetBaseUnits
 			if consent.Network != "stellar:testnet" || consent.Asset != "MOCKUSDC" ||
-				(a.stellarOwners == nil && amount != stellarDemoDeposit) || (a.stellarOwners != nil && !validStellarBudget(amount)) {
+				(a.stellarOwners == nil && amount != stellarDemoDeposit) || (a.stellarOwners != nil && !validStellarBudget(amount)) || (a.hosting != nil && amount > hostingReserveLimit) {
 				problem(w, 400, "Explicit consent for a permitted Stellar Testnet MOCKUSDC budget is required.")
 				return
 			}
@@ -469,7 +487,7 @@ func (a *app) advanceStellarWorkspace(ctx context.Context, uid, step, prompt, re
 			!stellarContractPattern.MatchString(next.Channel) ||
 			!stellarHashPattern.MatchString(next.FundingHash) ||
 			(order > 1 && (next.Channel != previous.Channel || next.SAC != previous.SAC || next.FundingHash != previous.FundingHash)) ||
-			(order == 2 && (!stellarDemoUsagePriced(next.Usage, next.Amount) || next.Receipt == "" || next.Amount < previous.Amount)) {
+			(order == 2 && (!next.priced() || (next.Seconds > 0) != (a.hosting != nil) || next.Receipt == "" || next.Amount < previous.Amount)) {
 			return errors.New("Stellar worker returned an invalid stage")
 		}
 		if a.stellarOwners != nil && (stellarOwnerKey(next.Payer) == nil || stellarOwnerKey(next.Recipient) == nil ||
@@ -517,7 +535,7 @@ func (a *app) advanceStellarWorkspace(ctx context.Context, uid, step, prompt, re
 					return errors.New("invalid owner refund receipt")
 				}
 			} else if !next.valid() || next.ID != previous.ID || next.Usage != previous.Usage ||
-				next.Amount != previous.Amount || next.Receipt != previous.Receipt {
+				next.Amount != previous.Amount || next.Seconds != previous.Seconds || next.Receipt != previous.Receipt {
 				return errors.New("Stellar settlement does not match the metered inference")
 			}
 			if err := linkStellarSettlement(ctx, tx, uid, next); err != nil {

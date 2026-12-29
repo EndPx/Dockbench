@@ -23,7 +23,7 @@ const env = {
   AI_API_KEY: 'local-provider',
   AI_MODEL: 'qwen2.5-0.5b-instruct',
 }
-if (env.DOCKBENCH_STELLAR_PRIVY_PAYER_FILE || env.DOCKBENCH_STELLAR_MULTI_OWNER_PILOT === "1") {
+if (env.DOCKBENCH_STELLAR_HOSTING_METER !== "1" && (env.DOCKBENCH_STELLAR_PRIVY_PAYER_FILE || env.DOCKBENCH_STELLAR_MULTI_OWNER_PILOT === "1")) {
   const { DOCKBENCH_STELLAR_AI_BASE_URL: base, DOCKBENCH_STELLAR_AI_KEY: key,
     DOCKBENCH_STELLAR_AI_MODEL: model } = env
   if (!base || !key || !model) throw new Error('Privy pilot requires a live inference provider')

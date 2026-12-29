@@ -27,6 +27,7 @@ const stagePath = join(directory, 'workspace-stage.json')
 const storePath = join(directory, 'merchant-store.json')
 const mode = process.argv[2]
 const turn = process.env.DOCKBENCH_STELLAR_CHAT_TURN
+const hosting = process.env.DOCKBENCH_STELLAR_HOSTING_METER === '1'
 const profile = paymentAssets[process.env.DOCKBENCH_STELLAR_ASSET ?? 'USDC']
 assert(profile, 'Unsupported payment asset')
 const privyConfig = process.env.DOCKBENCH_STELLAR_PRIVY_PAYER_FILE
@@ -321,9 +322,15 @@ async function journal(action, fields) {
   return response.json()
 }
 
-async function payInference(quote) {
+async function payUsage(quote) {
   const amount = BigInt(quote.amount)
-  assert.equal(amount, BigInt(quote.usage.prompt_tokens * 11 + quote.usage.completion_tokens * 37))
+  if (hosting) {
+    assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= 45)
+    assert.equal(quote.model, "Container Hosting")
+    assert.equal(amount, BigInt(quote.seconds) * 1000n)
+  } else {
+    assert.equal(amount, BigInt(quote.usage.prompt_tokens * 11 + quote.usage.completion_tokens * 37))
+  }
   assert(amount > 0n && amount <= deposit)
   const cumulativeAmount = (BigInt(session.total?.amount ?? 0) + amount).toString()
   assert(BigInt(cumulativeAmount) <= deposit, 'Session budget exhausted')
@@ -340,10 +347,10 @@ async function payInference(quote) {
       store,
     })],
   })
-  const terms = { amount: fromBaseUnits(amount.toString(), profile.decimals), description: 'Dockbench AI usage' }
+  const terms = { amount: fromBaseUnits(amount.toString(), profile.decimals), description: hosting ? 'Dockbench container running time' : 'Dockbench AI usage' }
   const pay = merchant.channel({ ...terms, externalId: profile.sac })
   const checkAsset = (challenge) => assert.equal(challenge.request.externalId, profile.sac, 'Unexpected challenge asset')
-  const endpoint = 'http://127.0.0.1:18183/inference'
+  const endpoint = hosting ? 'http://127.0.0.1:18183/hosting' : 'http://127.0.0.1:18183/inference'
   const paymentRequest = (authorization) => new Request(endpoint, {
     headers: authorization ? { Authorization: authorization } : {},
   })
@@ -389,7 +396,7 @@ async function payInference(quote) {
     }
     assert(receiptReference)
     await journal('paid', { receipt: receiptReference })
-    console.log('Live inference, wrong asset/network rejection and voucher replay verified', quote.usage, quote.amount)
+    console.log('Metered voucher and asset, network and replay checks verified', quote.seconds ?? quote.usage, quote.amount)
   }
   const paid = await journal('read')
   assert(paid.receipt && credential)
@@ -416,7 +423,7 @@ async function inferTurn() {
     session.pendingTurn = { key: turn }
     await persist(privatePath, session)
   }
-  const { paid, credential } = await payInference(await journal('quote'))
+  const { paid, credential } = await payUsage(await journal('quote'))
   const previous = session.total
   session.total = {
     ...paid,
@@ -439,7 +446,17 @@ async function run() {
   assert(!session.pendingTurn, 'Retry the pending prompt before settlement')
   let paid = session.total
   if (!paid) {
-    paid = mode === '--close' ? await journal('read') : (await payInference(await journal('quote'))).paid
+    if (mode === '--close') {
+      paid = await journal('read')
+    } else {
+      const result = await payUsage(await journal('quote'))
+      paid = result.paid
+      if (hosting) {
+        session.total = paid
+        session.credential = result.credential
+        await persist(privatePath, session)
+      }
+    }
   }
   const amount = BigInt(paid.amount)
   const credential = session.credential

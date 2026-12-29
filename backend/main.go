@@ -37,6 +37,7 @@ type app struct {
 	workersAIKey        string
 	tokenBilling        bool
 	aiStellar           *aiStellarGateway
+	hosting             *hostingPilot
 	stellarTestnet      bool
 	stellarLocalHost    string
 	stellarRunner       *stellarWorkspaceRunner
@@ -80,6 +81,10 @@ func parseBoundedEnvDuration(name string, fallback, minimum, maximum time.Durati
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "hosting-entrypoint" {
+		if err := runHostingEntrypoint(); err != nil { log.Fatal(err) }
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "stellar-qa-consent-guard" {
 		if err := runQAConsentSessionGuard(); err != nil {
 			log.Fatal("isolated QA session guard unavailable")
@@ -235,9 +240,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	a.hosting, err = configureHostingPilot(a)
+	if err != nil { log.Fatal(err) }
+	ownerAddr := ownerConsentAddress
+	if a.hosting != nil { ownerAddr = hostingPilotAddr }
 	if os.Getenv("DOCKBENCH_STELLAR_OWNER_CONSENT") == "1" &&
 		(a.stellarPrivy == nil || a.stellarRunner.asset != "MOCKUSDC" ||
-			os.Getenv("DOCKBENCH_API_ADDR") != ownerConsentAddress || a.stellarPublicFaucet ||
+			os.Getenv("DOCKBENCH_API_ADDR") != ownerAddr || a.stellarPublicFaucet ||
 			os.Getenv("DOCKBENCH_STELLAR_OWNER_CONSENT_QA") == "1") {
 		log.Fatal("owner consent requires the dedicated restricted MOCKUSDC origin")
 	}
@@ -460,6 +469,7 @@ func (a *app) routes() http.Handler {
 		mux.HandleFunc("GET /api/stellar-qa/session", a.authorizeStellarPilot(a.stellarWorkspaceSession))
 		mux.HandleFunc("POST /api/stellar-qa/session/{step}", a.authorizeStellarPilot(a.stellarWorkspaceSession))
 		mux.HandleFunc("GET /api/stellar-qa/settlements", a.authorizeStellarPilot(a.stellarSettlements))
+		if a.hosting != nil { mux.HandleFunc("GET /api/stellar-qa/session/runtime", a.authorizeStellarPilot(a.hostingRuntime)) }
 		if os.Getenv("DOCKBENCH_STELLAR_OWNER_CONSENT") == "1" {
 			mux.HandleFunc("GET /api/stellar-qa/session/quote", a.authorizeStellarPilot(a.stellarQuote))
 			mux.HandleFunc("GET /api/stellar-qa/session/consent", a.authorizeStellarPilot(a.stellarOwnerConsent))
@@ -492,17 +502,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/ai/keys", a.authorize(a.createAPIKey))
 	mux.HandleFunc("POST /api/ai/keys/{id}/revoke", a.authorize(a.revokeAPIKey))
 	mux.HandleFunc("GET /api/ai/usage", a.authorize(a.aiUsage))
-	if a.aiStellar != nil && a.aiStellar.requireOwnerConsent {
-		mux.HandleFunc("GET /api/ai/stellar/config", a.authorize(a.stellarPaymentConfig))
-		mux.HandleFunc("GET /api/ai/stellar/settlements", a.stellarBrowserSession("/settlements"))
-		mux.HandleFunc("POST /api/ai/stellar/session/next", a.stellarBrowserSession("/next"))
-		mux.HandleFunc("GET /api/ai/stellar/session/quote", a.stellarBrowserSession("/quote"))
-		mux.HandleFunc("GET /api/ai/stellar/session", a.stellarBrowserSession(""))
-		mux.HandleFunc("POST /api/ai/stellar/session/open", a.stellarBrowserSession("/open"))
-		mux.HandleFunc("GET /api/ai/stellar/session/consent", a.stellarBrowserSession("/consent"))
-		mux.HandleFunc("POST /api/ai/stellar/session/consent", a.stellarBrowserSession("/consent"))
-		mux.HandleFunc("POST /api/ai/stellar/session/close", a.stellarBrowserSession("/close"))
-	}
+	registerStellarGateway(mux, a)
 	mux.HandleFunc("POST /api/ai/playground", a.completionRoute("playground", a.authorize(a.workspaceCompletion("playground"))))
 	mux.HandleFunc("GET /v1/models", a.authorizeAPI(a.listV1Models))
 	if a.stellarRunner != nil && a.stellarRunner.chatKey != "" {

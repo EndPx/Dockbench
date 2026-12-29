@@ -34,6 +34,7 @@ type stellarDemoLedger struct {
 	ID           string     `json:"id"`
 	Model        string     `json:"model"`
 	Usage        tokenUsage `json:"usage"`
+	Seconds      int64      `json:"seconds,omitempty"`
 	Amount       int64      `json:"amount"`
 	Reply        string     `json:"reply"`
 	Receipt      string     `json:"receipt,omitempty"`
@@ -72,9 +73,11 @@ func saveStellarJSON(path string, value any) error {
 // This entry point serves one Testnet channel and one request on loopback.
 // It uses a dedicated journal and the same provider usage parser as the AI API.
 func runStellarDemo() error {
-	provider, err := configuredProvider()
-	if err != nil || provider.mode() != "live" {
-		return errors.New("stellar-demo requires a live inference provider")
+	var provider aiProvider
+	var err error
+	if os.Getenv("DOCKBENCH_STELLAR_HOSTING_METER") != "1" {
+		provider, err = configuredProvider()
+		if err != nil || provider.mode() != "live" { return errors.New("stellar-demo requires a live inference provider") }
 	}
 	secret, path := os.Getenv("DOCKBENCH_STELLAR_PRIVATE_KEY"), os.Getenv("DOCKBENCH_STELLAR_LEDGER")
 	if len(secret) < 32 || !filepath.IsAbs(path) {
@@ -130,11 +133,20 @@ func stellarDemoJournal(provider aiProvider, secret, path string, stream bool) (
 		switch input.Action {
 		case "read":
 			if next.ID == "" {
-				http.Error(w, "No metered inference for this channel", http.StatusNotFound)
+				http.Error(w, "No metered usage for this channel", http.StatusNotFound)
 				return
 			}
 		case "quote":
-			if next.ID == "" {
+			if next.ID == "" && os.Getenv("DOCKBENCH_STELLAR_HOSTING_METER") == "1" {
+				var seconds int64
+				raw, err := os.ReadFile(filepath.Join(filepath.Dir(path), "hosting-meter.json"))
+				if err != nil || json.Unmarshal(raw, &seconds) != nil || seconds < 1 || seconds > hostingLimitSeconds {
+					http.Error(w, "Verified running time is unavailable", http.StatusConflict)
+					return
+				}
+				next.Channel, next.ID, next.Model = input.Channel, id(), hostingProduct
+				next.Seconds, next.Amount = seconds, seconds*hostingSecondRate
+			} else if next.ID == "" {
 				next.Channel, next.ID, next.Model = input.Channel, id(), provider.model
 				prompt := "Give one short tip for keeping API costs predictable."
 				if data, readErr := os.ReadFile(filepath.Join(filepath.Dir(path), "chat-input.json")); readErr == nil {

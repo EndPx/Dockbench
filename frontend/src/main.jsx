@@ -15,6 +15,7 @@ import { Turnstile } from './turnstile'
 import './style.css'
 
 const stellarFaucet = import.meta.env.VITE_DOCKBENCH_STELLAR_FAUCET === '1'
+const hostingMPP = import.meta.env.VITE_DOCKBENCH_HOSTING_MPP === '1'
 const workspaceNavigation = [
   { title: 'Workspace', pages: [
     ['Overview', LayoutGrid, 'Overview'],
@@ -417,6 +418,7 @@ function App() {
               <div className="topology-foot"><span>{session.runtimeEnabled === false ? 'Docker is unavailable in this local session.' : 'The deployment owner can open the Field Notes preview.'}</span><button onClick={() => navigate('Deployments')}>View deployments <ArrowRight size={16} /></button></div>
             </section>
           </>}
+          {hostingMPP && stellarChatModule && page === 'Deployments' && <StellarChatMount key={email + '-hosting'} hosting />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
             session={session} deployments={deployments} busy={busy} feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
             onDeployImage={(image, port, onCreated) => run('deploy-image', async () => {
@@ -483,6 +485,7 @@ function App() {
             formatAmount={(entry) => signed(ledgerAmount(entry))} formatTime={time} formatPricing={pricingText} />}
           {stellarChatModule && page === 'Usage' && <>
             <StellarChatMount key={email} history />
+            {hostingMPP && <StellarChatMount key={email + '-hosting-history'} hosting history />}
             {session.stellarTestnet && <details className="stellar-chat-previous">
               <summary>Earlier Testnet settlements</summary>
               <StellarHistory key={email} />

@@ -21,6 +21,8 @@ const stellarPaymentRoute = "stellar-testnet-mockusdc"
 
 type aiStellarGateway struct {
 	multiOwner          bool
+	hosting             bool
+	hostingOwner        string
 	recipient, relayKey string
 	pilotURL            string
 	gate                *stellarPrivyGate
@@ -60,7 +62,13 @@ func configureAIStellar(a *app) (*aiStellarGateway, error) {
 		}
 	}
 	pilotURL := "http://" + ownerConsentAddress
-	return &aiStellarGateway{gate: g, model: model, origin: a.origin, pilotURL: pilotURL, multiOwner: multi, relayKey: relay, recipient: recipient,
+	hosting := hostingGatewayEnabled()
+	hostingOwner := os.Getenv("DOCKBENCH_HOSTING_CANARY_OWNER")
+	if hosting {
+		if !multi || !workloadKeyPattern.MatchString(hostingOwner) { return nil, errors.New("hosting gateway requires an approved account and private relay") }
+		pilotURL = "http://" + hostingPilotAddr
+	}
+	return &aiStellarGateway{gate: g, model: model, hosting: hosting, hostingOwner: hostingOwner, origin: a.origin, pilotURL: pilotURL, multiOwner: multi, relayKey: relay, recipient: recipient,
 		acceptNew:           qa || os.Getenv("DOCKBENCH_AI_STELLAR_ACCEPT_NEW") == "1",
 		requireOwnerConsent: !qa, client: &http.Client{
 			Timeout:       58 * time.Second,
@@ -324,7 +332,7 @@ func (a *app) stellarBrowserSession(path string) http.HandlerFunc {
 			problem(w, 400, "Unexpected request parameters.")
 			return
 		}
-		if (path == "/open" || path == "/next") && !g.acceptNew {
+		if (path == "/open" || path == "/next" || path == "/start") && !g.acceptNew {
 			problem(w, 409, "New Stellar reservations are paused.")
 			return
 		}
@@ -336,6 +344,10 @@ func (a *app) stellarBrowserSession(path string) http.HandlerFunc {
 			}
 			if uid == "" {
 				problem(w, 401, "Dashboard sign-in required.")
+				return
+			}
+			if g.hosting && uid != g.hostingOwner {
+				problem(w, 404, "Hosting is unavailable.")
 				return
 			}
 			var owner bool

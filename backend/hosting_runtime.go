@@ -1,0 +1,195 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const hostingLimitSeconds = 45
+const hostingSecondRate = 1000
+const hostingProduct = "Container Hosting"
+const hostingImage = "sha256:682870b88e2e7937c58ef94b49642c7f2e9ac5e3bcfb5006a2b45d437719e591"
+
+type hostingRun struct {
+	State    string    `json:"state"`
+	ReadyAt  time.Time `json:"readyAt,omitempty"`
+	EndedAt  time.Time `json:"endedAt,omitempty"`
+	Seconds  int64     `json:"seconds"`
+	Preview  string    `json:"preview,omitempty"`
+}
+
+func runHostingEntrypoint() error {
+	ctx, cancel := context.WithTimeout(context.Background(), hostingLimitSeconds*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/qa-app")
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Run(); err != nil && ctx.Err() == nil {
+		return err
+	}
+	return nil
+}
+
+func hostingBillableSeconds(ready, ended time.Time) int64 {
+	if ready.IsZero() || ended.IsZero() || !ended.After(ready) {
+		return 0
+	}
+	return min(int64(ended.Sub(ready)/time.Second), int64(hostingLimitSeconds))
+}
+
+func (w *workloadWorker) hostingPath(key string) string {
+	return filepath.Join(w.hostingDir, key+".json")
+}
+
+func (w *workloadWorker) readHostingRun(key string) (hostingRun, error) {
+	var run hostingRun
+	data, err := os.ReadFile(w.hostingPath(key))
+	if errors.Is(err, os.ErrNotExist) {
+		return hostingRun{State: "idle"}, nil
+	}
+	if err != nil {
+		return run, err
+	}
+	err = json.Unmarshal(data, &run)
+	return run, err
+}
+
+func (w *workloadWorker) observeHosting(ctx context.Context, key, name string, run hostingRun) (hostingRun, error) {
+	if run.State != "running" && run.State != "provisioning" {
+		return run, nil
+	}
+	raw, err := w.docker(ctx, "inspect", "--format", "{{json .State}}", name)
+	if err != nil {
+		if strings.Contains(err.Error(), "No such object") || strings.Contains(err.Error(), "No such container") {
+			run.State = "failed"
+			return run, saveStellarJSON(w.hostingPath(key), run)
+		}
+		return run, err
+	}
+	var status struct {
+		Running    bool
+		FinishedAt time.Time
+	}
+	if err := json.Unmarshal(raw, &status); err != nil {
+		return run, err
+	}
+	if status.Running && run.State == "running" {
+		return run, nil
+	}
+	if status.Running {
+		// The worker restarted before a readiness record was committed.
+		if _, err := w.docker(ctx, "stop", "--time", "1", name); err != nil {
+			return run, err
+		}
+	}
+	switch run.State {
+	case "provisioning":
+		run.State = "failed"
+	case "running":
+		run.State = "stopped"
+		run.EndedAt = status.FinishedAt
+		run.Seconds = hostingBillableSeconds(run.ReadyAt, run.EndedAt)
+	}
+	if err := saveStellarJSON(w.hostingPath(key), run); err != nil {
+		return run, err
+	}
+	if _, err := w.docker(ctx, "rm", "-v", name); err != nil {
+		return run, err
+	}
+	return run, nil
+}
+
+func (w *workloadWorker) hostingControl(response http.ResponseWriter, r *http.Request, key, name string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 35*time.Second)
+	defer cancel()
+	run, err := w.readHostingRun(key)
+	if err == nil {
+		run, err = w.observeHosting(ctx, key, name, run)
+	}
+	if err != nil {
+		problem(response, 502, "Hosting runtime state is unavailable.")
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+	case http.MethodPut:
+		if run.State == "idle" {
+			active, err := w.docker(ctx, "ps", "-q", "--filter", "label="+w.label)
+			if err != nil {
+				problem(response, 502, "Hosting capacity is unavailable.")
+				return
+			}
+			if len(strings.Fields(string(active))) != 0 {
+				problem(response, 409, "The hosting slot is in use. Try again shortly.")
+				return
+			}
+			run.State = "provisioning"
+			if err := saveStellarJSON(w.hostingPath(key), run); err != nil {
+				internal(response, err)
+				return
+			}
+			if err := w.start(ctx, name, workloadInput{Image: w.pinned, Port: 8080}); err != nil {
+				run.State = "failed"
+			} else {
+				run.State, run.ReadyAt = "running", time.Now().UTC()
+			}
+			if err := saveStellarJSON(w.hostingPath(key), run); err != nil {
+				internal(response, err)
+				return
+			}
+		}
+	case http.MethodDelete:
+		if run.State == "running" {
+			if _, err := w.docker(ctx, "stop", "--time", "1", name); err != nil {
+				problem(response, 502, "Container stop could not be confirmed.")
+				return
+			}
+			run, err = w.observeHosting(ctx, key, name, run)
+			if err != nil || run.State != "stopped" {
+				problem(response, 502, "Container stop could not be confirmed.")
+				return
+			}
+		}
+	default:
+		response.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	respond(response, 200, run)
+}
+
+func (w *workloadWorker) reapHosting(ctx context.Context) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	names, err := w.docker(ctx, "ps", "-a", "--filter", "label="+w.label, "--format", "{{.Names}}")
+	if err != nil {
+		return err
+	}
+	for _, name := range strings.Fields(string(names)) {
+		key, ok := strings.CutPrefix(name, w.prefix)
+		if !ok || !workloadKeyPattern.MatchString(key) {
+			continue
+		}
+		run, err := w.readHostingRun(key)
+		if err != nil {
+			return err
+		}
+		if run.State == "idle" || run.State == "failed" || run.State == "stopped" {
+			if _, err := w.docker(ctx, "rm", "-f", "-v", name); err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := w.observeHosting(ctx, key, name, run); err != nil {
+			return err
+		}
+	}
+	return nil
+}

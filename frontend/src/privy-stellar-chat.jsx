@@ -51,7 +51,7 @@ function useStellarApi(apiBase) {
   return { ready, authenticated, user, call }
 }
 
-function StellarChat({ apiBase }) {
+function StellarChat({ apiBase, hosting = false }) {
   const { ready, authenticated, user, call } = useStellarApi(apiBase)
   const { signRawHash } = useSignRawHash()
   const [config, setConfig] = useState(null)
@@ -65,6 +65,7 @@ function StellarChat({ apiBase }) {
   const [error, setError] = useState('')
   const [modelId, setModelId] = useState('')
   const [prompt, setPrompt] = useState('')
+  const [runtime, setRuntime] = useState(null)
   const [replies, setReplies] = useState([])
   const [needsReplay, setNeedsReplay] = useState(false)
   const lastRequest = useRef(null)
@@ -88,7 +89,10 @@ function StellarChat({ apiBase }) {
   const refundLedger = Number(session?.data?.refundEligibleLedger)
   const refundReady = waitingRefund && Number.isSafeInteger(currentLedger) && Number.isSafeInteger(refundLedger) && currentLedger >= refundLedger
   const processing = opening || Boolean(closing)
-  const hasBudget = currentQuote?.budgetBaseUnits >= currentQuote?.minBudgetBaseUnits
+  const reserveAmount = hosting && config?.hosting && currentQuote
+    ? Math.min(currentQuote.budgetBaseUnits, config.hosting.reserveLimitBaseUnits)
+    : currentQuote?.budgetBaseUnits
+  const hasBudget = reserveAmount >= currentQuote?.minBudgetBaseUnits
 
   const status = useCallback(async () => {
     const current = await call('/session')
@@ -100,9 +104,10 @@ function StellarChat({ apiBase }) {
   useEffect(() => {
     if (!ready || !authenticated) return
     let current = true
-    Promise.all([call('/config'), call('/session')]).then(([settings, existing]) => {
+    Promise.all([call('/config', { optional: hosting }), call('/session')]).then(([settings, existing]) => {
       if (!current) return
-      if (!checkStellarConfig(settings) || existing?.ownerConsent !== true) throw new Error('Stellar Testnet payments are temporarily unavailable.')
+      if (hosting && !settings) throw new Error('Container Hosting is available to the approved Testnet account.')
+      if (!checkStellarConfig(settings) || existing?.ownerConsent !== true || (hosting && !settings.hosting)) throw new Error('Stellar Testnet payments are temporarily unavailable.')
       setConfig(settings)
       setSession(existing)
       if (existing.opening || ['preparing', 'funding'].includes(existing.stage)) setOpening(true)
@@ -116,7 +121,16 @@ function StellarChat({ apiBase }) {
       }
     }).catch((failure) => { if (current) setError(failure.message) })
     return () => { current = false }
-  }, [ready, authenticated, call])
+  }, [ready, authenticated, call, hosting])
+
+  useEffect(() => {
+    if (!hosting || !config?.hosting || !['open', 'infer'].includes(stage)) return
+    let current = true
+    const update = () => call('/session/runtime').then((result) => { if (current) setRuntime(result) }).catch(() => {})
+    update()
+    const timer = window.setInterval(update, 2500)
+    return () => { current = false; window.clearInterval(timer) }
+  }, [hosting, config, stage, scope, call])
 
   useEffect(() => {
     if (!scope) { setNeedsReplay(false); return }
@@ -257,7 +271,7 @@ function StellarChat({ apiBase }) {
   async function openChannel() {
     if (!wallet || !config?.acceptNew || !hasBudget || starting.current || closing || busy) return
     setError('')
-    const prior = { previous: scope, recipient: config.recipient, budgetBaseUnits: currentQuote.budgetBaseUnits }
+    const prior = { previous: scope, recipient: config.recipient, budgetBaseUnits: reserveAmount }
     starting.current = prior
     setOpening(true)
     try {
@@ -268,7 +282,7 @@ function StellarChat({ apiBase }) {
       setSession(readySession)
       const readyScope = sessionScope(readySession)
       prior.quoteScope = 'ready:' + readyScope
-      prior.keyScope = wallet + ':' + (readyScope || 'first')
+      prior.keyScope = (hosting ? 'hosting:' : '') + wallet + ':' + (readyScope || 'first')
       const key = openPaymentKey(prior.keyScope)
       await call('/session/open', {
         body: { network: stellarNetwork, asset: stellarAsset, budgetBaseUnits: prior.budgetBaseUnits },
@@ -335,12 +349,16 @@ function StellarChat({ apiBase }) {
   const canMessage = ['open', 'infer'].includes(stage) && !!scope
   const canPrepare = !processing && wallet === currentQuote?.payer && hasBudget && config?.acceptNew === true
   const retry = lastRequest.current?.scope === scope ? lastRequest.current : null
+  const startContainer = () => action('start', async () => {
+    setRuntime(await call('/session/start', { body: {}, timeout: 50_000 }))
+  })
   return <section className="stellar-chat panel" aria-labelledby="stellar-chat-title">
     <header className="stellar-chat-header">
-      <h2 id="stellar-chat-title">Stellar Testnet payment</h2>
+      <h2 id="stellar-chat-title">{hosting ? "Container Hosting · Stellar Testnet" : "Stellar Testnet payment"}</h2>
       <span className="stellar-chat-network">MOCKUSDC</span>
     </header>
-    {hasBudget && <p>Reserve {stellarAmount(currentQuote.budgetBaseUnits)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
+    {hosting && config?.hosting && <p>QA HTTP container · {stellarAmount(config.hosting.rateBaseUnits)} MOCKUSDC per running second · {config.hosting.maxSeconds} second limit</p>}
+    {hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. {hosting ? "The unused balance returns to your wallet at settlement." : "Closing pays for the tokens used and returns the rest."}</p>}
     {wallet && currentQuote && config?.acceptNew && !hasBudget &&
       <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. You can use sandbox credits while you fund your Testnet wallet.</p>}
     {!ready && <p role="status">Connecting to Privy?</p>}
@@ -353,7 +371,7 @@ function StellarChat({ apiBase }) {
       : waitingRefund ? (refundReady ? 'Your refund is ready to claim.' : 'Waiting for the refund ledger.')
       : { ready: 'Ready to open a channel', open: 'Channel open', infer: 'Channel open', close: 'Settlement confirmed' }[stage] || 'Check the current payment session'}</p>}
     {waitingRefund && Number.isSafeInteger(refundLedger) && <small>Refund available at ledger {refundLedger}{Number.isSafeInteger(currentLedger) ? ' ? current ledger ' + currentLedger : ''}.</small>}
-    {model && stage !== 'close' && <div className="stellar-chat-quote">
+    {!hosting && model && stage !== 'close' && <div className="stellar-chat-quote">
       <label>Model
         <select value={model.id} onChange={(event) => setModelId(event.target.value)} disabled={!!busy || processing}>
           {config.models.map((item) => <option key={item.id} value={item.id}>{typeof item.label === 'string' && item.label ? item.label : item.id}</option>)}
@@ -366,10 +384,14 @@ function StellarChat({ apiBase }) {
       {canPrepare && <button type="button" className="primary" disabled={!!busy} onClick={openChannel}>
         {stage === 'close' ? 'Open another channel' : 'Prepare channel'}
       </button>}
+      {hosting && stage === 'open' && !processing && !waitingRefund && config?.acceptNew && runtime?.state === 'idle' && <button type="button" className="primary" disabled={!!busy} onClick={startContainer}>Start QA container</button>}
       {canMessage && !processing && <button type="button" disabled={!!busy || needsReplay} onClick={closeChannel}>
-        {waitingRefund ? (refundReady ? 'Claim refund' : 'Check refund availability') : 'Close and settle'}
+        {waitingRefund ? (refundReady ? 'Claim refund' : 'Check refund availability') : hosting ? (runtime?.state === 'running' ? 'Stop and settle' : 'Settle session') : 'Close and settle'}
       </button>}
     </div>
+    {hosting && canMessage && runtime?.state === 'running' && <p role="status">Container running. {runtime.preview && <a href={runtime.preview} target="_blank" rel="noreferrer">Open container preview</a>}</p>}
+    {hosting && canMessage && runtime?.state === 'stopped' && <p role="status">Container stopped after {runtime.seconds} billable seconds.</p>}
+    {hosting && canMessage && runtime?.state === 'failed' && <p role="status">Container failed to start. Settle to recover the full deposit.</p>}
     {review && <div className="stellar-chat-review">
       <h3>{review.title}</h3>
       <dl>
@@ -388,7 +410,7 @@ function StellarChat({ apiBase }) {
         <small>{result.usage?.prompt_tokens} input tokens ? {result.usage?.completion_tokens} output tokens ? {stellarAmount(result.dockbench_payment.amountBaseUnits)} MOCKUSDC</small>
       </article>)}
     </div>}
-    {canMessage && !processing && !waitingRefund && model && <form onSubmit={(event) => { event.preventDefault(); action('inference', send) }}>
+    {!hosting && canMessage && !processing && !waitingRefund && model && <form onSubmit={(event) => { event.preventDefault(); action('inference', send) }}>
       <label>Message <textarea value={prompt} rows={2} required disabled={!!busy} onChange={(event) => setPrompt(event.target.value)} /></label>
       {needsReplay && <small>Recover the previous message before starting another payment.</small>}
       {bytes > 1024 && <small>Shorten the message to 1,024 bytes.</small>}
@@ -398,6 +420,7 @@ function StellarChat({ apiBase }) {
       <button type="button" disabled={!!busy} onClick={() => action('replay', () => completion(retry))}>Replay last response</button>
     </div>}
     {closeLink && <div className="stellar-chat-settlement">
+      {hosting && Number.isSafeInteger(session.data.seconds) && <span>{session.data.seconds} billable seconds</span>}
       {session.data.payoutBaseUnits != null && <span>Paid {stellarAmount(session.data.payoutBaseUnits)} MOCKUSDC</span>}
       {session.data.refundBaseUnits != null && <span>Returned {stellarAmount(session.data.refundBaseUnits)} MOCKUSDC</span>}
       <a href={closeLink} target="_blank" rel="noreferrer">View Testnet settlement</a>
@@ -407,7 +430,7 @@ function StellarChat({ apiBase }) {
   </section>
 }
 
-function StellarPaymentHistory({ apiBase }) {
+function StellarPaymentHistory({ apiBase, hosting = false }) {
   const { ready, authenticated, call } = useStellarApi(apiBase)
   const [items, setItems] = useState(null)
   const [cursor, setCursor] = useState('')
@@ -416,14 +439,15 @@ function StellarPaymentHistory({ apiBase }) {
   useEffect(() => {
     if (!ready || !authenticated) return
     let current = true
-    call('/settlements').then(({ items: rows, nextCursor }) => {
+    call('/settlements', { optional: hosting }).then((data) => {
+      const { items: rows, nextCursor } = data ?? {}
       if (current) {
         setItems(Array.isArray(rows) ? rows : [])
         setCursor(typeof nextCursor === 'string' ? nextCursor : '')
       }
     }).catch((failure) => { if (current) setError(failure.message) })
     return () => { current = false }
-  }, [ready, authenticated, call])
+  }, [ready, authenticated, call, hosting])
 
   async function more() {
     if (!cursor || loadingMore) return
@@ -440,8 +464,9 @@ function StellarPaymentHistory({ apiBase }) {
       setLoadingMore(false)
     }
   }
-  return <section className="stellar-chat panel" aria-labelledby="stellar-usage-title">
-    <h2 id="stellar-usage-title">Stellar Testnet usage</h2>
+  const title = hosting ? "hosting-usage-title" : "stellar-usage-title"
+  return <section className="stellar-chat panel" aria-labelledby={title}>
+    <h2 id={title}>{hosting ? "Container Hosting usage" : "Stellar Testnet usage"}</h2>
     {!ready && <p role="status">Connecting to Privy?</p>}
     {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to view Stellar payments.</p>}
     {error && <p role="alert" className="stellar-chat-error">{error}</p>}
@@ -451,7 +476,8 @@ function StellarPaymentHistory({ apiBase }) {
       const link = stellarTxLink(row.closeHash)
       return <article className="stellar-chat-receipt" key={row.id || row.closeHash}>
         <strong>{row.model || 'Stellar payment'}</strong>
-        {row.usage && <small>{row.usage.prompt_tokens} input tokens ? {row.usage.completion_tokens} output tokens</small>}
+        {hosting && Number.isSafeInteger(row.seconds) && <small>{row.seconds} billable seconds</small>}
+        {!hosting && row.usage && <small>{row.usage.prompt_tokens} input tokens ? {row.usage.completion_tokens} output tokens</small>}
         <span>Paid {stellarAmount(row.payoutBaseUnits ?? row.amount)} MOCKUSDC</span>
         <span>Returned {stellarAmount(row.refundBaseUnits ?? row.refund)} MOCKUSDC</span>
         {link && <a href={link} target="_blank" rel="noreferrer">View settlement{row.settlementLedger ? ' ? ledger ' + row.settlementLedger : ''}</a>}
@@ -463,13 +489,17 @@ function StellarPaymentHistory({ apiBase }) {
   </section>
 }
 
-function mount(node, Component, apiBase) {
+function mount(node, Component, apiBase, hosting = false) {
   const root = createRoot(node)
   root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
-    <Component apiBase={apiBase} />
+    <Component apiBase={apiBase} hosting={hosting} />
   </PrivyProvider>)
   return () => root.unmount()
 }
 
 export const mountStellarChat = (node, { apiBase = '' } = {}) => mount(node, StellarChat, apiBase)
 export const mountStellarHistory = (node, { apiBase = '' } = {}) => mount(node, StellarPaymentHistory, apiBase)
+
+
+export const mountStellarHosting = (node) => mount(node, StellarChat, '/api/hosting/stellar', true)
+export const mountStellarHostingHistory = (node) => mount(node, StellarPaymentHistory, '/api/hosting/stellar', true)

@@ -144,16 +144,21 @@ func (a *app) rotateStellarSession(ctx context.Context, uid, previous string) er
 	})
 }
 
-func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, _ string) {
+func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, uid string) {
 	g := a.aiStellar
 	if g == nil || !g.multiOwner || stellarOwnerKey(g.recipient) == nil {
 		problem(w, 503, "Stellar Testnet payment is unavailable.")
 		return
 	}
-	respond(w, 200, map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
+	if g.hosting && uid != g.hostingOwner { problem(w, 404, "Hosting is unavailable."); return }
+	config := map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
 		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": []map[string]any{{
 			"id": g.model, "label": "Granite", "inputBaseUnitsPerToken": stellarDemoInputRate, "outputBaseUnitsPerToken": stellarDemoOutputRate,
-		}}})
+		}}}
+	if g.hosting {
+		config["hosting"] = map[string]any{"maxSeconds": hostingLimitSeconds, "rateBaseUnits": hostingSecondRate, "reserveLimitBaseUnits": hostingReserveLimit}
+	}
+	respond(w, 200, config)
 }
 
 const stellarMinBudget = maxInputTokens*stellarDemoInputRate + maxOutputTokens*stellarDemoOutputRate

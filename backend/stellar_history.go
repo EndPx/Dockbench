@@ -67,7 +67,7 @@ func (e stellarEvidence) valid() bool {
 	if e.Recovery == "refunded" {
 		return e.Network == "stellar:testnet" && e.Asset == "MOCKUSDC" && e.paymentAssetValid() &&
 			stellarOwnerKey(e.Payer) != nil && stellarOwnerKey(e.Recipient) != nil && e.Payer != e.Recipient &&
-			e.Amount == 0 && e.Usage == (tokenUsage{}) && e.Receipt == "" && e.PayoutBaseUnits == "0" &&
+			e.Amount == 0 && e.Seconds == 0 && e.Usage == (tokenUsage{}) && e.Receipt == "" && e.PayoutBaseUnits == "0" &&
 			e.Deposit == strconv.FormatInt(budget, 10) && e.Refund == e.Deposit && e.RefundBaseUnits == e.Deposit &&
 			e.SettlementStatus == "SUCCESS" && e.SettlementLedger > 0 && requestKeyPattern.MatchString(e.ID) &&
 			stellarContractPattern.MatchString(e.Channel) && stellarHashPattern.MatchString(e.FundingHash) &&
@@ -77,7 +77,7 @@ func (e stellarEvidence) valid() bool {
 		e.SettlementStatus == "SUCCESS" && e.SettlementLedger > 0 && e.Model != "" && e.Receipt != "" &&
 		requestKeyPattern.MatchString(e.ID) && stellarContractPattern.MatchString(e.Channel) &&
 		stellarHashPattern.MatchString(e.FundingHash) && stellarHashPattern.MatchString(e.Close) && e.Close != e.FundingHash &&
-		stellarDemoUsagePriced(e.Usage, e.Amount) && e.Amount <= budget &&
+		e.stellarDemoLedger.priced() && e.Amount <= budget &&
 		e.Deposit == strconv.FormatInt(budget, 10) && e.Refund == strconv.FormatInt(budget-e.Amount, 10)
 }
 
