@@ -14,7 +14,7 @@ export function withPrivyLogin(fallback, assetPaths) {
         return new Response(null, { status: 308, headers: { Location: url.toString(), 'Cache-Control': 'no-store' } })
       }
 
-      const page = url.pathname === '/login'
+      const page = url.pathname === '/' || url.pathname === '/login'
       if ((!page && !assets.has(url.pathname)) || !env.DOCKBENCH_INSTABOX_ORIGIN) {
         return fallback.fetch(request, env, ctx)
       }
