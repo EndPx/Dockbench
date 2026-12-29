@@ -6,6 +6,7 @@ const keyEditPath = /^\/api\/ai\/keys\/[a-f0-9]{48}\/edit$/
 
 export function withPrivyLogin(fallback, assetPaths) {
   const assets = new Set(assetPaths)
+  const chatBundleRoots = assetPaths.filter(path => /^\/assets\/mpp-chat\/stellar-chat-[a-f0-9]{7,40}\.js$/.test(path)).map(path => path.slice(0, -3))
   return {
     async fetch(request, env, ctx) {
       const url = new URL(request.url)
@@ -32,7 +33,9 @@ export function withPrivyLogin(fallback, assetPaths) {
       }
 
       const page = url.pathname === '/' || url.pathname === '/login'
-      if ((!page && !assets.has(url.pathname)) || !env.DOCKBENCH_INSTABOX_ORIGIN) {
+      const chatChunk = chatBundleRoots.some(root => url.pathname.startsWith(root + '-') &&
+        /^[A-Za-z0-9_-]+\.(?:js|css|wasm|png|svg|woff2)$/.test(url.pathname.slice(root.length + 1)))
+      if ((!page && !assets.has(url.pathname) && !chatChunk) || !env.DOCKBENCH_INSTABOX_ORIGIN) {
         return fallback.fetch(request, env, ctx)
       }
       if (page) url.pathname = '/dashboard'
