@@ -30,6 +30,8 @@ Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary
 - **Landing.** Header with Dockbench, services and a single workspace entry. Headline and primary action on the left. A compact service index on the right explains AI tokens and running container seconds. Follow with two service summaries. Do not add testimonial, decorative badge, or fabricated uptime.
 - **Sign in.** Keep the centered Dockbench card and its `Continue with Privy` action. The official Privy dialog handles Email, Google, and wallet sign-in. One page serves returning and new users. Legacy sign-in remains a recovery path for existing accounts.
 - **Workspace.** One persistent rail groups Workspace, AI and Account. Overview begins with real balance, runtime and activity. Apps places the hosting action by its current state. Chat keeps the composer and its payment method together. Usage presents receipts with amount, unit, network, and explorer link. Preserve existing routes and identity boundaries.
+- **Apps.** Keep the Testnet hosting panel distinct from the deployments list. Put the list refresh next to the deployment count. Name the catalog entry **Browse templates**, and label self-hosted configuration and downloads by the action they perform.
+- **Chat.** Place **Payment method** immediately above the active chat surface. Identify the sandbox debit or Testnet channel in that control. Keep the selected model and **Send** in the composer, with **Top up** in the page header. On mobile, stack payment controls and keep the conversation within the workspace.
 - **Payments.** Put deposit, tariff, units and test network before confirmation. A pending signature, service start and confirmed settlement are separate states. Display payout and refund with the receipt so users can reconcile them.
 
 ## States and responsive checks
@@ -45,3 +47,4 @@ Spacing uses 4, 8, 12, 16, 24, 32 and 48 px. Panels have 12 px radius. Secondary
 At 1280 px the landing uses two columns and the workspace keeps a fixed-width rail. Below 800 px the rail becomes the existing drawer. At 390 px the landing service index follows the primary action, and the sign-in card fits with side padding. Scroll long tables inside their region. Mobile primary targets are at least 44 px. Normal text contrast targets WCAG AA at 4.5:1. Keyboard focus is visible, and reduced-motion preferences are respected.
 
 Verify the production landing, login modal, and signed-in Overview, Apps and Chat at desktop and mobile widths. Verify the actual network and receipt states before applying semantic colors.
+
