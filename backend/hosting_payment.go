@@ -37,7 +37,7 @@ func configureHostingPilot(a *app) (*hostingPilot, error) {
 	preview := os.Getenv("DOCKBENCH_HOSTING_PREVIEW_ORIGIN")
 	u, err := url.Parse(preview)
 	if err != nil || u == nil || u.Scheme != "https" || u.Host == "" || u.User != nil ||
-		preview != "https://"+u.Host || preview == a.origin || u.Hostname() != "dockbench-hosting-preview.endpx.workers.dev" ||
+		preview != "https://"+u.Host || preview == a.origin || !strings.HasSuffix(u.Hostname(), ".instabox.tech") ||
 		a.stellarOwners == nil || a.stellarPrivy == nil || len(token) < 32 || !workloadKeyPattern.MatchString(owner) {
 		return nil, errors.New("hosting requires its dedicated owner-consent pilot, preview and approved account")
 	}
