@@ -33,5 +33,5 @@ export function StellarChatMount({ history = false, hosting = false }) {
     }
   }, [history, hosting])
 
-  return failed ? <p role="alert">{hosting ? "Container Hosting is temporarily unavailable." : "Stellar Testnet is temporarily unavailable."}</p> : <div ref={container} />
+  return failed ? <p role="alert">{hosting ? "Container Hosting is temporarily unavailable." : "Stellar Testnet is temporarily unavailable."}</p> : <div ref={container} className={hosting ? 'stellar-mount stellar-hosting-mount' : 'stellar-mount'} />
 }

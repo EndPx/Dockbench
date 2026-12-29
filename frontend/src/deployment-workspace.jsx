@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, Plus, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
 import { appTemplates } from './app-templates'
 
 const statusLabels = {
@@ -48,10 +48,19 @@ function DeploymentRow({ item, busy, onStop }) {
   )
 }
 
-function DeploymentTable({ deployments, pods, busy, onStop }) {
+function DeploymentTable({ deployments, pods, busy, onRefresh, onStop }) {
   const kind = pods ? 'Pods' : 'Apps'
-  return <section className="panel deployment-records" aria-label={kind + ' list'}>
-    {deployments?.length ? <div className="deployment-table-scroll"><table aria-label={kind}>
+  return <section className="panel deployment-records" aria-labelledby="deployment-list-title">
+    <header className="deployment-list-header">
+      <div>
+        <h2 id="deployment-list-title">{pods ? 'Pod deployments' : 'Deployments'}</h2>
+        {deployments && <p className="deployment-count">{deployments.length} {deployments.length === 1 ? 'deployment' : 'deployments'}</p>}
+      </div>
+      <button type="button" disabled={!!busy} onClick={onRefresh}>
+        <RefreshCw size={16} aria-hidden="true" />{busy === 'refresh-deployments' ? 'Refreshing…' : 'Refresh'}
+      </button>
+    </header>
+    {deployments?.length ? <div className="deployment-table-scroll" role="region" aria-label={kind + ' deployment table'} tabIndex={0}><table aria-label={kind}>
       <thead><tr><th scope="col">Name</th><th scope="col">{pods ? 'Port' : 'Type'}</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
       <tbody>{deployments.map((item) => <DeploymentRow key={item.id} item={item} busy={busy} onStop={onStop} />)}</tbody>
     </table></div> : <div className="deployment-empty" role="status">
@@ -68,11 +77,11 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, busy, feedb
   const showConfig = view === 'configure' && Boolean(template)
   const showCatalog = view === 'catalog'
   const showList = !showConfig && !showCatalog
-  const title = showConfig ? `Set up ${template.name}` : showCatalog ? 'Add App' : pods ? 'Pods' : 'Apps'
+  const title = showConfig ? `Set up ${template.name}` : showCatalog ? 'App templates' : pods ? 'Pods' : 'Apps'
   const description = showConfig
     ? 'Review the Docker Compose template for your own host.'
-    : showCatalog ? 'Choose an app template for your workspace.'
-      : pods ? 'Review your OCI deployment history.' : 'Manage hosted apps and self-hosted templates.'
+    : showCatalog ? 'Review setup instructions and Compose files for your own Docker host.'
+      : pods ? 'Review your OCI deployment history.' : 'Manage deployments, open private previews, and browse self-hosted templates.'
   const changeView = (next) => {
     setView(next)
     requestAnimationFrame(() => headingRef.current?.focus())
@@ -87,16 +96,15 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, busy, feedb
           </button>}
           <div><h1 ref={headingRef} tabIndex={-1}>{title}</h1><p className="lede">{description}</p></div>
         </div>
-        {showList && <div className="deployment-heading-actions">
-          <button type="button" disabled={!!busy} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" />Refresh</button>
-          {!pods && <button type="button" className="primary" disabled={!!busy} onClick={() => changeView('catalog')}>
-            <Plus size={16} aria-hidden="true" />Add App
-          </button>}
+        {showList && !pods && <div className="deployment-heading-actions">
+          <button type="button" className="primary" disabled={!!busy} onClick={() => changeView('catalog')}>
+            <Layers size={16} aria-hidden="true" />Browse templates
+          </button>
         </div>}
       </header>
       {feedback}
       {showList && !pods && hosting}
-      {showList && <DeploymentTable deployments={filtered} pods={pods} busy={busy} onStop={onStop} />}
+      {showList && <DeploymentTable deployments={filtered} pods={pods} busy={busy} onRefresh={onRefresh} onStop={onStop} />}
       {showCatalog && <div className="app-catalog">
         {appTemplates.map((item) => <section key={item.id} className="panel app-template" aria-labelledby={item.id + '-template'}>
           <div className="app-template-heading">
@@ -108,7 +116,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, busy, feedb
           {item.compose ? <button type="button" className="primary" disabled={!!busy} onClick={() => {
             setTemplate(item)
             changeView('configure')
-          }}>Configure self-host <ArrowRight size={16} aria-hidden="true" /></button> :
+          }}>Review template <ArrowRight size={16} aria-hidden="true" /></button> :
             <a className="button" href={item.docs} target="_blank" rel="noopener noreferrer">Open setup guide <ExternalLink size={15} aria-hidden="true" /></a>}
         </section>)}
       </div>}
