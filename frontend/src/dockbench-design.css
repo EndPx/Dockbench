@@ -1,17 +1,18 @@
 :root {
-  --dbx-canvas: light-dark(#edf3f1, #10191c);
-  --dbx-rail: light-dark(#f2f7f5, #111e22);
-  --dbx-surface: light-dark(#fff, #17262a);
-  --dbx-divider: light-dark(#bdcfca, #365056);
-  --dbx-text: light-dark(#172a2a, #eef5f3);
-  --dbx-muted: light-dark(#496260, #a9bfbb);
-  --dbx-action: light-dark(#205e54, #a1e0ce);
-  --dbx-action-ink: light-dark(#fff, #0c2520);
-  --dbx-action-hover: light-dark(#174b43, #b8eadc);
-  --dbx-selected: light-dark(#dcebe5, #20383b);
-  --dbx-control: light-dark(#f2f7f5, #1c2e32);
-  --dbx-control-hover: light-dark(#dfece6, #233b3f);
-  --dbx-focus: light-dark(#236658, #a1e0ce);
+  --dbx-canvas: light-dark(#edf3f1, #151b26);
+  --dbx-rail: light-dark(#f2f7f5, #182130);
+  --dbx-surface: light-dark(#fff, #1e2838);
+  --dbx-divider: light-dark(#bdcfca, #39485f);
+  --dbx-text: light-dark(#172a2a, #edf2f9);
+  --dbx-muted: light-dark(#496260, #aebbd0);
+  --dbx-action: light-dark(#205e54, #9fb4db);
+  --dbx-action-ink: light-dark(#fff, #172139);
+  --dbx-action-hover: light-dark(#174b43, #b5c6e6);
+  --dbx-selected: light-dark(#dcebe5, #293850);
+  --dbx-control: light-dark(#f2f7f5, #243044);
+  --dbx-control-hover: light-dark(#dfece6, #2c3a50);
+  --dbx-focus: light-dark(#236658, #9fb4db);
+  --dbx-input-line: light-dark(#b7c2d5, #596a85);
   --dbx-font: "Segoe UI", system-ui, sans-serif;
 }
 
@@ -22,6 +23,7 @@
   --rail: var(--dbx-rail);
   --surface: var(--dbx-surface);
   --line: var(--dbx-divider);
+  --input-line: var(--dbx-input-line);
   --muted: var(--dbx-muted);
   --accent: var(--dbx-action);
   --accent-ink: var(--dbx-action-ink);
