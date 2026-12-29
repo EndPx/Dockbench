@@ -46,6 +46,9 @@ type apiKeyRecord struct {
 	RevokedAt        *time.Time `json:"revokedAt"`
 	BudgetSubcredits *int64     `json:"budgetSubcredits"`
 	AllowedModels    []string   `json:"allowedModels"`
+	DisabledAt       *time.Time `json:"disabledAt"`
+	SpentSubcredits  int64      `json:"spentSubcredits"`
+	LastUsedAt       *time.Time `json:"lastUsedAt"`
 }
 
 type apiKeyContextKey struct{}
@@ -60,8 +63,17 @@ func (access apiKeyAccess) allows(model string) bool {
 }
 
 func (a *app) listAPIKeys(w http.ResponseWriter, r *http.Request, uid string) {
-	rows, err := a.db.Query(r.Context(), `SELECT id,name,'dbk_…'||suffix,created_at,revoked_at,budget_subcredits,allowed_models
-		FROM ai_api_keys WHERE user_id=$1 ORDER BY revoked_at IS NOT NULL, created_at DESC, id DESC LIMIT 100`, uid)
+	rows, err := a.db.Query(r.Context(), `SELECT key.id,key.name,'dbk_…'||key.suffix,key.created_at,key.revoked_at,
+		key.budget_subcredits,key.allowed_models,key.disabled_at,usage.spent,usage.last_used
+		FROM ai_api_keys key
+		CROSS JOIN LATERAL (
+			SELECT COALESCE(SUM(-COALESCE(charge.delta_subcredits,charge.delta::bigint*$2)),0)::bigint AS spent,
+				MAX(request.created_at) AS last_used
+			FROM ai_requests request LEFT JOIN ledger charge ON charge.reference_id=request.id
+				AND charge.user_id=request.user_id AND charge.kind='ai_charge' AND request.status='completed'
+			WHERE request.user_id=key.user_id AND request.api_key_id=key.id
+		) usage
+		WHERE key.user_id=$1 ORDER BY key.revoked_at IS NOT NULL, key.created_at DESC, key.id DESC LIMIT 100`, uid, int64(subcreditsPerCredit))
 	if err != nil {
 		internal(w, err)
 		return
@@ -167,7 +179,7 @@ func (a *app) authorizeAPI(next func(http.ResponseWriter, *http.Request, string)
 		digest := sha256.Sum256([]byte(value))
 		var uid string
 		var access apiKeyAccess
-		if err := a.db.QueryRow(r.Context(), `SELECT user_id,id,allowed_models FROM ai_api_keys WHERE digest=$1 AND revoked_at IS NULL`, digest[:]).
+		if err := a.db.QueryRow(r.Context(), `SELECT user_id,id,allowed_models FROM ai_api_keys WHERE digest=$1 AND revoked_at IS NULL AND disabled_at IS NULL`, digest[:]).
 			Scan(&uid, &access.ID, &access.AllowedModels); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				reject()
@@ -298,6 +310,10 @@ type aiUsageEntry struct {
 
 func (a *app) aiUsage(w http.ResponseWriter, r *http.Request, uid string) {
 	q := r.URL.Query()
+	if q.Get("view") != "" {
+		a.aiUsageReport(w, r, uid)
+		return
+	}
 	days := 7
 	var err error
 	if q.Get("days") != "" {

@@ -500,6 +500,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/ai/chat", a.authorize(a.chat))
 	mux.HandleFunc("GET /api/ai/keys", a.authorize(a.listAPIKeys))
 	mux.HandleFunc("POST /api/ai/keys", a.authorize(a.createAPIKey))
+	mux.HandleFunc("POST /api/ai/keys/{id}/edit", a.authorize(a.editAPIKey))
 	mux.HandleFunc("POST /api/ai/keys/{id}/revoke", a.authorize(a.revokeAPIKey))
 	mux.HandleFunc("GET /api/ai/usage", a.authorize(a.aiUsage))
 	registerStellarGateway(mux, a)

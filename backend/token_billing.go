@@ -137,7 +137,7 @@ func (a *app) meteredChat(w http.ResponseWriter, r *http.Request, uid, key, sour
 		var keyBudget *int64
 		if hasAPIKey {
 			err := tx.QueryRow(ctx, `SELECT budget_subcredits FROM ai_api_keys
-				WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL FOR SHARE`, access.ID, uid).Scan(&keyBudget)
+				WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND disabled_at IS NULL FOR SHARE`, access.ID, uid).Scan(&keyBudget)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errAIKeyRevoked
 			}
