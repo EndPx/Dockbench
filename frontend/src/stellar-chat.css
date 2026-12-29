@@ -24,3 +24,14 @@
 .stellar-chat-previous summary { cursor: pointer; }
 .stellar-chat-messages { display: grid; gap: 10px; }
 .stellar-chat-prompt { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.stellar-hosting-panel { max-width: none; width: 100%; margin: 0; }
+.hosting-terms { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; border-block: 1px solid var(--line); padding: 12px 0; }
+.hosting-terms dt { color: var(--muted); font-size: .8rem; }
+.hosting-terms dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hosting-runtime { display: grid; gap: 8px; color: var(--text, inherit); }
+.hosting-runtime a { justify-self: start; }
+@media (max-width: 560px) {
+  .hosting-terms { grid-template-columns: 1fr; gap: 9px; }
+  .hosting-terms > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .hosting-terms dd { margin: 0; text-align: right; }
+}

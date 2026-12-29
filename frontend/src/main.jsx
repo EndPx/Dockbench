@@ -418,14 +418,9 @@ function App() {
               <div className="topology-foot"><span>{session.runtimeEnabled === false ? 'Docker is unavailable in this local session.' : 'The deployment owner can open the Field Notes preview.'}</span><button onClick={() => navigate('Deployments')}>View deployments <ArrowRight size={16} /></button></div>
             </section>
           </>}
-          {hostingMPP && stellarChatModule && page === 'Deployments' && <StellarChatMount key={email + '-hosting'} hosting />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
-            session={session} deployments={deployments} busy={busy} feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
-            onDeployImage={(image, port, onCreated) => run('deploy-image', async () => {
-              const item = await api('/deployments/image', { method: 'POST', body: { image, port } })
-              saveDeployment(item)
-              onCreated()
-            })}
+            deployments={deployments} busy={busy} feedback={<Feedback error={topupOpen ? '' : error} notice={notice} />}
+            hosting={hostingMPP && stellarChatModule ? <StellarChatMount key={email + '-hosting'} hosting /> : null}
             onRefresh={() => run('refresh-deployments', () => readDeployments())}
             onStop={(id) => run('stop:' + id, async () => {
               const item = await api('/deployments/' + encodeURIComponent(id) + '/stop', { method: 'POST' })

@@ -65,7 +65,7 @@ function StellarChat({ apiBase, hosting = false }) {
   const [error, setError] = useState('')
   const [modelId, setModelId] = useState('')
   const [prompt, setPrompt] = useState('')
-  const [runtime, setRuntime] = useState(null)
+  const [runtimeRecord, setRuntime] = useState(null)
   const [replies, setReplies] = useState([])
   const [needsReplay, setNeedsReplay] = useState(false)
   const lastRequest = useRef(null)
@@ -78,6 +78,7 @@ function StellarChat({ apiBase, hosting = false }) {
     .map((account) => account.address)
   const stage = session?.stage
   const scope = sessionScope(session)
+  const runtime = runtimeRecord?.scope === scope ? runtimeRecord.data : null
   const quoteScope = stage === 'ready' || stage === 'close' ? stage + ':' + scope : ''
   const currentQuote = quote?.scope === quoteScope ? quote.data : null
   const payer = session?.data?.payer || currentQuote?.payer
@@ -126,7 +127,7 @@ function StellarChat({ apiBase, hosting = false }) {
   useEffect(() => {
     if (!hosting || !config?.hosting || !['open', 'infer'].includes(stage)) return
     let current = true
-    const update = () => call('/session/runtime').then((result) => { if (current) setRuntime(result) }).catch(() => {})
+    const update = () => call('/session/runtime').then((result) => { if (current) setRuntime({ scope, data: result }) }).catch(() => {})
     update()
     const timer = window.setInterval(update, 2500)
     return () => { current = false; window.clearInterval(timer) }
@@ -350,17 +351,28 @@ function StellarChat({ apiBase, hosting = false }) {
   const canPrepare = !processing && wallet === currentQuote?.payer && hasBudget && config?.acceptNew === true
   const retry = lastRequest.current?.scope === scope ? lastRequest.current : null
   const startContainer = () => action('start', async () => {
-    setRuntime(await call('/session/start', { body: {}, timeout: 50_000 }))
+    setRuntime({ scope, data: await call('/session/start', { body: {}, timeout: 50_000 }) })
   })
-  return <section className="stellar-chat panel" aria-labelledby="stellar-chat-title">
+  const titleId = hosting ? 'container-hosting-title' : 'stellar-chat-title'
+  const hostingDeposit = Number(session?.data?.deposit || session?.data?.budgetBaseUnits || reserveAmount)
+  const settleLabel = waitingRefund
+    ? (refundReady ? 'Claim refund' : 'Check refund availability')
+    : !hosting ? 'Close and settle'
+      : runtime?.state === 'running' ? 'Stop and settle'
+        : runtime?.state === 'idle' || runtime?.state === 'failed' ? 'Recover unused deposit' : 'Settle container usage'
+  return <section className={'stellar-chat panel' + (hosting ? ' stellar-hosting-panel' : '')} aria-labelledby={titleId}>
     <header className="stellar-chat-header">
-      <h2 id="stellar-chat-title">{hosting ? "Container Hosting · Stellar Testnet" : "Stellar Testnet payment"}</h2>
-      <span className="stellar-chat-network">MOCKUSDC</span>
+      <h2 id={titleId}>{hosting ? 'Container Hosting' : 'Stellar Testnet payment'}</h2>
+      <span className="stellar-chat-network">{hosting ? 'Stellar Testnet' : 'MOCKUSDC'}</span>
     </header>
-    {hosting && config?.hosting && <p>QA HTTP container · {stellarAmount(config.hosting.rateBaseUnits)} MOCKUSDC per running second · {config.hosting.maxSeconds} second limit</p>}
-    {hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. {hosting ? "The unused balance returns to your wallet at settlement." : "Closing pays for the tokens used and returns the rest."}</p>}
+    {hosting && config?.hosting && <dl className="hosting-terms">
+      <div><dt>Running rate</dt><dd>{stellarAmount(config.hosting.rateBaseUnits)} MOCKUSDC / second</dd></div>
+      <div><dt>Time limit</dt><dd>{config.hosting.maxSeconds} seconds</dd></div>
+      {Number.isSafeInteger(hostingDeposit) && hostingDeposit > 0 && <div><dt>Channel reserve</dt><dd>{stellarAmount(hostingDeposit)} MOCKUSDC</dd></div>}
+    </dl>}
+    {!hosting && hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
     {wallet && currentQuote && config?.acceptNew && !hasBudget &&
-      <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. You can use sandbox credits while you fund your Testnet wallet.</p>}
+      <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. {hosting ? 'Fund your wallet from the Testnet Faucet, then check the session.' : 'You can use sandbox credits while you fund your Testnet wallet.'}</p>}
     {!ready && <p role="status">Connecting to Privy?</p>}
     {ready && !authenticated && <p><a href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
     {config?.acceptNew === false && <p role="status">New Stellar channels are paused. You can review existing payments.</p>}
@@ -385,13 +397,10 @@ function StellarChat({ apiBase, hosting = false }) {
         {stage === 'close' ? 'Open another channel' : 'Prepare channel'}
       </button>}
       {hosting && stage === 'open' && !processing && !waitingRefund && config?.acceptNew && runtime?.state === 'idle' && <button type="button" className="primary" disabled={!!busy} onClick={startContainer}>Start QA container</button>}
-      {canMessage && !processing && <button type="button" disabled={!!busy || needsReplay} onClick={closeChannel}>
-        {waitingRefund ? (refundReady ? 'Claim refund' : 'Check refund availability') : hosting ? (runtime?.state === 'running' ? 'Stop and settle' : 'Settle session') : 'Close and settle'}
-      </button>}
+      {canMessage && !processing && (!hosting || runtime || waitingRefund) && <button type="button" disabled={!!busy || needsReplay} onClick={closeChannel}>{settleLabel}</button>}
     </div>
-    {hosting && canMessage && runtime?.state === 'running' && <p role="status">Container running. {runtime.preview && <a href={runtime.preview} target="_blank" rel="noreferrer">Open container preview</a>}</p>}
-    {hosting && canMessage && runtime?.state === 'stopped' && <p role="status">Container stopped after {runtime.seconds} billable seconds.</p>}
-    {hosting && canMessage && runtime?.state === 'failed' && <p role="status">Container failed to start. Settle to recover the full deposit.</p>}
+    {hosting && canMessage && !waitingRefund && <HostingRuntimeDetails
+      runtime={runtime} busy={busy} terms={config?.hosting} deposit={hostingDeposit} />}
     {review && <div className="stellar-chat-review">
       <h3>{review.title}</h3>
       <dl>
@@ -425,8 +434,33 @@ function StellarChat({ apiBase, hosting = false }) {
       {session.data.refundBaseUnits != null && <span>Returned {stellarAmount(session.data.refundBaseUnits)} MOCKUSDC</span>}
       <a href={closeLink} target="_blank" rel="noreferrer">View Testnet settlement</a>
     </div>}
-    {!!busy && <p role="status">Working on your payment session?</p>}
+    {!!busy && <p role="status">{hosting && busy === 'start' ? 'Starting the container…' : 'Working on your payment session…'}</p>}
     {(error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
+  </section>
+}
+
+function HostingRuntimeDetails({ runtime, busy, terms, deposit }) {
+  const phase = runtime?.state
+  const descriptions = {
+    idle: 'Channel funded. Start the QA container when you are ready.',
+    provisioning: 'Waiting for the container to serve HTTP.',
+    running: 'Container running. Metering began when its HTTP preview became ready.',
+    stopped: 'Container stopped. Settle to pay for the recorded runtime and release the refund.',
+    failed: 'The container did not start. The full reserve is available for refund.',
+  }
+  const seconds = runtime?.seconds
+  const charge = seconds * terms?.rateBaseUnits
+  const showTotals = phase === 'stopped' && Number.isSafeInteger(seconds) && seconds >= 0 &&
+    Number.isSafeInteger(charge) && Number.isSafeInteger(deposit) && deposit >= charge
+
+  return <section className="hosting-runtime" aria-label="Container runtime">
+    <p role="status">{busy === 'start' ? 'Waiting for the container to serve HTTP.' : descriptions[phase] || 'Checking container state…'}</p>
+    {phase === 'running' && runtime.preview && <a href={runtime.preview} target="_blank" rel="noreferrer">Open container preview</a>}
+    {showTotals && <dl className="hosting-terms">
+      <div><dt>Billable seconds</dt><dd>{seconds}</dd></div>
+      <div><dt>Usage charge</dt><dd>{stellarAmount(charge)} MOCKUSDC</dd></div>
+      <div><dt>Refund at settlement</dt><dd>{stellarAmount(deposit - charge)} MOCKUSDC</dd></div>
+    </dl>}
   </section>
 }
 

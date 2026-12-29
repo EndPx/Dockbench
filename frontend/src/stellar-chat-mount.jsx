@@ -9,21 +9,29 @@ export function StellarChatMount({ history = false, hosting = false }) {
 
   useEffect(() => {
     const node = container.current
-    let open = true
+    const guard = new AbortController()
     let dispose
-    import(/* @vite-ignore */ stellarChatModule).then((module) => {
+
+    async function init() {
+      if (hosting) {
+        const gate = await fetch('/api/hosting/stellar/config', { credentials: 'same-origin', cache: 'no-store', signal: guard.signal })
+        if (gate.status === 401 || gate.status === 403 || gate.status === 404) return
+        if (!gate.ok) throw new Error('Container Hosting unavailable')
+      }
+      const module = await import(/* @vite-ignore */ stellarChatModule)
       const mount = hosting
         ? (history ? module.mountStellarHostingHistory : module.mountStellarHosting)
         : (history ? module.mountStellarHistory : module.mountStellarChat)
-      if (open) dispose = mount(node)
-    }).catch(() => {
-      if (open) setFailed(true)
+      if (!guard.signal.aborted) dispose = mount(node)
+    }
+    init().catch(() => {
+      if (!guard.signal.aborted) setFailed(true)
     })
     return () => {
-      open = false
+      guard.abort()
       if (dispose) queueMicrotask(dispose)
     }
   }, [history, hosting])
 
-  return failed ? <p role="alert">Stellar Testnet is temporarily unavailable.</p> : <div ref={container} />
+  return failed ? <p role="alert">{hosting ? "Container Hosting is temporarily unavailable." : "Stellar Testnet is temporarily unavailable."}</p> : <div ref={container} />
 }

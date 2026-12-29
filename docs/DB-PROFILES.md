@@ -4,7 +4,7 @@ The app, Faucet, AI pilot, and Hosting pilot use separate database profiles. The
 
 The profile script runs against one explicitly identified production database and port. It moves retired tables into a restricted schema only after confirming the remaining tables exist and no active foreign key points into the retired schema. Unexpected rows abort the transaction. The two pilot copies of the historical Faucet bootstrap receipt are retained privately in the retired schema. The canonical receipt stays in the Faucet database.
 
-Run the script with `psql -X -v profile=<app|faucet|ai|hosting> -v apply=false -f deploy/retire-unused-postgres-tables.sql` first. The dry run exercises the DDL and rolls it back. Repeat with `apply=true` during rollout after backup and restore verification. If a service requires a retired table, use the same protected administration connection to move that table back in a transaction while retaining new writes in the active tables.
+Run the script with `psql -X -v profile=<app|faucet|ai|hosting> -v apply=false -f deploy/retire-unused-postgres-tables.sql` first. The dry run exercises the DDL and rolls it back. Repeat with `apply=true` during rollout after backup and restore verification. Before purging retired tables, verify that they are empty or contain only the test fixture matched to the canonical Faucet receipt. Production removed all 34 retired tables with `DROP TABLE … RESTRICT` after the off-host restore rehearsal. The original archived schema remains recoverable from the private backup.
 
 | Profile | Active tables |
 | --- | ---: |
