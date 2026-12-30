@@ -34,8 +34,8 @@ func TestStellarQwenResolution(t *testing.T) {
 		if !found || model.Model != stellarQwenProviderModel || model.ID != "workers-qwen-coder" {
 			t.Fatalf("%q did not resolve to the paid Qwen model", name)
 		}
-		if model.Pricing.InputMilliUSDPerMillion != stellarDemoInputRate*100 ||
-			model.Pricing.OutputMilliUSDPerMillion != stellarDemoOutputRate*100 {
+		if model.Pricing.InputRate != stellarDemoInputRate*100 ||
+			model.Pricing.OutputRate != stellarDemoOutputRate*100 {
 			t.Fatal("Qwen's catalogue rates differ from the Stellar meter")
 		}
 	}
