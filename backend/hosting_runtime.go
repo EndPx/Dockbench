@@ -13,18 +13,40 @@ import (
 )
 
 const hostingLimitSeconds = 45
-const hostingSecondRate = 1000
+const hostingSecondRate = 1000 // Legacy tariff for existing runs and receipts.
+const hostingDailyRate = 10_000_000
+const hostingDaySeconds = 86_400
+const hostingDailyTariff = "daily-v1"
+
+func hostingCharge(seconds int64, tariff string) (int64, bool) {
+	if seconds < 0 {
+		return 0, false
+	}
+	switch tariff {
+	case "":
+		if seconds <= hostingRecordedLimitSeconds {
+			return seconds * hostingSecondRate, true
+		}
+	case hostingDailyTariff:
+		if seconds <= hostingDaySeconds {
+			return seconds * hostingDailyRate / hostingDaySeconds, true
+		}
+	}
+	return 0, false
+}
 const hostingProduct = "Container Hosting"
 const hostingImage = "sha256:682870b88e2e7937c58ef94b49642c7f2e9ac5e3bcfb5006a2b45d437719e591"
 
 type hostingRun struct {
-	State    string    `json:"state"`
-	Image    string    `json:"image,omitempty"`
-	Port     int       `json:"port,omitempty"`
-	ReadyAt  time.Time `json:"readyAt,omitempty"`
-	EndedAt  time.Time `json:"endedAt,omitempty"`
-	Seconds  int64     `json:"seconds"`
-	Preview  string    `json:"preview,omitempty"`
+	State           string    `json:"state"`
+	Image           string    `json:"image,omitempty"`
+	Port            int       `json:"port,omitempty"`
+	ReadyAt         time.Time `json:"readyAt,omitempty"`
+	EndedAt         time.Time `json:"endedAt,omitempty"`
+	Seconds         int64     `json:"seconds"`
+	Preview         string    `json:"preview,omitempty"`
+	Tariff          string    `json:"tariff,omitempty"`
+	ChargeBaseUnits *int64    `json:"chargeBaseUnits,omitempty"`
 }
 
 func runHostingEntrypoint(command []string) error {
@@ -169,7 +191,7 @@ func (w *workloadWorker) hostingControl(response http.ResponseWriter, r *http.Re
 				problem(response, 409, "The hosting slot is in use. Try again shortly.")
 				return
 			}
-			run = hostingRun{State: "provisioning", Image: input.Image, Port: input.Port}
+			run = hostingRun{State: "provisioning", Image: input.Image, Port: input.Port, Tariff: hostingDailyTariff}
 			if err := saveStellarJSON(w.hostingPath(key), run); err != nil {
 				internal(response, err)
 				return

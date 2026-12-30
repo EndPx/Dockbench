@@ -49,16 +49,16 @@ func TestHostingJournalRequiresAnImmutableServerMeter(t *testing.T) {
 		t.Fatalf("missing meter returned %d", got)
 	}
 	meter := filepath.Join(root, "hosting-meter.json")
-	if err := saveHostingSeconds(meter, 12); err != nil {
+	if err := saveHostingMeter(meter, hostingMeter{Seconds: 12, Tariff: hostingDailyTariff}); err != nil {
 		t.Fatal(err)
 	}
-	if err := saveHostingSeconds(meter, 13); err == nil {
+	if err := saveHostingMeter(meter, hostingMeter{Seconds: 12}); err == nil {
 		t.Fatal("a different usage value overwrote the recorded meter")
 	}
 	result := req("quote", "")
 	var ledger stellarDemoLedger
 	if result.Code != http.StatusOK || json.Unmarshal(result.Body.Bytes(), &ledger) != nil ||
-		!ledger.priced() || ledger.Seconds != 12 || ledger.Amount != 12000 || ledger.Usage != (tokenUsage{}) {
+		!ledger.priced() || ledger.Seconds != 12 || ledger.Amount != 1388 || ledger.HostingTariff != hostingDailyTariff || ledger.Usage != (tokenUsage{}) {
 		t.Fatalf("invalid hosting quote: %d %s", result.Code, result.Body)
 	}
 	result = req("paid", `,"receipt":"receipt-one"`)
@@ -84,6 +84,37 @@ func TestHostingRecordedUsageSurvivesRestoredRuntimeLimit(t *testing.T) {
 		if ledger.priced() != tc.valid {
 			t.Errorf("recorded usage for %d seconds: want valid=%t", tc.seconds, tc.valid)
 		}
+	}
+}
+
+func TestHostingTariffProrationAndLegacyMeter(t *testing.T) {
+	for _, tc := range []struct {
+		seconds int64
+		tariff  string
+		want    int64
+		valid   bool
+	}{
+		{4, hostingDailyTariff, 462, true},
+		{45, hostingDailyTariff, 5208, true},
+		{86400, hostingDailyTariff, 10000000, true},
+		{86401, hostingDailyTariff, 0, false},
+		{12, "", 12000, true},
+		{12, "unknown", 0, false},
+	} {
+		value, valid := hostingCharge(tc.seconds, tc.tariff)
+		if valid != tc.valid || (valid && value != tc.want) {
+			t.Errorf("charge for %d seconds at %q = %d, %t; want %d, %t", tc.seconds, tc.tariff, value, valid, tc.want, tc.valid)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "hosting-meter.json")
+	if err := saveStellarJSON(path, 12); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveHostingMeter(path, hostingMeter{Seconds: 12}); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveHostingMeter(path, hostingMeter{Seconds: 12, Tariff: hostingDailyTariff}); err == nil {
+		t.Fatal("a new tariff overwrote the legacy meter")
 	}
 }
 

@@ -112,6 +112,13 @@ func (h *hostingPilot) runtime(ctx context.Context, key, method string, input wo
 	if err = json.NewDecoder(http.MaxBytesReader(nil, response.Body, 8<<10)).Decode(&result); err != nil {
 		return result, err
 	}
+	if result.State == "stopped" {
+		charge, valid := hostingCharge(result.Seconds, result.Tariff)
+		if !valid {
+			return result, errors.New("invalid hosting charge")
+		}
+		result.ChargeBaseUnits = &charge
+	}
 	if result.State == "running" {
 		expires := strconv.FormatInt(time.Now().Add(time.Minute).Unix(), 10)
 		result.Preview = h.preview + "/p/" + key + "/" + expires + "/" + previewSignature(h.token, key, expires) + "/"
@@ -235,13 +242,14 @@ func (a *app) closeHosting(ctx context.Context, uid string, state *stellarWorksp
 			if err != nil {
 				return err
 			}
+			charge, valid := hostingCharge(run.Seconds, run.Tariff)
 			if run.State == "running" || run.State == "provisioning" ||
-				run.Seconds < 0 || run.Seconds > hostingLimitSeconds || run.Seconds*hostingSecondRate > scope.BudgetBaseUnits {
+				!valid || run.Seconds > hostingLimitSeconds || charge > scope.BudgetBaseUnits {
 				return errStellarWorkspaceOrder
 			}
 			if run.Seconds > 0 {
 				meter := filepath.Join(a.stellarRunner.root, key, "hosting-meter.json")
-				if err := saveHostingSeconds(meter, run.Seconds); err != nil {
+				if err := saveHostingMeter(meter, hostingMeter{Seconds: run.Seconds, Tariff: run.Tariff}); err != nil {
 					return err
 				}
 				if err := a.advanceStellarWorkspace(ctx, uid, "infer", "", "", state); err != nil {
@@ -253,11 +261,30 @@ func (a *app) closeHosting(ctx context.Context, uid string, state *stellarWorksp
 	return a.advanceStellarWorkspace(ctx, uid, "close", "", "", state)
 }
 
-func saveHostingSeconds(path string, seconds int64) error {
+type hostingMeter struct {
+	Seconds int64  `json:"seconds"`
+	Tariff  string `json:"tariff,omitempty"`
+}
+
+func readHostingMeter(path string) (hostingMeter, error) {
+	var meter hostingMeter
 	data, err := os.ReadFile(path)
+	if err != nil {
+		return meter, err
+	}
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) > 0 && trimmed[0] == '{' {
+		err = json.Unmarshal(data, &meter)
+	} else {
+		err = json.Unmarshal(data, &meter.Seconds) // Legacy meter.
+	}
+	return meter, err
+}
+
+func saveHostingMeter(path string, meter hostingMeter) error {
+	recorded, err := readHostingMeter(path)
 	if err == nil {
-		var recorded int64
-		if json.Unmarshal(data, &recorded) != nil || recorded != seconds {
+		if recorded != meter {
 			return errors.New("hosting usage conflicts with the recorded value")
 		}
 		return nil
@@ -265,15 +292,15 @@ func saveHostingSeconds(path string, seconds int64) error {
 	if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return saveStellarJSON(path, seconds)
+	return saveStellarJSON(path, meter)
 }
 
 func (l stellarDemoLedger) priced() bool {
 	if l.Seconds == 0 {
-		return stellarDemoUsagePriced(l.Usage, l.Amount)
+		return l.HostingTariff == "" && stellarDemoUsagePriced(l.Usage, l.Amount)
 	}
-	return l.Model == hostingProduct && l.Usage == (tokenUsage{}) && l.Seconds > 0 &&
-		l.Seconds <= hostingRecordedLimitSeconds && l.Amount == l.Seconds*hostingSecondRate
+	amount, valid := hostingCharge(l.Seconds, l.HostingTariff)
+	return valid && l.Model == hostingProduct && l.Usage == (tokenUsage{}) && l.Amount == amount
 }
 
 func registerStellarGateway(mux *http.ServeMux, a *app) {

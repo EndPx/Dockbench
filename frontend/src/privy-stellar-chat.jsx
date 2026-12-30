@@ -582,7 +582,7 @@ function HostingSummary({ titleId, terms, deposit }) {
     {terms && <dl className="hosting-summary-terms">
       <div>
         <dt><Activity size={15} aria-hidden="true" /> Running rate</dt>
-        <dd>{stellarAmount(terms.rateBaseUnits)} <span>MOCKUSDC / second</span></dd>
+        <dd>{stellarAmount(terms.dailyRateBaseUnits ?? terms.rateBaseUnits)} <span>MOCKUSDC / {terms.dailyRateBaseUnits ? 'day' : 'second'}</span></dd>
       </div>
       <div>
         <dt><Clock3 size={15} aria-hidden="true" /> Time limit</dt>
@@ -606,7 +606,7 @@ function HostingRuntimeDetails({ runtime, busy, terms, deposit }) {
     failed: 'The container did not start. The full reserve is available for refund.',
   }
   const seconds = runtime?.seconds
-  const charge = seconds * terms?.rateBaseUnits
+  const charge = runtime?.chargeBaseUnits ?? seconds * terms?.rateBaseUnits
   const showTotals = phase === 'stopped' && Number.isSafeInteger(seconds) && seconds >= 0 &&
     Number.isSafeInteger(charge) && Number.isSafeInteger(deposit) && deposit >= charge
 

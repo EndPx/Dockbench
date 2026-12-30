@@ -545,7 +545,7 @@ func (a *app) advanceStellarWorkspace(ctx context.Context, uid, step, prompt, re
 					return errors.New("invalid owner refund receipt")
 				}
 			} else if !next.valid() || next.ID != previous.ID || next.Usage != previous.Usage ||
-				next.Amount != previous.Amount || next.Seconds != previous.Seconds || next.Receipt != previous.Receipt {
+				next.Amount != previous.Amount || next.Seconds != previous.Seconds || next.HostingTariff != previous.HostingTariff || next.Receipt != previous.Receipt {
 				return errors.New("Stellar settlement does not match the metered inference")
 			}
 			if err := linkStellarSettlement(ctx, tx, uid, next); err != nil {

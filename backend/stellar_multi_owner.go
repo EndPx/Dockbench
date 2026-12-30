@@ -169,7 +169,7 @@ func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, uid s
 	config := map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
 		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": models}
 	if g.hosting {
-		config["hosting"] = map[string]any{"maxSeconds": hostingLimitSeconds, "rateBaseUnits": hostingSecondRate, "reserveLimitBaseUnits": hostingReserveLimit, "registry": hostingRegistryEnabled(), "autoPort": hostingRegistryEnabled()}
+		config["hosting"] = map[string]any{"maxSeconds": hostingLimitSeconds, "rateBaseUnits": hostingSecondRate, "dailyRateBaseUnits": hostingDailyRate, "reserveLimitBaseUnits": hostingReserveLimit, "registry": hostingRegistryEnabled(), "autoPort": hostingRegistryEnabled()}
 	}
 	respond(w, 200, config)
 }

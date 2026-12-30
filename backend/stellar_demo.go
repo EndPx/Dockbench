@@ -35,6 +35,7 @@ type stellarDemoLedger struct {
 	Model        string     `json:"model"`
 	Usage        tokenUsage `json:"usage"`
 	Seconds      int64      `json:"seconds,omitempty"`
+	HostingTariff string    `json:"hostingTariff,omitempty"`
 	Amount       int64      `json:"amount"`
 	Reply        string     `json:"reply"`
 	Receipt      string     `json:"receipt,omitempty"`
@@ -138,14 +139,14 @@ func stellarDemoJournal(provider aiProvider, secret, path string, stream bool) (
 			}
 		case "quote":
 			if next.ID == "" && os.Getenv("DOCKBENCH_STELLAR_HOSTING_METER") == "1" {
-				var seconds int64
-				raw, err := os.ReadFile(filepath.Join(filepath.Dir(path), "hosting-meter.json"))
-				if err != nil || json.Unmarshal(raw, &seconds) != nil || seconds < 1 || seconds > hostingLimitSeconds {
+				meter, err := readHostingMeter(filepath.Join(filepath.Dir(path), "hosting-meter.json"))
+				amount, valid := hostingCharge(meter.Seconds, meter.Tariff)
+				if err != nil || !valid || meter.Seconds < 1 || meter.Seconds > hostingLimitSeconds {
 					http.Error(w, "Verified running time is unavailable", http.StatusConflict)
 					return
 				}
 				next.Channel, next.ID, next.Model = input.Channel, id(), hostingProduct
-				next.Seconds, next.Amount = seconds, seconds*hostingSecondRate
+				next.Seconds, next.Amount, next.HostingTariff = meter.Seconds, amount, meter.Tariff
 			} else if next.ID == "" {
 				next.Channel, next.ID, next.Model = input.Channel, id(), provider.model
 				prompt := "Give one short tip for keeping API costs predictable."

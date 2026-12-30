@@ -327,7 +327,10 @@ async function payUsage(quote) {
   if (hosting) {
     assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= 45)
     assert.equal(quote.model, "Container Hosting")
-    assert.equal(amount, BigInt(quote.seconds) * 1000n)
+    assert(quote.hostingTariff === undefined || quote.hostingTariff === 'daily-v1', 'Unknown hosting tariff')
+    const seconds = BigInt(quote.seconds)
+    const expected = quote.hostingTariff === 'daily-v1' ? seconds * 10_000_000n / 86_400n : seconds * 1000n
+    assert.equal(amount, expected)
   } else {
     assert.equal(amount, BigInt(quote.usage.prompt_tokens * 11 + quote.usage.completion_tokens * 37))
   }
