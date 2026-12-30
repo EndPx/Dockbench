@@ -325,9 +325,10 @@ async function journal(action, fields) {
 async function payUsage(quote) {
   const amount = BigInt(quote.amount)
   if (hosting) {
-    assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= 45)
     assert.equal(quote.model, "Container Hosting")
     assert(quote.hostingTariff === undefined || quote.hostingTariff === 'daily-v1', 'Unknown hosting tariff')
+    const maxSeconds = quote.hostingTariff === 'daily-v1' ? 30 * 60 : 315
+    assert(Number.isSafeInteger(quote.seconds) && quote.seconds >= 1 && quote.seconds <= maxSeconds)
     const seconds = BigInt(quote.seconds)
     const expected = quote.hostingTariff === 'daily-v1' ? seconds * 10_000_000n / 86_400n : seconds * 1000n
     assert.equal(amount, expected)

@@ -8,7 +8,7 @@ Dockbench Apps runs HTTP images on InstaBox using Docker with the gVisor runtime
 2. Prepare the Stellar Testnet channel and approve the displayed transactions. Select **Deploy image**, then open the signed preview once the container is running.
 3. Stop and settle, or let the container's internal timeout stop it and then settle. Use **Usage** to compare the integer running seconds, payout, refund and explorer receipt.
 
-New containers use a rate of 1 MOCKUSDC per 24 hours, prorated by whole running seconds and rounded down to the nearest base unit. The free-host pilot exits after at most 45 seconds. Its maximum charge at this rate is 0.0005208 MOCKUSDC. Charging starts only after the HTTP readiness probe succeeds, and stops at the Docker termination timestamp. A failed start never creates a voucher. A funded session with no billable usage uses the existing owner-approved full refund flow. The reserve cap is 0.01 MOCKUSDC plus the testnet network fees shown during consent.
+New containers use a rate of 1 MOCKUSDC per 24 hours, prorated by whole running seconds and rounded down to the nearest base unit. The free-host pilot exits after at most 30 minutes. Its maximum charge at this rate is 0.0208333 MOCKUSDC. Charging starts only after the HTTP readiness probe succeeds, and stops at the Docker termination timestamp. A failed start never creates a voucher. A funded session with no billable usage uses the existing owner-approved full refund flow. The reserve must cover the full runtime and is capped at 0.03 MOCKUSDC. Testnet network fees are shown separately during consent.
 
 ## Boundaries
 

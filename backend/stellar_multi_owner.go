@@ -169,6 +169,9 @@ func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, uid s
 	config := map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
 		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": models}
 	if g.hosting {
+		config["budgetBaseUnits"] = hostingReserveLimit
+		config["minBudgetBaseUnits"] = hostingMinReserve
+		config["maxBudgetBaseUnits"] = hostingReserveLimit
 		config["hosting"] = map[string]any{"maxSeconds": hostingLimitSeconds, "rateBaseUnits": hostingSecondRate, "dailyRateBaseUnits": hostingDailyRate, "reserveLimitBaseUnits": hostingReserveLimit, "registry": hostingRegistryEnabled(), "autoPort": hostingRegistryEnabled()}
 	}
 	respond(w, 200, config)
@@ -210,7 +213,12 @@ func (a *app) stellarOwnerQuote(ctx context.Context) (stellarWalletQuote, error)
 	if err != nil || available < 0 {
 		return stellarWalletQuote{}, errors.New("invalid Stellar Testnet balance")
 	}
-	return stellarWalletQuote{Payer: status.Address, Available: available, Budget: stellarBudgetQuote(available), Min: stellarMinBudget, Max: stellarDemoDeposit}, nil
+	quote := stellarWalletQuote{Payer: status.Address, Available: available, Budget: stellarBudgetQuote(available), Min: stellarMinBudget, Max: stellarDemoDeposit}
+	if a.hosting != nil {
+		quote.Min, quote.Max = hostingMinReserve, hostingReserveLimit
+		quote.Budget = min(quote.Budget, quote.Max)
+	}
+	return quote, nil
 }
 
 type stellarBudgetChanged struct{ quote stellarWalletQuote }

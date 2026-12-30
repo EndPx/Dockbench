@@ -21,11 +21,27 @@ func TestHostingBillableSeconds(t *testing.T) {
 		{t0, time.Time{}, 0},
 		{t0, t0.Add(-time.Second), 0},
 		{t0, t0.Add(43*time.Second + 950*time.Millisecond), 43},
-		{t0, t0.Add(46*time.Second), 45},
+		{t0, t0.Add(46*time.Second), 46},
+		{t0, t0.Add(29*time.Minute + 59*time.Second), 1799},
+		{t0, t0.Add(31*time.Minute), 1800},
 	} {
 		if got := hostingBillableSeconds(tc.ready, tc.end); got != tc.want {
 			t.Errorf("billable seconds = %d, want %d", got, tc.want)
 		}
+	}
+}
+
+func TestHostingRuntimeAndReserveCoverThirtyMinutes(t *testing.T) {
+	ready := time.Date(2026, 12, 29, 6, 0, 0, 0, time.UTC)
+	run := hostingRun{State: "running", ReadyAt: ready}
+	if !hostingWithinRuntime(run, ready.Add(16*time.Minute)) ||
+		!hostingWithinRuntime(run, ready.Add(30*time.Minute-time.Second)) ||
+		hostingWithinRuntime(run, ready.Add(30*time.Minute)) {
+		t.Fatal("the hosting preview must stay available through the paid runtime")
+	}
+	amount, valid := hostingCharge(30*60, hostingDailyTariff)
+	if !valid || amount != 208333 || amount != hostingMinReserve || amount >= hostingReserveLimit {
+		t.Fatalf("the reserve must cover 30 minutes and allow a refund: amount=%d, valid=%t", amount, valid)
 	}
 }
 

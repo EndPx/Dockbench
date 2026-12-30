@@ -19,7 +19,8 @@ import (
 
 const hostingPilotAddr = "127.0.0.1:8131"
 const hostingControlURL = "http://127.0.0.1:8196"
-const hostingReserveLimit = 100_000
+const hostingReserveLimit = 300_000
+const hostingMinReserve = hostingLimitSeconds * hostingDailyRate / hostingDaySeconds
 const hostingRegistryMaxBytes int64 = 128 << 20
 
 func hostingRegistryEnabled() bool {
@@ -170,8 +171,12 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 		}
 		var channel stellarEvidence
 		if stage != "open" || json.Unmarshal(raw, &channel) != nil || channel.Recovery != "" ||
-			channel.BudgetBaseUnits < hostingSecondRate*hostingLimitSeconds || !stellarHashPattern.MatchString(channel.FundingHash) {
+			!stellarHashPattern.MatchString(channel.FundingHash) {
 			hostingActionError(w, errStellarWorkspaceOrder)
+			return
+		}
+		if channel.BudgetBaseUnits < hostingMinReserve {
+			problem(w, 409, "This channel cannot cover the current time limit. Recover the unused deposit and open a new channel.")
 			return
 		}
 		if input != (workloadInput{}) {

@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const hostingLimitSeconds = 45
+const hostingLimitSeconds = 30 * 60
 const hostingSecondRate = 1000 // Legacy tariff for existing runs and receipts.
 const hostingDailyRate = 10_000_000
 const hostingDaySeconds = 86_400
@@ -70,6 +70,11 @@ func hostingBillableSeconds(ready, ended time.Time) int64 {
 	return min(int64(ended.Sub(ready)/time.Second), int64(hostingLimitSeconds))
 }
 
+func hostingWithinRuntime(run hostingRun, now time.Time) bool {
+	return run.State == "running" && !run.ReadyAt.IsZero() &&
+		now.Before(run.ReadyAt.Add(hostingLimitSeconds*time.Second))
+}
+
 func (w *workloadWorker) hostingPath(key string) string {
 	return filepath.Join(w.hostingDir, key+".json")
 }
@@ -106,7 +111,7 @@ func (w *workloadWorker) observeHosting(ctx context.Context, key, name string, r
 	if err := json.Unmarshal(raw, &status); err != nil {
 		return run, err
 	}
-	if status.Running && run.State == "running" && time.Now().Before(run.ReadyAt.Add(hostingLimitSeconds*time.Second)) {
+	if status.Running && hostingWithinRuntime(run, time.Now()) {
 		return run, nil
 	}
 	if status.Running {

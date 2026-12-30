@@ -256,7 +256,7 @@ func (a *app) stellarWorkspaceSession(w http.ResponseWriter, r *http.Request, ui
 			}
 			amount = consent.BudgetBaseUnits
 			if consent.Network != "stellar:testnet" || consent.Asset != "MOCKUSDC" ||
-				(a.stellarOwners == nil && amount != stellarDemoDeposit) || (a.stellarOwners != nil && !validStellarBudget(amount)) || (a.hosting != nil && amount > hostingReserveLimit) {
+				(a.stellarOwners == nil && amount != stellarDemoDeposit) || (a.stellarOwners != nil && !validStellarBudget(amount)) || (a.hosting != nil && (amount < hostingMinReserve || amount > hostingReserveLimit)) {
 				problem(w, 400, "Explicit consent for a permitted Stellar Testnet MOCKUSDC budget is required.")
 				return
 			}

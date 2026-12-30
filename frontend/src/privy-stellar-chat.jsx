@@ -574,6 +574,8 @@ function StellarSettlementReceipt({ title, href, seconds, paid, refunded, usage,
 }
 
 function HostingSummary({ titleId, terms, deposit }) {
+  const maxSeconds = terms?.maxSeconds
+  const wholeMinutes = maxSeconds >= 60 && maxSeconds % 60 === 0
   return <div className="hosting-summary">
     <header className="stellar-chat-header hosting-summary-header">
       <h2 id={titleId}><span className="hosting-summary-icon"><Box size={18} aria-hidden="true" /></span>Container Hosting</h2>
@@ -586,7 +588,7 @@ function HostingSummary({ titleId, terms, deposit }) {
       </div>
       <div>
         <dt><Clock3 size={15} aria-hidden="true" /> Time limit</dt>
-        <dd>{terms.maxSeconds} <span>seconds</span></dd>
+        <dd>{wholeMinutes ? maxSeconds / 60 : maxSeconds} <span>{wholeMinutes ? (maxSeconds === 60 ? 'minute' : 'minutes') : 'seconds'}</span></dd>
       </div>
       {Number.isSafeInteger(deposit) && deposit > 0 && <div>
         <dt><Wallet size={15} aria-hidden="true" /> Channel reserve</dt>

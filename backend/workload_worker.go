@@ -676,10 +676,18 @@ func (w *workloadWorker) preview(rw http.ResponseWriter, r *http.Request) {
 		http.NotFound(rw, r)
 		return
 	}
-	created, err := time.Parse(time.RFC3339Nano, fields[1])
-	if err != nil || time.Since(created) >= w.ttl {
-		http.NotFound(rw, r)
-		return
+	if w.hostingDir != "" {
+		run, err := w.readHostingRun(key)
+		if err != nil || !hostingWithinRuntime(run, time.Now()) {
+			http.NotFound(rw, r)
+			return
+		}
+	} else {
+		created, err := time.Parse(time.RFC3339Nano, fields[1])
+		if err != nil || time.Since(created) >= w.ttl {
+			http.NotFound(rw, r)
+			return
+		}
 	}
 	path := "/" + r.PathValue("path")
 	if strings.HasPrefix(path, "//") || len(path) > 2048 {
