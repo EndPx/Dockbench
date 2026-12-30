@@ -13,7 +13,7 @@ import (
 func stellarTestnetLedger(ctx context.Context) (int64, error) {
 	client := &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://soroban-testnet.stellar.org",
-		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}`))
+		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"getHealth"}`))
 	if err != nil {
 		return 0, err
 	}
@@ -23,11 +23,16 @@ func stellarTestnetLedger(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	defer res.Body.Close()
-	var reply struct{ Result struct{ Sequence int64 } }
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 8192)).Decode(&reply) != nil || reply.Result.Sequence <= 0 {
+	var reply struct {
+		Result struct {
+			Status       string
+			LatestLedger int64
+		}
+	}
+	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 8192)).Decode(&reply) != nil || reply.Result.Status != "healthy" || reply.Result.LatestLedger <= 0 {
 		return 0, errors.New("latest Stellar Testnet ledger unavailable")
 	}
-	return reply.Result.Sequence, nil
+	return reply.Result.LatestLedger, nil
 }
 
 // Refresh only the read projection. The runner remains responsible for
