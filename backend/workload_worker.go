@@ -47,6 +47,7 @@ type workloadWorker struct {
 	minFreeBytes int64
 	diskPath     string
 	hostingDir   string
+	hostingRegistry bool
 }
 
 func runWorkloadWorker() error {
@@ -139,6 +140,10 @@ func runWorkloadWorker() error {
 		minFreeBytes: int64(minFreeMB) << 20,
 		diskPath:     os.Getenv("DOCKBENCH_WORKLOAD_DISK_PATH"),
 		hostingDir:   hostingDir,
+		hostingRegistry: hostingDir != "" && hostingRegistryEnabled(),
+	}
+	if w.hostingRegistry {
+		w.maxBytes = min(w.maxBytes, hostingRegistryMaxBytes)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
@@ -454,7 +459,7 @@ func (w *workloadWorker) ensureDiskFree() error {
 }
 
 func (w *workloadWorker) removeImage(ctx context.Context, imageID string) {
-	if !w.public || imageID == "" || imageID == w.pinned || !pinnedImagePattern.MatchString(imageID) {
+	if (!w.public && !w.hostingRegistry) || imageID == "" || imageID == w.pinned || !pinnedImagePattern.MatchString(imageID) {
 		return
 	}
 	removeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
@@ -463,7 +468,7 @@ func (w *workloadWorker) removeImage(ctx context.Context, imageID string) {
 }
 
 func (w *workloadWorker) removeImageReference(ctx context.Context, reference string) {
-	if !w.public {
+	if (!w.public && !w.hostingRegistry) || reference == "" || reference == w.pinned {
 		return
 	}
 	if raw, err := w.docker(ctx, "image", "inspect", "--format", "{{.Id}}", reference); err == nil {
@@ -472,15 +477,15 @@ func (w *workloadWorker) removeImageReference(ctx context.Context, reference str
 }
 
 func (w *workloadWorker) prepareImage(ctx context.Context, input workloadInput) (string, error) {
-	if !w.public {
-		if input.Image != w.pinned {
-			return "", errors.New("image is outside the preloaded pilot pin")
-		}
+	if !w.public && input.Image == w.pinned {
 		raw, err := w.docker(ctx, "image", "inspect", "--format", "{{.Id}}", w.pinned)
 		if err != nil || strings.TrimSpace(string(raw)) != w.pinned {
 			return "", errors.New("preloaded image unavailable")
 		}
 		return w.pinned, nil
+	}
+	if !w.public && !w.hostingRegistry {
+		return "", errors.New("image is outside the preloaded pilot pin")
 	}
 	ref, err := parsePinnedPublicImageReference(input.Image)
 	if err != nil {
@@ -584,12 +589,17 @@ func (w *workloadWorker) start(ctx context.Context, name string, input workloadI
 		Os           string `json:"Os"`
 		Architecture string `json:"Architecture"`
 		Size         int64  `json:"Size"`
-		Config       struct{ Volumes map[string]any }
+		Config       struct {
+			Volumes    map[string]any
+			Entrypoint []string
+			Cmd        []string
+		}
 	}
 	if err != nil {
 		return fmt.Errorf("inspect image: %w", err)
 	}
-	if json.Unmarshal(raw, &image) != nil || image.ID != imageID || image.Os != "linux" || image.Architecture != "amd64" || len(image.Config.Volumes) > 0 || (w.public && (image.Size <= 0 || image.Size > w.maxBytes)) {
+	registryImage := w.public || input.Image != w.pinned
+	if json.Unmarshal(raw, &image) != nil || image.ID != imageID || image.Os != "linux" || image.Architecture != "amd64" || len(image.Config.Volumes) > 0 || (registryImage && (image.Size <= 0 || image.Size > w.maxBytes)) {
 		return errors.New("unsupported image configuration")
 	}
 	port := strconv.Itoa(input.Port)
@@ -601,6 +611,13 @@ func (w *workloadWorker) start(ctx context.Context, name string, input workloadI
 		"--mount", "type=bind,source="+w.binary+",target=/dockbench-probe,readonly"}
 	if w.hostingDir != "" {
 		args = append(args, "--user", "65532:65532", "--entrypoint", "/dockbench-probe", image.ID, "hosting-entrypoint")
+		if registryImage {
+			entry := append(image.Config.Entrypoint, image.Config.Cmd...)
+			if len(entry) == 0 || entry[0] == "" {
+				return errors.New("public image requires a default command")
+			}
+			args = append(args, entry...)
+		}
 	} else {
 		args = append(args, "--rm", image.ID)
 	}

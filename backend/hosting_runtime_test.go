@@ -86,3 +86,31 @@ func TestHostingRecordedUsageSurvivesRestoredRuntimeLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestHostingRegistryAdmission(t *testing.T) {
+	worker := &workloadWorker{pinned: hostingImage}
+	fixed, err := worker.hostingWorkload(workloadInput{})
+	if err != nil || fixed != (workloadInput{Image: hostingImage, Port: 8080}) {
+		t.Fatalf("the existing QA mode did not retain its pinned workload")
+	}
+	pinned := workloadInput{
+		Image: "docker.io/traefik/whoami@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab",
+		Port: 80,
+	}
+	if _, err = worker.hostingWorkload(pinned); err == nil {
+		t.Fatal("registry mode was disabled")
+	}
+	worker.hostingRegistry = true
+	if admitted, err := worker.hostingWorkload(pinned); err != nil || admitted != pinned {
+		t.Fatal("the digest-pinned workload and its port must pass together")
+	}
+	for _, input := range []workloadInput{
+		{Image: "docker.io/traefik/whoami:v1.11.0", Port: 80},
+		{Image: "internal.example/traefik/whoami@sha256:200689790a0a0ea48ca45992e0450bc26ccab5307375b41c84dfc4f2475937ab", Port: 80},
+		{Image: pinned.Image, Port: 0},
+	} {
+		if _, err := worker.hostingWorkload(input); err == nil {
+			t.Fatalf("unexpectedly admitted %#v", input)
+		}
+	}
+}

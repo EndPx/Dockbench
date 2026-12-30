@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,11 @@ import (
 const hostingPilotAddr = "127.0.0.1:8131"
 const hostingControlURL = "http://127.0.0.1:8196"
 const hostingReserveLimit = 100_000
+const hostingRegistryMaxBytes int64 = 128 << 20
+
+func hostingRegistryEnabled() bool {
+	return os.Getenv("DOCKBENCH_HOSTING_REGISTRY") == "1"
+}
 
 // The five-minute pilot issued receipts with a 315-second ceiling. Keep them
 // valid when owners rotate sessions after returning to the standard runtime.
@@ -46,6 +52,7 @@ type hostingPilot struct {
 	token   string
 	preview string
 	client  *http.Client
+	registry *registryClient
 }
 
 func configureHostingPilot(a *app) (*hostingPilot, error) {
@@ -64,22 +71,33 @@ func configureHostingPilot(a *app) (*hostingPilot, error) {
 		a.stellarOwners == nil || a.stellarPrivy == nil || len(token) < 32 {
 		return nil, errors.New("hosting requires its dedicated owner-consent runtime and isolated preview")
 	}
-	return &hostingPilot{audience: audience, token: token, preview: preview, client: &http.Client{
-		Timeout: 30 * time.Second,
+	hosting := &hostingPilot{audience: audience, token: token, preview: preview, client: &http.Client{
+		Timeout: 75 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}, nil
+	}}
+	if hostingRegistryEnabled() {
+		hosting.registry = newRegistryClient(hostingRegistryMaxBytes, defaultImageMaxLayers)
+	}
+	return hosting, nil
 }
 
-func (h *hostingPilot) runtime(ctx context.Context, key, method string) (hostingRun, error) {
+func (h *hostingPilot) runtime(ctx context.Context, key, method string, input workloadInput) (hostingRun, error) {
 	var result hostingRun
 	if !workloadKeyPattern.MatchString(key) {
 		return result, errStellarWorkspaceOrder
 	}
-	request, err := http.NewRequestWithContext(ctx, method, hostingControlURL+"/workloads/"+key, nil)
+	var payload []byte
+	if method == http.MethodPut {
+		payload, _ = json.Marshal(input)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, hostingControlURL+"/workloads/"+key, bytes.NewReader(payload))
 	if err != nil {
 		return result, err
 	}
 	request.Header.Set("X-Dockbench-Workload-Token", h.token)
+	if method == http.MethodPut {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	response, err := h.client.Do(request)
 	if err != nil {
 		return result, err
@@ -115,9 +133,16 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 		problem(w, 404, "Hosting is unavailable.")
 		return
 	}
-	h.mu.Lock()
+	if r.Method == http.MethodPost {
+		if !h.mu.TryLock() {
+			problem(w, 409, "A hosting action is already in progress.")
+			return
+		}
+	} else {
+		h.mu.Lock()
+	}
 	defer h.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 35*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 105*time.Second)
 	defer cancel()
 	var key, stage string
 	var raw []byte
@@ -131,9 +156,9 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 		return
 	}
 	method := http.MethodGet
+	var input workloadInput
 	if r.Method == http.MethodPost {
-		var body struct{}
-		if !readJSON(w, r, &body) {
+		if !readJSON(w, r, &input, "image?", "port?") {
 			return
 		}
 		var channel stellarEvidence
@@ -142,9 +167,33 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 			hostingActionError(w, errStellarWorkspaceOrder)
 			return
 		}
+		if input != (workloadInput{}) {
+			if h.registry == nil || input.Port < 1 || input.Port > 65535 {
+				problem(w, 400, "Public registry hosting requires an HTTP port from 1 to 65535.")
+				return
+			}
+			ref, err := parsePublicImageReference(input.Image)
+			if err != nil {
+				problem(w, 400, "Use a tagged or digest-pinned image from docker.io, ghcr.io, or quay.io.")
+				return
+			}
+			resolveCtx, stop := context.WithTimeout(ctx, 25*time.Second)
+			resolved, err := h.registry.Resolve(resolveCtx, ref)
+			stop()
+			if err != nil {
+				var resolveErr *imageResolveError
+				if errors.As(err, &resolveErr) {
+					problem(w, resolveErr.Status, resolveErr.Message, resolveErr.Code)
+				} else {
+					hostingActionError(w, err)
+				}
+				return
+			}
+			input.Image = resolved.Ref
+		}
 		method = http.MethodPut
 	}
-	run, err := h.runtime(ctx, key, method)
+	run, err := h.runtime(ctx, key, method, input)
 	if err != nil {
 		hostingActionError(w, err)
 		return
@@ -171,7 +220,7 @@ func (a *app) closeHosting(ctx context.Context, uid string, state *stellarWorksp
 			return errors.New("invalid hosting channel")
 		}
 		if scope.Recovery == "" {
-			run, err := h.runtime(ctx, key, http.MethodDelete)
+			run, err := h.runtime(ctx, key, http.MethodDelete, workloadInput{})
 			if err != nil {
 				return err
 			}

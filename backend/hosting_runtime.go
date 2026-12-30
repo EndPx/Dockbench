@@ -19,16 +19,21 @@ const hostingImage = "sha256:682870b88e2e7937c58ef94b49642c7f2e9ac5e3bcfb5006a2b
 
 type hostingRun struct {
 	State    string    `json:"state"`
+	Image    string    `json:"image,omitempty"`
+	Port     int       `json:"port,omitempty"`
 	ReadyAt  time.Time `json:"readyAt,omitempty"`
 	EndedAt  time.Time `json:"endedAt,omitempty"`
 	Seconds  int64     `json:"seconds"`
 	Preview  string    `json:"preview,omitempty"`
 }
 
-func runHostingEntrypoint() error {
+func runHostingEntrypoint(command []string) error {
+	if len(command) == 0 {
+		command = []string{"/qa-app"}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), hostingLimitSeconds*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/qa-app")
+	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil && ctx.Err() == nil {
 		return err
@@ -102,13 +107,27 @@ func (w *workloadWorker) observeHosting(ctx context.Context, key, name string, r
 	if _, err := w.docker(ctx, "rm", "-v", name); err != nil {
 		return run, err
 	}
+	w.removeImageReference(ctx, run.Image)
 	return run, nil
+}
+
+func (w *workloadWorker) hostingWorkload(input workloadInput) (workloadInput, error) {
+	if input == (workloadInput{}) {
+		return workloadInput{Image: w.pinned, Port: 8080}, nil
+	}
+	if !w.hostingRegistry || !input.valid() {
+		return workloadInput{}, errors.New("invalid public registry workload")
+	}
+	if _, err := parsePinnedPublicImageReference(input.Image); err != nil {
+		return workloadInput{}, errors.New("a registry workload must be pinned to a digest")
+	}
+	return input, nil
 }
 
 func (w *workloadWorker) hostingControl(response http.ResponseWriter, r *http.Request, key, name string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 35*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 70*time.Second)
 	defer cancel()
 	run, err := w.readHostingRun(key)
 	if err == nil {
@@ -121,6 +140,19 @@ func (w *workloadWorker) hostingControl(response http.ResponseWriter, r *http.Re
 	switch r.Method {
 	case http.MethodGet:
 	case http.MethodPut:
+		input := workloadInput{}
+		if r.ContentLength != 0 && !readJSON(response, r, &input, "image?", "port?") {
+			return
+		}
+		input, err = w.hostingWorkload(input)
+		if err != nil {
+			problem(response, 400, err.Error())
+			return
+		}
+		if run.State != "idle" && run.Image != "" && (run.Image != input.Image || run.Port != input.Port) {
+			problem(response, 409, "This channel already belongs to a different container.")
+			return
+		}
 		if run.State == "idle" {
 			active, err := w.docker(ctx, "ps", "-q", "--filter", "label="+w.label)
 			if err != nil {
@@ -131,12 +163,12 @@ func (w *workloadWorker) hostingControl(response http.ResponseWriter, r *http.Re
 				problem(response, 409, "The hosting slot is in use. Try again shortly.")
 				return
 			}
-			run.State = "provisioning"
+			run = hostingRun{State: "provisioning", Image: input.Image, Port: input.Port}
 			if err := saveStellarJSON(w.hostingPath(key), run); err != nil {
 				internal(response, err)
 				return
 			}
-			if err := w.start(ctx, name, workloadInput{Image: w.pinned, Port: 8080}); err != nil {
+			if err := w.start(ctx, name, input); err != nil {
 				run.State = "failed"
 			} else {
 				run.State, run.ReadyAt = "running", time.Now().UTC()

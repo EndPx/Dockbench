@@ -83,8 +83,10 @@ func parseBoundedEnvDuration(name string, fallback, minimum, maximum time.Durati
 }
 
 func main() {
-	if len(os.Args) == 2 && os.Args[1] == "hosting-entrypoint" {
-		if err := runHostingEntrypoint(); err != nil { log.Fatal(err) }
+	if len(os.Args) >= 2 && os.Args[1] == "hosting-entrypoint" {
+		if err := runHostingEntrypoint(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 	if len(os.Args) == 2 && os.Args[1] == "stellar-qa-consent-guard" {
