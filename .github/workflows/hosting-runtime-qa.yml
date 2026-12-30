@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 834b0d9d2b5b51a9b34d94cbf437aa5ed9375b72
+          ref: 37d65502169c1e1b346f13359441b03ea4048950
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
           go-version-file: backend/go.mod
