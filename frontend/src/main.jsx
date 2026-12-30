@@ -326,7 +326,7 @@ function App() {
         <div className="sidebar-bottom"><Runtime health={health} /></div>
       </aside>
       <div className="workspace">
-        <main className={`content${inChat ? ' chat-page' : ''}`}>
+        <main className={`content${inChat ? ' chat-page' : ''}${inBilling ? ' dbx-billing' : ''}`}>
           {inAI || inChat ? <div className={inChat ? 'chat-page-header' : 'ai-page-header'}>
             <div>
               <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : page === 'Models' ? 'AI Models' : page}</h1>

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
-import { Activity, ArrowRight, BarChart3, ChevronLeft, ChevronRight, Download, Layers, Wallet } from 'lucide-react'
+import React, { useEffect, useId, useState } from 'react'
+import { Activity, ArrowRight, BarChart3, ChevronLeft, ChevronRight, Download, Droplet, Layers, Wallet } from 'lucide-react'
 import { api } from './api'
 import { downloadCSV } from './api-key-dialogs'
+import { Copy } from './ai-workspace'
 import { RowsPerPage, TableSearch } from './data-controls'
 
 const number = value => Number(value ?? 0).toLocaleString()
@@ -143,6 +144,7 @@ export function UsageDashboard({ models }) {
 }
 
 export function StellarWalletCard({ theme }) {
+  const title = useId()
   const [wallet, setWallet] = useState(null)
   const [walletError, setWalletError] = useState('')
   const [refresh, setRefresh] = useState(0)
@@ -154,17 +156,48 @@ export function StellarWalletCard({ theme }) {
     })
     return () => controller.abort()
   }, [refresh])
-  const value = wallet?.balance?.replace(/(\.\d{2,}?)0+$/, '$1')
-  return <section className="dbx-report-card"><div className="dbx-report-head"><h2><Wallet size={19} aria-hidden="true" />Stellar wallet</h2>
-      <a className="button" href={'/pay-per-token/?view=faucet&theme=' + theme}>Open Faucet <ArrowRight size={16} aria-hidden="true" /></a></div>
-      <small>Stellar Testnet · USDC</small>
-      {walletError ? <><p role="alert">{walletError}</p><button type="button" onClick={() => setRefresh(refresh + 1)}>Retry balance</button></>
-        : !wallet ? <p role="status">Checking Privy wallet…</p>
-          : wallet.address ? <><strong className="dbx-overview-value">{value} USDC</strong>
-            <code title={wallet.address}>{wallet.address.slice(0, 7)}…{wallet.address.slice(-5)}</code>
-            {!wallet.activated && <p>Wallet is linked. Activate it in Faucet when you are ready.</p>}</>
-            : <p>No Stellar wallet linked yet. Open Faucet to set one up.</p>}
-    </section>
+  const address = wallet?.address
+  const loading = !wallet && !walletError
+  const balance = wallet?.balance?.replace(/(\.\d{2,}?)0+$/, '$1')
+  return <section className="dbx-report-card dbx-wallet-card" aria-labelledby={title} aria-busy={loading}>
+    <header className="dbx-wallet-header">
+      <div className="dbx-wallet-heading">
+        <span className="dbx-wallet-icon"><Wallet size={20} aria-hidden="true" /></span>
+        <div><h2 id={title}>Stellar wallet</h2><p>Stellar Testnet</p></div>
+      </div>
+      <a className="button dbx-wallet-faucet" href={'/pay-per-token/?view=faucet&theme=' + theme}>
+        <Droplet size={16} aria-hidden="true" />Open Faucet
+      </a>
+    </header>
+    {walletError ? <div className="dbx-wallet-message">
+        <p role="alert">{walletError}</p>
+        <button type="button" onClick={() => setRefresh(value => value + 1)}>Retry balance</button>
+      </div>
+      : loading ? <p className="dbx-wallet-message" role="status">Checking Privy wallet…</p>
+        : address ? <>
+          <dl className="dbx-wallet-details">
+            <div>
+              <dt>Available balance</dt>
+              <dd className="dbx-wallet-balance">
+                {balance ? <><strong>{balance}</strong><span>USDC</span></> : <span>Balance unavailable</span>}
+              </dd>
+            </div>
+            <div>
+              <dt>Wallet address</dt>
+              <dd className="dbx-wallet-address">
+                <code title={address}>{address.slice(0, 7)}…{address.slice(-5)}</code>
+                <Copy value={address} label="Copy Stellar wallet address" iconOnly iconFeedback />
+              </dd>
+            </div>
+          </dl>
+          <div className="dbx-wallet-status">
+            <span className="dbx-wallet-state" data-active={!!wallet.activated}>
+              {wallet.activated ? 'Active' : 'Activation required'}
+            </span>
+            {!wallet.activated && <p>Activate this wallet in Faucet before using it on Stellar Testnet.</p>}
+          </div>
+        </> : <p className="dbx-wallet-message">Open Faucet to set up your Stellar wallet.</p>}
+  </section>
 }
 
 export function WorkspaceOverview({ onUsage, onApps, theme }) {

@@ -6,7 +6,6 @@
 .dbx-overview, .dbx-usage-stack { display: grid; gap: 16px; }
 .dbx-overview { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 1120px; }
 .dbx-overview-hosting { grid-column: 1/-1; }
-.dbx-overview-value { display: block; margin-block: 12px 4px; font-size: 1.65rem; font-weight: 650; }
 .dbx-overview p { color: var(--muted); }
 .dbx-report-card { padding: clamp(14px,2.5vw,22px); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .dbx-report-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
@@ -249,3 +248,71 @@
 .dockbench-workspace .dbx-guide-steps li > strong { display: inline; }
 
 .dbx-guide-wallet { margin-bottom: 18px; }
+
+.dbx-wallet-card { display: grid; gap: 16px; }
+.dbx-wallet-header, .dbx-wallet-heading, .dbx-wallet-status, .dbx-wallet-message {
+  display: flex;
+  gap: 10px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dbx-wallet-header { justify-content: space-between; }
+.dbx-wallet-heading { flex-wrap: nowrap; }
+.dbx-wallet-heading h2 { margin: 0; font-size: 1rem; }
+.dbx-wallet-heading p, .dbx-wallet-message, .dbx-wallet-status p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.dbx-wallet-heading p { margin-top: 3px; }
+.dbx-wallet-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--inset, var(--surface));
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+.dbx-wallet-faucet { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
+.dbx-wallet-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px 24px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--inset, var(--surface));
+}
+.dbx-wallet-details > div { min-width: 0; }
+.dbx-wallet-details dt { color: var(--muted); font-size: .8125rem; }
+.dbx-wallet-details dd { margin: 5px 0 0; min-height: 40px; }
+.dbx-wallet-balance, .dbx-wallet-address { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dbx-wallet-balance strong { font-size: clamp(1.3rem, 3vw, 1.65rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dbx-wallet-balance > span { color: var(--muted); font-size: .8125rem; }
+.dbx-wallet-address code { overflow-wrap: anywhere; }
+.dbx-wallet-address .ai-copy button { min-width: 36px; min-height: 36px; }
+.dbx-wallet-state {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+.dbx-wallet-state::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: light-dark(#a15d13, #e5a65e);
+}
+.dbx-wallet-state[data-active="true"]::before { background: var(--success-ink, var(--accent)); }
+.dbx-wallet-message p { margin: 0; }
+.dbx-billing .stellar-chat.panel, .dbx-billing .stellar-chat-previous { width: 100%; max-width: none; margin-inline: 0; }
