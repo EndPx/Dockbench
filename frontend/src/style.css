@@ -487,7 +487,7 @@ textarea { resize: vertical; }
 .submission-partner > svg { flex-shrink: 0; }
 .landing-submission .landing-product { max-width: 1110px; margin-inline: auto; padding: 0; background: transparent; border: 0; }
 .landing-submission .landing-product-window { border: 5px solid light-dark(#d0d0d0, #374960); border-radius: 18px; }
-.landing-submission .landing-product-window > img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.landing-submission .landing-product-window img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
 .landing-float-provider img, .landing-workflow-sequence li span img { width: 23px; height: 23px; object-fit: contain; }
 .landing-float-provider { color: inherit; }
 .landing-float-provider:is(.provider-0, .provider-3) { width: 66px; height: 66px; justify-content: center; border: 0; border-radius: 50%; padding: 0; }

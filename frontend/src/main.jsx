@@ -425,11 +425,11 @@ const privacyBenefits = [
 ]
 const themeOptions = [['system', 'Use system theme', Monitor], ['light', 'Use light theme', Sun], ['dark', 'Use dark theme', Moon]]
 
-function PublicHeader({ signedIn, authMode }) {
+function PublicHeader({ signedIn, authMode, submissionLanding }) {
   return <header className="landing-header">
     <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
     <nav aria-label="Public navigation">
-      {submission
+      {submissionLanding
         ? <a className="submission-docs" href="https://docs.sumopod.com/" target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
         : <a href="/#capabilities">Capabilities</a>}
       {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
@@ -604,13 +604,13 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
   </div>
 }
 
-function PublicFooter({ signedIn, theme, onThemeChange }) {
+function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding }) {
   const themeControls = onThemeChange && (
       <div className="submission-theme-switch" role="group" aria-label="Theme">
         {themeOptions.map(([value, label, Icon]) => <button type="button" key={value} aria-label={label} aria-pressed={theme === value} title={label} onClick={() => onThemeChange(value)}><Icon size={15} aria-hidden="true" /></button>)}
       </div>
   )
-  if (!submission) return <footer className="landing-footer public-site-footer">
+  if (!submissionLanding) return <footer className="landing-footer public-site-footer">
     <div>
       <Brand />
       <p>Deploy apps, try AI models, and track Stellar Testnet usage in one workspace.</p>
@@ -651,7 +651,7 @@ function PublicFooter({ signedIn, theme, onThemeChange }) {
       <div>{sumoCommunity.map(([label, url, Icon]) => <a href={url} key={url} aria-label={label} title={label}><Icon size={17} aria-hidden="true" /></a>)}</div>
     </nav>
     <div className="submission-footer-bottom">
-      <small>© 2026 Sumopod - PT Koding Kreasi Indonesia. All rights reserved.</small>
+      <small>Landing design and imagery by SumoPod · PT Koding Kreasi Indonesia</small>
       {themeControls}
     </div>
   </footer>
@@ -734,13 +734,13 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   return <div className={submission ? 'landing landing-submission' : 'landing landing-public dockbench-home'} ref={landingRef}>
     <a href="#landing-content" className="landing-skip">Skip to content</a>
     <div className="landing-top" aria-hidden="true" />
-    <PublicHeader signedIn={signedIn} />
+    <PublicHeader signedIn={signedIn} submissionLanding={Boolean(submission)} />
     <main id="landing-content" tabIndex={-1}>
       <section className="landing-hero" aria-labelledby="landing-title">
         <div>
-          {submission && <a className="submission-partner" href="https://www.tencentcloud.com/partners/details/3619" target="_blank" rel="noopener noreferrer" aria-label="Official Partner of Tencent Cloud — SumoPod partner profile" title="SumoPod partner profile on Tencent Cloud">
+          {submission && <a className="submission-partner" href="https://www.tencentcloud.com/partners/details/3619" target="_blank" rel="noopener noreferrer" aria-label="SumoPod partner profile on Tencent Cloud" title="SumoPod partner profile on Tencent Cloud">
             <span className="submission-partner-icon"><img src={submission.tencent} alt="" /></span>
-            <span>Official Partner of Tencent Cloud</span>
+            <span>SumoPod · Tencent Cloud Partner</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>}
           <h1 id="landing-title" key={headline} aria-label={headline}>{headline.split(' ').map((word, index) => (
@@ -749,7 +749,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
               <span className="landing-word" aria-hidden="true"><span style={{ '--word-index': index }}>{word}</span></span>{' '}
             </React.Fragment>
           ))}</h1>
-          <p className="lede">{submission ? 'Elevate your bussiness with our cloud solutions. Experience our seamless interface to managed your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
+          <p className="lede">{submission ? 'Elevate your business with cloud solutions. Experience a seamless interface for managing your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
             <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
             {!submission && <a href="#capabilities">Explore the workspace</a>}
@@ -758,7 +758,10 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       </section>
       <figure className="landing-product">
         <div className="landing-product-window">
-          {submission ? <div className="landing-preview-summary"><strong>One workspace for your services</strong><span>Deploy a container, try an AI model, or review usage from your dashboard.</span></div> : <LandingWorkspacePreview health={health} />}
+          {submission ? <picture>
+            {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={submission.screenshots.heroDark} />}
+            <img src={theme === 'dark' ? submission.screenshots.heroDark : submission.screenshots.hero} width={2216} height={2266} decoding="async" alt="SumoPod Learn dashboard with video tutorials" />
+          </picture> : <LandingWorkspacePreview health={health} />}
         </div>
         {submission ? submission.badges.map(([label, src], index) => (
           <div key={label} className={`landing-float landing-float-provider provider-${index}`} aria-label={label}><img src={src} alt="" />{index === 1 ? 'Alibaba Cloud' : index === 2 ? 'Cloudeka by Lintasarta' : null}</div>
@@ -776,14 +779,16 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <ul><li>Open the running app in a private preview.</li><li>Stop the container and close its preview from Deployments.</li></ul>
         </div>}
         <div className="landing-feature-frame">
-          <div className="landing-preview-summary"><strong>Container deployments</strong><span>Choose an image, inspect its status, and open its preview from Dockbench.</span></div>
+          {submission
+            ? <img src={submission.screenshots.features} width={1912} height={1048} loading="lazy" decoding="async" alt="SumoPod virtual private server dashboard" />
+            : <div className="landing-preview-summary"><strong>Container deployments</strong><span>Choose an image, inspect its status, and open its preview from Dockbench.</span></div>}
         </div>
       </section>
       {submission ? <section className="submission-privacy landing-reveal" aria-labelledby="landing-ai-title">
         <div>
           <span className="submission-kicker"><ShieldCheck size={14} aria-hidden="true" /> Zero Data Retention</span>
           <h2 id="landing-ai-title">Your AI prompts stay yours</h2>
-          <p>SumoPod AI runs with Zero Data Retention on every model. We only keep the metadata needed for billing, never the content of your requests.</p>
+          <p>SumoPod AI runs with Zero Data Retention on every model. SumoPod keeps the metadata needed for billing and discards request content.</p>
           <a href="https://sumopod.com/zero-data-retention">Learn about Zero Data Retention <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <div className="submission-privacy-list">
@@ -813,10 +818,14 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
             </>}
           </div>
         </div> : <div><h2>Ready to run your first app?</h2><a className="button" href={signedIn ? '/dashboard' : accountEntry}>{signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} <ArrowRight size={17} aria-hidden="true" /></a></div>}
-        <div className="landing-end-preview"><div className="landing-preview-summary"><strong>Deploy, chat, and track usage</strong></div></div>
+        <div className="landing-end-preview">
+          {submission
+            ? <img src={submission.screenshots.callToAction} width={2000} height={1574} loading="lazy" decoding="async" alt="" />
+            : <div className="landing-preview-summary"><strong>Deploy, chat, and track usage</strong></div>}
+        </div>
       </section>
     </main>
-    <PublicFooter signedIn={signedIn} theme={theme} onThemeChange={onThemeChange} />
+    <PublicFooter signedIn={signedIn} theme={theme} onThemeChange={onThemeChange} submissionLanding={Boolean(submission)} />
   </div>
 }
 
