@@ -158,10 +158,16 @@ func (a *app) stellarPaymentConfig(w http.ResponseWriter, r *http.Request, uid s
 		problem(w, 404, "Hosting is unavailable.")
 		return
 	}
+	models := []map[string]any{{
+		"id": g.model, "label": "Granite", "inputBaseUnitsPerToken": stellarDemoInputRate, "outputBaseUnitsPerToken": stellarDemoOutputRate,
+	}}
+	if g.model != stellarQwenProviderModel && stellarProviderModelAllowed(stellarQwenProviderModel, g.model) {
+		models = append(models, map[string]any{
+			"id": stellarQwenProviderModel, "label": "Qwen Coder", "inputBaseUnitsPerToken": stellarDemoInputRate, "outputBaseUnitsPerToken": stellarDemoOutputRate,
+		})
+	}
 	config := map[string]any{"network": "stellar:testnet", "asset": "MOCKUSDC", "recipient": g.recipient,
-		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": []map[string]any{{
-			"id": g.model, "label": "Granite", "inputBaseUnitsPerToken": stellarDemoInputRate, "outputBaseUnitsPerToken": stellarDemoOutputRate,
-		}}}
+		"budgetBaseUnits": stellarDemoDeposit, "minBudgetBaseUnits": stellarMinBudget, "maxBudgetBaseUnits": stellarDemoDeposit, "acceptNew": g.acceptNew, "models": models}
 	if g.hosting {
 		config["hosting"] = map[string]any{"maxSeconds": hostingLimitSeconds, "rateBaseUnits": hostingSecondRate, "reserveLimitBaseUnits": hostingReserveLimit}
 	}

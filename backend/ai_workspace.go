@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -201,15 +202,31 @@ func publicAIModelID(id string) string {
 	return strings.TrimPrefix(id, "workers-")
 }
 
+const stellarQwenProviderModel = "@cf/qwen/qwen2.5-coder-32b-instruct"
+
+func stellarProviderModelAllowed(model, configured string) bool {
+	return configured != "" && model != "" &&
+		(model == configured || (model == stellarQwenProviderModel && os.Getenv("DOCKBENCH_STELLAR_QWEN") == "1"))
+}
+
 func (a *app) stellarCatalog() []aiModel {
-	models := make([]aiModel, 0, 1)
+	models := make([]aiModel, 0, 2)
 	for _, model := range a.models() {
-		if model.Model == a.stellarCatalogModel || model.ID == a.stellarCatalogModel {
+		if stellarProviderModelAllowed(model.Model, a.stellarCatalogModel) || model.ID == a.stellarCatalogModel {
 			model.Pricing = newTokenPricing(stellarDemoInputRate*100, stellarDemoOutputRate*100)
-			return append(models, model)
+			models = append(models, model)
 		}
 	}
 	return models
+}
+
+func (a *app) resolveStellarCatalogModel(request string) (aiModel, bool) {
+	for _, model := range a.stellarCatalog() {
+		if request == model.Model || request == model.ID || request == publicAIModelID(model.ID) {
+			return model, true
+		}
+	}
+	return aiModel{}, false
 }
 
 func (a *app) listV1Models(w http.ResponseWriter, r *http.Request, _ string) {

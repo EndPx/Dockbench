@@ -79,6 +79,7 @@ var stellarStageOrder = map[string]int{"ready": 0, "open": 1, "infer": 2, "close
 
 type stellarBudgetContext struct{}
 type stellarPayerContext struct{}
+type stellarInferenceModelContext struct{}
 
 func (r *stellarWorkspaceRunner) run(ctx context.Context, session, step, turn string) ([]byte, error) {
 	directory := filepath.Join(r.root, session)
@@ -125,6 +126,9 @@ func (r *stellarWorkspaceRunner) run(ctx context.Context, session, step, turn st
 			"DOCKBENCH_STELLAR_AI_BASE_URL", "DOCKBENCH_STELLAR_AI_KEY", "DOCKBENCH_STELLAR_AI_MODEL"} {
 			cmd.Env = append(cmd.Env, name+"="+os.Getenv(name))
 		}
+	}
+	if model, ok := ctx.Value(stellarInferenceModelContext{}).(string); ok && step == "infer" {
+		cmd.Env = append(cmd.Env, "DOCKBENCH_STELLAR_AI_MODEL="+model)
 	}
 	if r.hosting {
 		cmd.Env = append(cmd.Env, "DOCKBENCH_STELLAR_JOURNAL_ADDR=127.0.0.1:18187", "DOCKBENCH_STELLAR_HOSTING_METER=1")
@@ -294,7 +298,7 @@ func (a *app) stellarWorkspaceSession(w http.ResponseWriter, r *http.Request, ui
 			}
 			state.expectedModel = body.Model
 			if a.stellarRunner.asset != "MOCKUSDC" || !stellarContractPattern.MatchString(state.expectedChannel) ||
-				state.expectedModel == "" || state.expectedModel != os.Getenv("DOCKBENCH_STELLAR_AI_MODEL") {
+				!stellarProviderModelAllowed(state.expectedModel, os.Getenv("DOCKBENCH_STELLAR_AI_MODEL")) {
 				problem(w, 409, "The requested Stellar model, asset or channel is unavailable.")
 				return
 			}
@@ -468,6 +472,9 @@ func (a *app) advanceStellarWorkspace(ctx context.Context, uid, step, prompt, re
 		}
 		if stellarStageOrder[state.Stage]+1 != order && !(turn != "" && state.Stage == "infer") && !unusedClose {
 			return errStellarWorkspaceOrder
+		}
+		if state.expectedModel != "" {
+			ctx = context.WithValue(ctx, stellarInferenceModelContext{}, state.expectedModel)
 		}
 		data, err := a.stellarRunner.run(ctx, session, step, turn)
 		if err != nil {

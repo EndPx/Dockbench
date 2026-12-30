@@ -208,11 +208,6 @@ type stellarAPIAccountContext struct{}
 func (a *app) completeStellarWithAPIKey(w http.ResponseWriter, r *http.Request) {
 	a.authorizeAPI(func(w http.ResponseWriter, r *http.Request, userID string) {
 		access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
-		catalog := a.stellarCatalog()
-		if len(catalog) == 0 || !access.allows(catalog[0].ID) {
-			openAIError(w, 404, "model_not_found", "This API key does not have access to the Stellar model.")
-			return
-		}
 		var legacyLimit *int64
 		if err := a.db.QueryRow(r.Context(), `SELECT budget_subcredits FROM ai_api_keys WHERE id=$1 AND user_id=$2`, access.ID, userID).Scan(&legacyLimit); err != nil {
 			openAIError(w, 503, "service_unavailable", "API key settings are unavailable.")
@@ -307,16 +302,31 @@ func (a *app) completeStellar(w http.ResponseWriter, r *http.Request, did, sourc
 	r = r.WithContext(context.WithValue(r.Context(), stellarRelayOwner{}, uid))
 	input, ok := decodeCompletionInput(w, r)
 	key := r.Header.Get("Idempotency-Key")
-	modelID := publicAIModelID(a.aiStellar.model)
-	if catalog := a.stellarCatalog(); len(catalog) != 0 {
-		modelID = publicAIModelID(catalog[0].ID)
-	}
-	if !ok || (input.Model != a.aiStellar.model && input.Model != modelID) || len(input.Messages) != 1 ||
-		len(input.Messages[0].Content) > 1024 || !requestKeyPattern.MatchString(key) {
+	if !ok || len(input.Messages) != 1 || len(input.Messages[0].Content) > 1024 || !requestKeyPattern.MatchString(key) {
 		openAIError(w, 400, "invalid_request", "Use the enabled Stellar model, one text prompt up to 1024 bytes, and an idempotency key.")
 		return
 	}
-	input.Model = a.aiStellar.model
+	modelID := publicAIModelID(a.aiStellar.model)
+	model, available := a.resolveStellarCatalogModel(input.Model)
+	if a.stellarOnly || available {
+		if !available {
+			openAIError(w, 404, "model_not_found", "Choose a model enabled for Stellar Testnet.")
+			return
+		}
+		access, _ := r.Context().Value(apiKeyContextKey{}).(apiKeyAccess)
+		if usesKey && !access.allows(model.ID) {
+			openAIError(w, 404, "model_not_found", "This API key does not have access to the Stellar model.")
+			return
+		}
+		modelID = publicAIModelID(model.ID)
+		input.Model = model.Model
+	} else {
+		if input.Model != a.aiStellar.model && input.Model != modelID {
+			openAIError(w, 400, "invalid_request", "Choose the enabled Stellar Testnet model.")
+			return
+		}
+		input.Model = a.aiStellar.model
+	}
 	prompt := strings.TrimSpace(input.Messages[0].Content)
 	fingerprint := input.Model + "\x00" + prompt
 	if usesKey {
