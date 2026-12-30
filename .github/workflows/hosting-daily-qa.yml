@@ -1,0 +1,31 @@
+name: Verify hosting daily tariff
+
+on:
+  push:
+    branches: [qa/hosting-daily-151]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57985c610175662ef2ab91895de2b274a06928ed
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Test journals, receipts, and backend
+        working-directory: backend
+        run: go test ./... -count=1
+      - name: Verify runner source
+        run: node --check frontend/stellar-demo.mjs
+      - name: Build the production frontend
+        run: bash deploy/build-cloudflare-frontend.sh
