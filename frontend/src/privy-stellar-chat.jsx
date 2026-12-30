@@ -24,7 +24,7 @@ function useStellarApi(apiBase) {
     const token = await getAccessToken()
     if (!token) throw new Error('Sign in with Privy to use Stellar Testnet.')
     const endpoint = path === '/completion'
-      ? apiBase ? apiBase + '/v1/chat/completions' : '/v1/chat/completions'
+      ? apiBase ? apiBase + '/v1/chat/completions' : '/api/ai/playground'
       : (apiBase || '/api/ai/stellar') + path
     const response = await fetch(endpoint, {
       method: body === undefined ? 'GET' : 'POST',
