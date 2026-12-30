@@ -1,0 +1,31 @@
+name: Verify thirty minute hosting
+on:
+  push:
+    branches: [qa/hosting-runtime-152]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 834b0d9d2b5b51a9b34d94cbf437aa5ed9375b72
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Validate hosting runtime and settlement
+        working-directory: backend
+        run: |
+          go test ./... -count=1
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/dockbench" .
+          file "$RUNNER_TEMP/dockbench" | grep -F 'statically linked'
+      - name: Validate runner source
+        run: node --check frontend/stellar-demo.mjs
+      - name: Build production frontend
+        run: bash deploy/build-cloudflare-frontend.sh
