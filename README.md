@@ -1,39 +1,63 @@
 # Dockbench
 
-Dockbench is a workspace for AI inference and container deployments. Its Stellar Testnet payment option meters AI usage by token and settles a channel on-chain, with the unused deposit returned to the funding wallet.
+Dockbench is a workspace for developers who run AI agents, short-lived services, and container jobs. AI Router meters model tokens. Container Hosting meters the time an HTTP container is ready to serve requests. Each service uses a separate Stellar MPP payment channel. When the channel closes, the provider receives the usage charge and the funding wallet gets the unused reserve back.
 
-**Stellar Hacks: Full Orbit ? Stellar Testnet ? MOCKUSDC**
+**Stellar Hacks: Full Orbit. Payments use Dockbench-issued MOCKUSDC on Stellar Testnet.**
 
-- [Live Dockbench dashboard](https://dockbench.endpx.workers.dev/dashboard)
-- [Judge walkthrough and implementation notes](docs/STELLAR-FULL-ORBIT.md)
-- [Clean run and receipt replay](docs/stellar-judge/RUN.md)
-- [License](LICENSE) and [third-party notices](NOTICE)
+- [Live Dockbench](https://dockbench.endpx.workers.dev/)
+- [Container Hosting](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
+- [DoraHacks submission draft](docs/stellar-judge/DORAHACKS.md)
+- [Receipt replay with public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
 
-## Stellar Testnet payment flow
+## Try the live demo
 
-1. Sign in with Privy and select **Stellar Testnet** in Chat on an environment with Stellar payments enabled.
-2. Review the quoted reservation, token prices, wallet, and network fee. Approve each transaction with your linked Stellar wallet.
-3. Send a message. Dockbench measures the actual input and output tokens and records the payment receipt.
-4. Close the channel to settle the amount owed and receive the unused deposit. An unused channel follows the contract's owner refund flow when the refund ledger is reached.
-5. Open **Usage** to review the settlement and its Stellar Explorer link.
+Sign in with Privy. In **Faucet**, activate your Stellar wallet, approve the MOCKUSDC trustline, and claim the Testnet grant.
 
-### Verified Testnet evidence
+### Deploy a public image
 
-| Test | Payout | Refund | Receipt |
-| --- | ---: | ---: | --- |
-| Account A, 41 input and 31 output tokens | 0.0001598 MOCKUSDC | 0.9997207 MOCKUSDC | [Paid settlement](https://stellar.expert/explorer/testnet/tx/b70c083dfe92dfad3a8f91d3aa1c71e2679b3cb60f7660a6ece6ef189a8a0eeb) |
-| Account B, 42 input and 26 output tokens | 0.0001424 MOCKUSDC | 0.9997015 MOCKUSDC | [Paid settlement](https://stellar.expert/explorer/testnet/tx/0f29bda7be3cd49130fb622de610748b140e21f94ce03a8942891be6ff3f5ff5) |
-| Account A, unused second channel | 0 MOCKUSDC | 0.9997207 MOCKUSDC | [Full refund](https://stellar.expert/explorer/testnet/tx/fdf0ac0fb1c97238ec1445a42a179f8198ec10662fd6756cfa7d927085eaa2eb) |
+1. Open **Apps** and paste the image reference below into **Public registry image**.
+2. Select **Prepare channel**. Review the reserve and approve the Testnet transactions.
+3. Select **Deploy image**, then **Open container preview**. Dockbench reads port `8080/tcp` from this image's metadata.
+4. Select **Stop and settle**. Open **View Testnet settlement** to compare the payout and refund with the receipt.
 
-Each account saw its own receipts. Replaying a completed request returned the same result and receipt without creating another debit. Account A opened its second channel from its remaining Testnet balance.
+```text
+docker.io/jmalloc/echo-server@sha256:570755f0da89771405f3e1012f7bcca1f7ee8797d6e53ba09f7c8754da65a5a4
+```
 
-The current public source includes the Stellar integration. The public dashboard still uses credit billing while the production Stellar routes are staged.
+The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole running seconds after the preview is ready. The runtime limit is **30 minutes**, the reserve cap is **0.03 MOCKUSDC**, and at most **0.0208333 MOCKUSDC** of that reserve pays for runtime. The wallet reviews Testnet XLM network fees separately. The runtime accepts public Linux amd64 images within its [sandbox limits](docs/CONTAINER-HOSTING-MPP.md).
 
-## Run locally
+### Run a metered AI request
 
-Requirements: Go 1.27 or later, Node.js 22.12 or later, pnpm, PostgreSQL, and Redis. Use a dedicated local database and Redis instance. The API runs PostgreSQL migrations at startup.
+1. Open **Chat**, choose **Qwen Coder**, and use **Prepare channel** to fund an AI channel.
+2. Send a prompt. Check the model, input tokens, output tokens, and charge in **Usage**.
+3. Select **Close and settle**. Open the receipt to verify the provider payout and the refund.
 
-From the repository root, open two terminals. In the first one, start the backend. Adjust the example credentials and ports to match your local services.
+For clients that call the OpenAI-compatible API, open **AI Quick Start** in the dashboard. The browser and API runs below both used Stellar Testnet settlement.
+
+## Verified production receipts
+
+Amounts are in MOCKUSDC. Each link opens a confirmed Stellar Testnet transaction.
+
+| Flow | Metered use | Payout | Refund | Receipt |
+| --- | --- | ---: | ---: | --- |
+| Container Hosting | 71 running seconds | 0.0008217 | 0.0291783 | [Ledger 6523018](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f) |
+| Qwen Coder in Chat | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991059 | [Ledger 6515862](https://stellar.expert/explorer/testnet/tx/96505f5b7640ed203d405842fac641110adf3a6edbff945e91200e2ae5549fb5) |
+| Qwen Coder through the API | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991665 | [Ledger 6515485](https://stellar.expert/explorer/testnet/tx/6c8a9c06f1388727fd7f6965e388d4f1669ffc9f0bf2a936796ced58ed06b12e) |
+
+The hosting test stopped the container from Apps after 71 seconds. CI checks the 1,800-second limit and pricing at that boundary. The per-run receipt shows the actual usage. [Hosting source revision](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950) · [Cloud verification](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
+
+For a read-only check, open the transaction links or [run the recorded AI receipt verifier](docs/stellar-judge/RUN.md#verify-the-recorded-run). The verifier uses the public Stellar Testnet RPC.
+
+## How to run locally
+
+Use Go 1.27 or later, Node.js 22.12 or later, pnpm 10.12.4, and Docker Compose. From the repository root, start the local database and Redis services.
+
+```sh
+docker compose up -d postgres redis
+docker compose ps
+```
+
+When both services report healthy, start the backend in one terminal. The credentials below are for the loopback Docker Compose setup.
 
 ```powershell
 cd backend
@@ -42,50 +66,19 @@ $env:REDIS_URL = 'redis://127.0.0.1:56379/0'
 go run .
 ```
 
-In the second terminal, start the frontend.
+Start the frontend in another terminal at the repository root.
 
-```powershell
+```sh
 cd frontend
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open [Dockbench locally](http://127.0.0.1:4173). Vite forwards API calls to the backend on port 8090. For example environment values, see [.env.example](.env.example).
+Open [the local workspace](http://127.0.0.1:4173). Vite forwards API calls to `127.0.0.1:8090`. See [example environment variables](.env.example) and [the API contract](docs/API-CONTRACT.md). Use the live walkthrough above to try the production Privy, Stellar, and hosting services.
 
-| Backend settings | Purpose |
-| --- | --- |
-| `DATABASE_URL` and `REDIS_URL` | PostgreSQL and Redis connections |
-| `AI_API_BASE_URL`, `AI_API_KEY`, and `AI_MODEL` | Configure an OpenAI-compatible provider for live inference. Leave them unset for demo mode. |
-| `DOCKBENCH_DOCKER_CONTEXT` | Select the authorized Docker context for container deployments. |
+## Source and verification
 
-If using the optional Supabase email code flow, enable email authentication and delivery in the appropriate Supabase project, include `{{ .Token }}` in its sign-in and signup templates, and set `DOCKBENCH_SUPABASE_EMAIL_OTP=1`. See the [Supabase email authentication guide](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+- The [hosting meter and runtime](backend/hosting_runtime.go) track ready and stop times. [Hosting payment handling](backend/hosting_payment.go) turns verified runtime into the charge.
+- The [Stellar workspace](backend/stellar_workspace.go) stores channel state and receipts. The [Stellar runner](frontend/stellar-demo.mjs) prepares vouchers and reconciles the confirmed payout and refund.
 
-## Try the workspace
-
-1. Register and sign in to the dashboard.
-2. Top up sandbox credits in **Billing**.
-3. Send a prompt in **Chat** and review the debit in **Usage**.
-4. Open **Apps** to choose a Docker Compose template. **Pods** requires an authorized OCI runtime. See the [application template guide](docs/APP-TEMPLATES.md).
-5. Sign out and back in to verify that your activity remains available.
-
-For the Field Notes demo workload, build the Docker image in the same context configured for the backend.
-
-```powershell
-docker --context desktop-linux build --tag dockbench-field-notes:local ./demo
-$env:DOCKBENCH_DOCKER_CONTEXT = 'desktop-linux'
-```
-
-Dockbench provides a preview to the deployment owner through the workspace origin. The demo workload does not publish a standalone host port.
-
-## Verification and deployment
-
-Run the Go tests from `backend` and the production frontend build from `frontend`.
-
-```powershell
-go test ./...
-pnpm run build
-```
-
-For optional database integration tests, configure dedicated PostgreSQL and Redis instances, set `DOCKBENCH_INTEGRATION=1`, and run `go test -p 1 -count=1 -v ./...` from `backend`.
-
-GitHub is the source of truth for releases. Deploy a selected GitHub commit to the authorized VPS, build from that checkout, and supply production credentials through the deployment environment. See the walkthrough for the Stellar configuration and receipt-verification procedure.
+Run `go test ./...` in `backend` and `pnpm run build` in `frontend`. The [license](LICENSE) and [third-party notices](NOTICE) describe the scope of the submission source and dependencies.
