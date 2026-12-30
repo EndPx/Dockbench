@@ -1,0 +1,31 @@
+name: Publish multi-port QA fixture
+
+on:
+  push:
+    branches: [qa/multi-port-146]
+    paths:
+      - '.github/workflows/multi-port-qa.yml'
+      - 'demo/multi-port-qa/**'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      IMAGE: ghcr.io/endpx/dockbench-multiport-qa
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build the synthetic fixture
+        run: |
+          docker build --platform linux/amd64 --tag "$IMAGE:$GITHUB_SHA" demo/multi-port-qa
+          docker image inspect --format '{{json .Config.ExposedPorts}} {{.Size}}' "$IMAGE:$GITHUB_SHA"
+      - name: Publish the fixture by commit
+        env:
+          PACKAGE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
