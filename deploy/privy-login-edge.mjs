@@ -33,6 +33,27 @@ export function withPrivyLogin(fallback, assetPaths) {
       }
 
       const page = url.pathname === '/' || url.pathname === '/login'
+      const isShell = page || url.pathname === '/dashboard' || url.pathname.startsWith('/dashboard/')
+      const isFrontendAsset = url.pathname.startsWith('/assets/') ||
+        url.pathname.startsWith('/app-templates/') || url.pathname === '/dockbench-favicon.png'
+      if (env.DOCKBENCH_FRONTEND && !url.searchParams.has('review') && (isShell || isFrontendAsset)) {
+        const assetURL = new URL(url)
+        if (isShell) {
+          assetURL.pathname = '/index.html'
+          assetURL.search = ''
+        }
+        try {
+          const frontend = await env.DOCKBENCH_FRONTEND.fetch(new Request(assetURL, { method: request.method }))
+          if (frontend.ok) {
+            if (!isShell) return frontend
+            const headers = new Headers(frontend.headers)
+            headers.set('Cache-Control', 'no-store')
+            return new Response(frontend.body, { status: frontend.status, headers })
+          }
+        } catch {
+          // Keep the previous release as a fallback when the frontend service is unavailable.
+        }
+      }
       const chatChunk = chatBundleRoots.some(root => url.pathname.startsWith(root + '-') &&
         /^[A-Za-z0-9_-]+\.(?:js|css|wasm|png|svg|woff2)$/.test(url.pathname.slice(root.length + 1)))
       if ((!page && !assets.has(url.pathname) && !chatChunk) || !env.DOCKBENCH_INSTABOX_ORIGIN) {
