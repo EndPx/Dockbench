@@ -40,8 +40,11 @@ func TestHostingRuntimeAndReserveCoverThirtyMinutes(t *testing.T) {
 		t.Fatal("the hosting preview must stay available through the paid runtime")
 	}
 	amount, valid := hostingCharge(30*60, hostingDailyTariff)
-	if !valid || amount != 208333 || amount != hostingMinReserve || amount >= hostingReserveLimit {
+	if !valid || amount != 208333 || amount >= hostingReserveLimit {
 		t.Fatalf("the reserve must cover 30 minutes and allow a refund: amount=%d, valid=%t", amount, valid)
+	}
+	if hostingMinReserve != amount {
+		t.Fatalf("minimum reserve = %d, want %d", hostingMinReserve, amount)
 	}
 }
 
