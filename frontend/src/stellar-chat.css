@@ -25,6 +25,63 @@
 .stellar-chat-messages { display: grid; gap: 10px; }
 .stellar-chat-prompt { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .stellar-hosting-panel { max-width: none; width: 100%; margin: 0; }
+.hosting-summary { display: grid; gap: 14px; min-width: 0; }
+.hosting-summary-header h2 { display: flex; align-items: center; gap: 10px; }
+.hosting-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  color: var(--accent);
+  border-radius: 8px;
+  background: var(--selected-bg, var(--control));
+}
+.hosting-summary-header .stellar-chat-network {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--inset);
+}
+.hosting-summary-terms {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--inset);
+}
+.hosting-summary-terms > div { min-width: 0; padding: 13px 14px; }
+.hosting-summary-terms > div + div { border-inline-start: 1px solid var(--line); }
+.hosting-summary-terms dt { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+.hosting-summary-terms dt svg { flex: none; }
+.hosting-summary-terms dd { margin: 5px 0 0; overflow-wrap: anywhere; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hosting-summary-terms dd span { color: var(--muted); font-size: .78rem; font-weight: 500; }
+.stellar-hosting-panel .hosting-channel-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--control);
+  color: var(--text);
+  font-size: .86rem;
+}
+.hosting-channel-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hosting-channel-status[data-active="true"]::before { background: var(--success-ink, var(--accent)); }
+@media (max-width: 560px) {
+  .hosting-summary-terms { grid-auto-flow: row; }
+  .hosting-summary-terms > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+  .hosting-summary-terms > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line); }
+  .hosting-summary-terms dd { margin: 0; text-align: end; }
+}
 .hosting-terms { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; border-block: 1px solid var(--line); padding: 12px 0; }
 .hosting-terms dt { color: var(--muted); font-size: .8rem; }
 .hosting-terms dd { margin: 4px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

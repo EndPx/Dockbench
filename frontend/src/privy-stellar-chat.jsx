@@ -1,7 +1,7 @@
 import './privy-browser-runtime'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUp, CircleCheck, Copy, ExternalLink, MessageSquare, Plus } from 'lucide-react'
+import { Activity, ArrowUp, Box, CircleCheck, Clock3, Copy, ExternalLink, MessageSquare, Plus, Wallet } from 'lucide-react'
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth'
 import { useSignRawHash } from '@privy-io/react-auth/extended-chains'
 import { reviewEnvelope } from './stellar-consent-envelope'
@@ -406,15 +406,11 @@ function StellarChat({ apiBase, hosting = false }) {
       : runtime?.state === 'running' ? 'Stop and settle'
         : runtime?.state === 'idle' || runtime?.state === 'failed' ? 'Recover unused deposit' : 'Settle container usage'
   const controls = <>
-    <header className="stellar-chat-header">
-      <h2 id={titleId}>{hosting ? 'Container Hosting' : 'Stellar Testnet payment'}</h2>
-      <span className="stellar-chat-network">{hosting ? 'Stellar Testnet' : 'MOCKUSDC'}</span>
-    </header>
-    {hosting && config?.hosting && <dl className="hosting-terms">
-      <div><dt>Running rate</dt><dd>{stellarAmount(config.hosting.rateBaseUnits)} MOCKUSDC / second</dd></div>
-      <div><dt>Time limit</dt><dd>{config.hosting.maxSeconds} seconds</dd></div>
-      {Number.isSafeInteger(hostingDeposit) && hostingDeposit > 0 && <div><dt>Channel reserve</dt><dd>{stellarAmount(hostingDeposit)} MOCKUSDC</dd></div>}
-    </dl>}
+    {hosting ? <HostingSummary titleId={titleId} terms={config?.hosting} deposit={hostingDeposit} />
+      : <header className="stellar-chat-header">
+        <h2 id={titleId}>Stellar Testnet payment</h2>
+        <span className="stellar-chat-network">MOCKUSDC</span>
+      </header>}
     {!hosting && hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
     {wallet && currentQuote && config?.acceptNew && !hasBudget &&
       <p>At least {stellarAmount(currentQuote.minBudgetBaseUnits)} MOCKUSDC is needed to open a channel. {hosting ? 'Fund your wallet from the Testnet Faucet, then check the session.' : 'Fund your wallet from Faucet and check this session.'}</p>}
@@ -422,7 +418,9 @@ function StellarChat({ apiBase, hosting = false }) {
     {ready && !authenticated && <p><a className="stellar-inline-link" href="/pay-per-token/?view=link">Link your Privy account</a> to use Stellar Testnet.</p>}
     {config?.acceptNew === false && <p role="status">New Stellar channels are paused. You can review existing payments.</p>}
     {authenticated && config && !wallet && <p>Create your Stellar wallet in the Testnet Faucet, then check this session.</p>}
-    {stage && !(stage === 'close' && closeLink && !processing) && <p role="status" className="stellar-chat-status">{opening
+    {stage && !(stage === 'close' && closeLink && !processing) && <p role="status"
+      className={hosting ? 'stellar-chat-status hosting-channel-status' : 'stellar-chat-status'}
+      data-active={hosting && !processing && !waitingRefund && (stage === 'open' || stage === 'infer') ? 'true' : undefined}>{opening
       ? 'Preparing the channel. Review each transaction when it appears.'
       : closing ? 'Preparing the settlement. Review any transaction shown below.'
       : waitingRefund ? (refundReady ? 'Your refund is ready to claim.' : 'Waiting for the refund ledger.')
@@ -573,6 +571,29 @@ function StellarSettlementReceipt({ title, href, seconds, paid, refunded, usage,
     </dl>}
     {href && <StellarExternalLink href={href}>View Testnet settlement</StellarExternalLink>}
   </article>
+}
+
+function HostingSummary({ titleId, terms, deposit }) {
+  return <div className="hosting-summary">
+    <header className="stellar-chat-header hosting-summary-header">
+      <h2 id={titleId}><span className="hosting-summary-icon"><Box size={18} aria-hidden="true" /></span>Container Hosting</h2>
+      <span className="stellar-chat-network">Stellar Testnet</span>
+    </header>
+    {terms && <dl className="hosting-summary-terms">
+      <div>
+        <dt><Activity size={15} aria-hidden="true" /> Running rate</dt>
+        <dd>{stellarAmount(terms.rateBaseUnits)} <span>MOCKUSDC / second</span></dd>
+      </div>
+      <div>
+        <dt><Clock3 size={15} aria-hidden="true" /> Time limit</dt>
+        <dd>{terms.maxSeconds} <span>seconds</span></dd>
+      </div>
+      {Number.isSafeInteger(deposit) && deposit > 0 && <div>
+        <dt><Wallet size={15} aria-hidden="true" /> Channel reserve</dt>
+        <dd>{stellarAmount(deposit)} <span>MOCKUSDC</span></dd>
+      </div>}
+    </dl>}
+  </div>
 }
 
 function HostingRuntimeDetails({ runtime, busy, terms, deposit }) {
