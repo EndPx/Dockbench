@@ -167,8 +167,12 @@ func runWorkloadWorker() error {
 	if err = w.reap(ctx, true); err != nil {
 		return err
 	}
+	reapInterval := 15 * time.Second
+	if w.hostingRegistry {
+		reapInterval = 2 * time.Second
+	}
 	go func() {
-		for range time.NewTicker(15 * time.Second).C {
+		for range time.NewTicker(reapInterval).C {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			if err := w.reap(ctx, false); err != nil {
 				log.Print("workload cleanup: ", err)

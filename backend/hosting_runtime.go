@@ -84,13 +84,19 @@ func (w *workloadWorker) observeHosting(ctx context.Context, key, name string, r
 	if err := json.Unmarshal(raw, &status); err != nil {
 		return run, err
 	}
-	if status.Running && run.State == "running" {
+	if status.Running && run.State == "running" && time.Now().Before(run.ReadyAt.Add(hostingLimitSeconds*time.Second)) {
 		return run, nil
 	}
 	if status.Running {
-		// The worker restarted before a readiness record was committed.
 		if _, err := w.docker(ctx, "stop", "--time", "1", name); err != nil {
 			return run, err
+		}
+		raw, err = w.docker(ctx, "inspect", "--format", "{{json .State}}", name)
+		if err != nil {
+			return run, err
+		}
+		if err = json.Unmarshal(raw, &status); err != nil || status.Running || status.FinishedAt.IsZero() {
+			return run, errors.New("hosting stop could not be confirmed")
 		}
 	}
 	switch run.State {
