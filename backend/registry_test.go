@@ -138,7 +138,7 @@ func testRegistryClient(server *httptest.Server) *registryClient {
 }
 
 func TestRegistryResolvePinDigest(t *testing.T) {
-	config := []byte(`{"architecture":"amd64","os":"linux","config":{"ExposedPorts":{"8080/tcp":{},"53/udp":{}}}}`)
+	config := []byte(`{"architecture":"amd64","os":"linux","config":{"ExposedPorts":{"8080/tcp":{},"8443/tcp":{},"53/udp":{}},"Env":["HTTP_PORT=8080","HTTPS_PORT=8443"]}}`)
 	configDigest := sha256.Sum256(config)
 	configHex := "sha256:" + hex.EncodeToString(configDigest[:])
 	manifest := manifestFor(configHex, 1024, 2)
@@ -161,20 +161,25 @@ func TestRegistryResolvePinDigest(t *testing.T) {
 	}
 }
 
-func TestSingleExposedTCPPort(t *testing.T) {
+func TestImageHTTPPort(t *testing.T) {
 	for _, test := range []struct {
 		name  string
 		ports map[string]json.RawMessage
+		env   []string
 		want  int
 	}{
-		{"missing", nil, 0},
-		{"udp only", map[string]json.RawMessage{"53/udp": nil}, 0},
-		{"multiple TCP ports", map[string]json.RawMessage{"80/tcp": nil, "8080/tcp": nil}, 0},
-		{"deduplicated", map[string]json.RawMessage{"80/tcp": nil, "80": nil}, 80},
-		{"invalid port", map[string]json.RawMessage{"65536/tcp": nil}, 0},
+		{"missing", nil, nil, 0},
+		{"udp only", map[string]json.RawMessage{"53/udp": nil}, []string{"HTTP_PORT=53"}, 0},
+		{"multiple TCP ports", map[string]json.RawMessage{"8080/tcp": nil, "8443/tcp": nil}, []string{"HTTPS_PORT=8443"}, 0},
+		{"explicit HTTP port", map[string]json.RawMessage{"8080/tcp": nil, "8443/tcp": nil}, []string{"HTTP_PORT=8080", "HTTPS_PORT=8443"}, 8080},
+		{"unexposed HTTP port", map[string]json.RawMessage{"8080/tcp": nil, "8443/tcp": nil}, []string{"HTTP_PORT=80"}, 0},
+		{"conflicting HTTP ports", map[string]json.RawMessage{"8080/tcp": nil, "8443/tcp": nil}, []string{"HTTP_PORT=8080", "HTTP_PORT=8443"}, 0},
+		{"invalid HTTP port", map[string]json.RawMessage{"8080/tcp": nil, "8443/tcp": nil}, []string{"HTTP_PORT=invalid"}, 0},
+		{"deduplicated", map[string]json.RawMessage{"80/tcp": nil, "80": nil}, nil, 80},
+		{"invalid port", map[string]json.RawMessage{"65536/tcp": nil}, nil, 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if got := singleExposedTCPPort(test.ports); got != test.want {
+			if got := imageHTTPPort(test.ports, test.env); got != test.want {
 				t.Fatalf("port = %d; want %d", got, test.want)
 			}
 		})

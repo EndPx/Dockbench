@@ -172,8 +172,8 @@ type resolvedImage struct {
 	ExposedTCPPort int
 }
 
-func singleExposedTCPPort(ports map[string]json.RawMessage) int {
-	selected := 0
+func imageHTTPPort(ports map[string]json.RawMessage, env []string) int {
+	exposed := make(map[int]struct{})
 	for key := range ports {
 		value, protocol, explicit := strings.Cut(key, "/")
 		if explicit && protocol != "tcp" {
@@ -183,12 +183,27 @@ func singleExposedTCPPort(ports map[string]json.RawMessage) int {
 		if err != nil || port < 1 || port > 65535 {
 			continue
 		}
-		if selected != 0 && selected != port {
+		exposed[port] = struct{}{}
+	}
+	if len(exposed) == 1 {
+		for port := range exposed {
+			return port
+		}
+	}
+
+	hint := 0
+	for _, entry := range env {
+		value, found := strings.CutPrefix(entry, "HTTP_PORT=")
+		if !found {
+			continue
+		}
+		port, err := strconv.Atoi(value)
+		if _, ok := exposed[port]; err != nil || !ok || (hint != 0 && hint != port) {
 			return 0
 		}
-		selected = port
+		hint = port
 	}
-	return selected
+	return hint
 }
 
 type ociDescriptor struct {
@@ -310,6 +325,7 @@ func (c *registryClient) Resolve(ctx context.Context, ref publicImageRef) (resol
 		Config       struct {
 			Volumes      map[string]json.RawMessage `json:"Volumes"`
 			ExposedPorts map[string]json.RawMessage `json:"ExposedPorts"`
+			Env          []string                   `json:"Env"`
 		} `json:"config"`
 	}
 	if err := json.Unmarshal(config, &configDoc); err != nil {
@@ -328,7 +344,7 @@ func (c *registryClient) Resolve(ctx context.Context, ref publicImageRef) (resol
 		Digest:         manifestDigest,
 		Layers:         len(doc.Layers),
 		Size:           total + doc.Config.Size,
-		ExposedTCPPort: singleExposedTCPPort(configDoc.Config.ExposedPorts),
+		ExposedTCPPort: imageHTTPPort(configDoc.Config.ExposedPorts, configDoc.Config.Env),
 	}, nil
 }
 

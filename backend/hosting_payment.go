@@ -196,7 +196,7 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 			if input.Port == 0 {
 				input.Port = resolved.ExposedTCPPort
 				if input.Port == 0 {
-					problem(w, 400, "The image does not declare a single TCP port. Enter the internal HTTP port to continue.", "HOSTING_HTTP_PORT_REQUIRED")
+					problem(w, 400, "Dockbench could not determine the image's HTTP port. Enter the internal HTTP port to continue.", "HOSTING_HTTP_PORT_REQUIRED")
 					return
 				}
 			}
