@@ -138,7 +138,7 @@ func testRegistryClient(server *httptest.Server) *registryClient {
 }
 
 func TestRegistryResolvePinDigest(t *testing.T) {
-	config := []byte(`{"architecture":"amd64","os":"linux","config":{}}`)
+	config := []byte(`{"architecture":"amd64","os":"linux","config":{"ExposedPorts":{"8080/tcp":{},"53/udp":{}}}}`)
 	configDigest := sha256.Sum256(config)
 	configHex := "sha256:" + hex.EncodeToString(configDigest[:])
 	manifest := manifestFor(configHex, 1024, 2)
@@ -155,6 +155,29 @@ func TestRegistryResolvePinDigest(t *testing.T) {
 	}
 	if resolved.Layers != 2 || resolved.Size != 2048+71 {
 		t.Fatalf("unexpected size: %+v", resolved)
+	}
+	if resolved.ExposedTCPPort != 8080 {
+		t.Fatalf("expected exposed TCP port 8080, got %d", resolved.ExposedTCPPort)
+	}
+}
+
+func TestSingleExposedTCPPort(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		ports map[string]json.RawMessage
+		want  int
+	}{
+		{"missing", nil, 0},
+		{"udp only", map[string]json.RawMessage{"53/udp": nil}, 0},
+		{"multiple TCP ports", map[string]json.RawMessage{"80/tcp": nil, "8080/tcp": nil}, 0},
+		{"deduplicated", map[string]json.RawMessage{"80/tcp": nil, "80": nil}, 80},
+		{"invalid port", map[string]json.RawMessage{"65536/tcp": nil}, 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := singleExposedTCPPort(test.ports); got != test.want {
+				t.Fatalf("port = %d; want %d", got, test.want)
+			}
+		})
 	}
 }
 

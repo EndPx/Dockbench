@@ -168,8 +168,12 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 			return
 		}
 		if input != (workloadInput{}) {
-			if h.registry == nil || input.Port < 1 || input.Port > 65535 {
-				problem(w, 400, "Public registry hosting requires an HTTP port from 1 to 65535.")
+			if h.registry == nil {
+				problem(w, 400, "Public registry hosting is unavailable.")
+				return
+			}
+			if input.Port < 0 || input.Port > 65535 {
+				problem(w, 400, "Enter an internal HTTP port from 1 to 65535.")
 				return
 			}
 			ref, err := parsePublicImageReference(input.Image)
@@ -188,6 +192,13 @@ func (a *app) hostingRuntime(w http.ResponseWriter, r *http.Request, uid string)
 					hostingActionError(w, err)
 				}
 				return
+			}
+			if input.Port == 0 {
+				input.Port = resolved.ExposedTCPPort
+				if input.Port == 0 {
+					problem(w, 400, "The image does not declare a single TCP port. Enter the internal HTTP port to continue.", "HOSTING_HTTP_PORT_REQUIRED")
+					return
+				}
 			}
 			input.Image = resolved.Ref
 		}

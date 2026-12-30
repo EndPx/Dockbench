@@ -55,6 +55,7 @@ function useStellarApi(apiBase) {
       if (path === '/session/start') {
         const data = await response.json().catch(() => null)
         if (typeof data?.error === 'string') failure.message = data.error
+        failure.code = data?.code
       }
       throw failure
     }
@@ -94,7 +95,8 @@ function StellarChat({ apiBase, hosting = false }) {
   const [prompt, setPrompt] = useState('')
   const [runtimeRecord, setRuntime] = useState(null)
   const [hostingImage, setHostingImage] = useState('')
-  const [hostingPort, setHostingPort] = useState('80')
+  const [hostingPort, setHostingPort] = useState('')
+  const [needsHostingPort, setNeedsHostingPort] = useState(false)
   const [replies, setReplies] = useState([])
   const [needsReplay, setNeedsReplay] = useState(false)
   const lastRequest = useRef(null)
@@ -380,10 +382,21 @@ function StellarChat({ apiBase, hosting = false }) {
   const canPrepare = !processing && wallet === currentQuote?.payer && hasBudget && config?.acceptNew === true
   const retry = lastRequest.current?.scope === scope ? lastRequest.current : null
   const registryHosting = hosting && config?.hosting?.registry === true
-  const validHostingPort = /^\d+$/.test(hostingPort) && Number(hostingPort) > 0 && Number(hostingPort) <= 65535
+  const hostingPortRequired = config?.hosting?.autoPort !== true || needsHostingPort
+  const validHostingPort = hostingPort === ''
+    ? !hostingPortRequired
+    : /^\d+$/.test(hostingPort) && Number(hostingPort) > 0 && Number(hostingPort) <= 65535
   const startContainer = (body = {}) => action('start', async () => {
-    setRuntime({ scope, data: await call('/session/start', { body, timeout: 115_000 }) })
+    try {
+      setRuntime({ scope, data: await call('/session/start', { body, timeout: 115_000 }) })
+    } catch (failure) {
+      if (failure.code === 'HOSTING_HTTP_PORT_REQUIRED') setNeedsHostingPort(true)
+      throw failure
+    }
   })
+  const hostingPortInput = <label>Internal HTTP port<input value={hostingPort} onChange={event => setHostingPort(event.target.value)}
+    inputMode="numeric" type="number" min="1" max="65535" disabled={!!busy || processing} required={hostingPortRequired}
+    placeholder={hostingPortRequired ? 'e.g. 8080' : 'Detect automatically'} /></label>
   const canStartContainer = hosting && stage === 'open' && !processing && !waitingRefund && config?.acceptNew && runtime?.state === 'idle'
   const titleId = hosting ? 'container-hosting-title' : 'stellar-chat-title'
   const hostingDeposit = Number(session?.data?.deposit || session?.data?.budgetBaseUnits || reserveAmount)
@@ -426,14 +439,19 @@ function StellarChat({ apiBase, hosting = false }) {
     {registryHosting && (!runtime || runtime.state === 'idle' || stage === 'close') && <form onSubmit={event => {
       event.preventDefault()
       if (canStartContainer && hostingImage.trim() && validHostingPort) {
-        startContainer({ image: hostingImage.trim(), port: Number(hostingPort) })
+        startContainer({ image: hostingImage.trim(), ...(hostingPort && { port: Number(hostingPort) }) })
       }
     }}>
-      <label>Public registry image<input value={hostingImage} onChange={event => setHostingImage(event.target.value)}
-        placeholder="docker.io/traefik/whoami:v1.11.0" maxLength={255} disabled={!!busy || processing} required /></label>
-      <label>HTTP port<input value={hostingPort} onChange={event => setHostingPort(event.target.value)}
-        inputMode="numeric" type="number" min="1" max="65535" disabled={!!busy || processing} required /></label>
-      <small>Use a Linux amd64 image from Docker Hub, GHCR, or Quay. Open a Stellar Testnet channel before deploying.</small>
+      <label>Public registry image<input value={hostingImage} onChange={event => {
+        setHostingImage(event.target.value)
+        setHostingPort('')
+        setNeedsHostingPort(false)
+      }} placeholder="docker.io/traefik/whoami:v1.11.0" maxLength={255} disabled={!!busy || processing} required /></label>
+      <small>Use a public Linux amd64 image from Docker Hub, GHCR, or Quay. Open a Stellar Testnet channel before deploying.</small>
+      {hostingPortRequired ? hostingPortInput : <details>
+        <summary>Set internal port manually</summary>
+        {hostingPortInput}
+      </details>}
       {canStartContainer && <button className="primary" type="submit" disabled={!!busy || !hostingImage.trim() || !validHostingPort}>Deploy image</button>}
     </form>}
     <div className="stellar-chat-actions">

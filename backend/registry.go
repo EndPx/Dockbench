@@ -163,12 +163,32 @@ func newRegistryClient(maxBytes int64, maxLayers int) *registryClient {
 }
 
 type resolvedImage struct {
-	Ref        string
-	Host       string
-	Repository string
-	Digest     string
-	Layers     int
-	Size       int64
+	Ref            string
+	Host           string
+	Repository     string
+	Digest         string
+	Layers         int
+	Size           int64
+	ExposedTCPPort int
+}
+
+func singleExposedTCPPort(ports map[string]json.RawMessage) int {
+	selected := 0
+	for key := range ports {
+		value, protocol, explicit := strings.Cut(key, "/")
+		if explicit && protocol != "tcp" {
+			continue
+		}
+		port, err := strconv.Atoi(value)
+		if err != nil || port < 1 || port > 65535 {
+			continue
+		}
+		if selected != 0 && selected != port {
+			return 0
+		}
+		selected = port
+	}
+	return selected
 }
 
 type ociDescriptor struct {
@@ -288,7 +308,8 @@ func (c *registryClient) Resolve(ctx context.Context, ref publicImageRef) (resol
 		Architecture string `json:"architecture"`
 		OS           string `json:"os"`
 		Config       struct {
-			Volumes map[string]json.RawMessage `json:"Volumes"`
+			Volumes      map[string]json.RawMessage `json:"Volumes"`
+			ExposedPorts map[string]json.RawMessage `json:"ExposedPorts"`
 		} `json:"config"`
 	}
 	if err := json.Unmarshal(config, &configDoc); err != nil {
@@ -301,12 +322,13 @@ func (c *registryClient) Resolve(ctx context.Context, ref publicImageRef) (resol
 		return resolvedImage{}, resolveProblem(400, "IMAGE_UNSUPPORTED", "Images that declare volumes are not supported.")
 	}
 	return resolvedImage{
-		Ref:        ref.Pinned(manifestDigest),
-		Host:       ref.Host,
-		Repository: ref.Repository,
-		Digest:     manifestDigest,
-		Layers:     len(doc.Layers),
-		Size:       total + doc.Config.Size,
+		Ref:            ref.Pinned(manifestDigest),
+		Host:           ref.Host,
+		Repository:     ref.Repository,
+		Digest:         manifestDigest,
+		Layers:         len(doc.Layers),
+		Size:           total + doc.Config.Size,
+		ExposedTCPPort: singleExposedTCPPort(configDoc.Config.ExposedPorts),
 	}, nil
 }
 
