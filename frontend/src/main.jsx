@@ -426,6 +426,11 @@ const aiPaymentSteps = [
   [BarChart3, 'Track request usage', 'See the model, input tokens, output tokens, and charge in Usage.'],
   [CircleCheck, 'Close and settle', 'Verify the provider payout and the refund of the unused reserve in the Testnet receipt.'],
 ]
+const mppPaymentSteps = [
+  [Wallet, 'Fund a channel', 'Fund a separate channel for each service with Dockbench-issued MOCKUSDC on Stellar Testnet.'],
+  [Activity, 'Meter usage', 'Hosting is measured by running seconds. AI Router is measured by input and output tokens.'],
+  [CircleCheck, 'Close and settle', 'The provider receives the usage charge and the unused funds return to your wallet.'],
+]
 const themeOptions = [['system', 'Use system theme', Monitor], ['light', 'Use light theme', Sun], ['dark', 'Use dark theme', Moon]]
 
 function PublicHeader({ signedIn, authMode, submissionLanding }) {
@@ -723,6 +728,47 @@ function LandingScreenshot({ image, theme, lazy = false }) {
   </picture>
 }
 
+function LandingSteps({ steps }) {
+  return <ol className="landing-steps" role="list">
+    {steps.map(([Icon, title, description]) => <li key={title}>
+      <span className="landing-step-icon" aria-hidden="true"><Icon size={17} /></span>
+      <div>
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+    </li>)}
+  </ol>
+}
+
+function LandingPayments() {
+  return <section className="landing-mpp landing-reveal" id="mpp-payments" aria-labelledby="landing-mpp-title">
+    <header className="landing-mpp-heading">
+      <div>
+        <h2 id="landing-mpp-title">How MPP payments work</h2>
+        <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses Stellar MPP Session for Container Hosting and AI Router.</p>
+      </div>
+      <nav className="landing-mpp-links" aria-label="MPP resources">
+        <a href="https://stripe.com/blog/machine-payments-protocol">MPP announcement <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide">Stellar MPP Session guide <ExternalLink size={14} aria-hidden="true" /></a>
+      </nav>
+    </header>
+    <LandingSteps steps={mppPaymentSteps} />
+    <article className="landing-mpp-receipt" aria-labelledby="landing-mpp-receipt-title">
+      <header>
+        <h3 id="landing-mpp-receipt-title">Recorded Hosting settlement</h3>
+        <a className="button" href="https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f">
+          View Testnet transaction <ExternalLink size={14} aria-hidden="true" />
+        </a>
+      </header>
+      <dl>
+        <div><dt>Billable runtime</dt><dd>71 <small>seconds</small></dd></div>
+        <div><dt>Usage charge</dt><dd>0.0008217 <small>MOCKUSDC</small></dd></div>
+        <div><dt>Refund to wallet</dt><dd>0.0291783 <small>MOCKUSDC</small></dd></div>
+      </dl>
+    </article>
+  </section>
+}
+
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   const landingRef = useRef(null)
   const headline = submission ? 'Pay per token for AI and per second for containers.' : 'Run containers and AI in one workspace.'
@@ -815,12 +861,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <p>Use AI Router to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.</p>
           <a href={dockbenchRepository + '#run-a-metered-ai-request'}>Read the AI walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
-        <div className="landing-ai-steps">
-          {aiPaymentSteps.map(([Icon, title, description]) => <article key={title}>
-            <span><Icon size={17} aria-hidden="true" /></span>
-            <div><h3>{title}</h3><p>{description}</p></div>
-          </article>)}
-        </div>
+        <LandingSteps steps={aiPaymentSteps} />
       </section> : <section className="capabilities landing-reveal" aria-labelledby="landing-ai-title">
         <h2 id="landing-ai-title">AI usage you can check</h2>
         <div className="capability-grid">
@@ -829,19 +870,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Review payments</h3><p>Check token usage and Stellar Testnet receipts in Usage.</p></article>
         </div>
       </section>}
-      {submission && <section className="landing-mpp landing-reveal" id="mpp-payments" aria-labelledby="landing-mpp-title">
-        <h2 id="landing-mpp-title">How MPP payments work</h2>
-        <div className="landing-mpp-copy">
-          <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP).</p>
-          <p>Dockbench uses Stellar MPP Session for both services, with separate channels funded in Dockbench-issued MOCKUSDC on Stellar Testnet. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet.</p>
-          <p>In a recorded Hosting run, 71 billable seconds cost 0.0008217 MOCKUSDC and the wallet got 0.0291783 MOCKUSDC back.</p>
-          <div className="landing-mpp-links">
-            <a href="https://stripe.com/blog/machine-payments-protocol">MPP announcement <ExternalLink size={14} aria-hidden="true" /></a>
-            <a href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide">Stellar MPP Session guide <ExternalLink size={14} aria-hidden="true" /></a>
-            <a href="https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f">Hosting Testnet settlement <ExternalLink size={14} aria-hidden="true" /></a>
-          </div>
-        </div>
-      </section>}
+      {submission && <LandingPayments />}
       <TechnologyStrip publicImages={publicImages} submission={submission} />
       <section className="landing-end landing-reveal">
         {submission ? <div className="submission-cta-copy">
