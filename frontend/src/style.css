@@ -589,7 +589,7 @@ textarea { resize: vertical; }
 .landing-footer nav { display: flex; flex-wrap: wrap; gap: 10px 17px; }
 .landing-footer nav strong { flex-basis: 100%; }
 .landing-footer nav a { color: var(--muted); }
-.landing-submission :is(.landing-feature, .landing-end, .landing-technology) h2, .landing-ai-section h2 { font: 400 clamp(1.75rem, 3vw, 2.6rem)/1.18 var(--submission-display-font, "Funnel Display"), sans-serif; }
+.landing-submission :is(.landing-feature, .landing-end, .landing-technology, .landing-mpp) h2, .landing-ai-section h2 { font: 400 clamp(1.75rem, 3vw, 2.6rem)/1.18 var(--submission-display-font, "Funnel Display"), sans-serif; }
 .landing-submission .landing-feature { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 78px); padding-block: 0 clamp(52px, 7vw, 90px); }
 .submission-kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--inset); color: var(--accent); font-size: .76rem; font-weight: 600; text-transform: uppercase; }
 .submission-feature-copy h2, .landing-ai-section h2 { margin-top: 21px; }
@@ -608,6 +608,20 @@ textarea { resize: vertical; }
 .landing-ai-steps article > span { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border-radius: 50%; }
 .landing-ai-steps h3 { font-weight: 500; }
 .landing-ai-steps p { margin-top: 2px; font-size: .89rem; }
+.landing-mpp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: clamp(15px, 4vw, 54px);
+  margin-top: clamp(28px, 5vw, 64px);
+  padding-block: clamp(23px, 4vw, 45px);
+  border-block: 1px solid var(--line);
+  scroll-margin-block-start: 116px;
+}
+.landing-mpp-copy { display: grid; gap: 13px; max-width: 64ch; color: var(--muted); }
+.landing-mpp-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.landing-mpp-links a { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-underline-offset: 3px; }
+.landing-mpp-links svg { flex-shrink: 0; }
 .landing-submission .landing-technology { padding: clamp(44px, 6vw, 76px) 0; text-align: center; }
 .landing-submission .landing-technology h2 { margin-bottom: 26px; font-size: clamp(1.4rem, 2.5vw, 2rem); }
 .landing-submission .landing-workflow-track { min-width: 0; animation-name: dockbench-technology-slide; }

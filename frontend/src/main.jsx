@@ -648,6 +648,7 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding }) {
       <nav aria-label="Resources">
         <strong>Resources</strong>
         <a href={dockbenchGuide}>Demo guide <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href="#mpp-payments">How MPP works</a>
         <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
       </nav>
     </div>
@@ -809,6 +810,17 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <article><Sparkles size={22} aria-hidden="true" /><h3>Compare models</h3><p>Try the available models in Playground.</p></article>
           <article><KeyRound size={22} aria-hidden="true" /><h3>Connect via API</h3><p>Create a Dockbench API key to call the AI endpoint.</p></article>
           <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Review payments</h3><p>Check token usage and Stellar Testnet receipts in Usage.</p></article>
+        </div>
+      </section>}
+      {submission && <section className="landing-mpp landing-reveal" id="mpp-payments" aria-labelledby="landing-mpp-title">
+        <h2 id="landing-mpp-title">How MPP payments work</h2>
+        <div className="landing-mpp-copy">
+          <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard that lets software pay for services.</p>
+          <p>Dockbench uses MPP Session on Stellar Testnet. Fund a separate channel with MOCKUSDC for Container Hosting or AI Router. When you close it, the provider receives the charge for the seconds or tokens you used, and your wallet receives the unused funds.</p>
+          <div className="landing-mpp-links">
+            <a href="https://stripe.com/blog/machine-payments-protocol">MPP announcement <ExternalLink size={14} aria-hidden="true" /></a>
+            <a href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide">Stellar MPP Session guide <ExternalLink size={14} aria-hidden="true" /></a>
+          </div>
         </div>
       </section>}
       <TechnologyStrip publicImages={publicImages} submission={submission} />
