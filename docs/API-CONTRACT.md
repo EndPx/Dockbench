@@ -1,65 +1,73 @@
 # Dockbench API contract
 
-[OpenAPI 3.1.1 specification](./openapi.json) · [Production ERD](./ERD.md) · [Container Hosting runbook](./CONTAINER-HOSTING-MPP.md) · [AI sandbox-credit reference](./AI-WORKSPACE.md)
+[OpenAPI 3.1.1 specification](./openapi.json) · [Production ERD](./ERD.md) · [Container Hosting runbook](./CONTAINER-HOSTING-MPP.md)
 
-This reference describes the live API at `https://dockbench.endpx.workers.dev`. The AI gateway and Container Hosting share a Go repository and an InstaBox VPS. Each product has a gateway and a payment process. Hosting also has an isolated container runtime. Both gateways use the existing Dockbench account and session stores. AI and Hosting store their payment sessions, receipts, and journals in separate payment stores.
-
-Both products use the same Stellar payment-channel Wasm. Each funded session has its own contract address, deposit, and voucher state. The backend meters token usage for AI and whole running seconds for Hosting. The channel settles the signed amount to the merchant and returns the unused deposit.
+This reference describes the live API at `https://dockbench.endpx.workers.dev`. AI Router and Container Hosting use separate Stellar MPP Session channels and payment records. Each channel has its own contract address, reserve, and voucher state. Settlement pays the provider for metered use and returns the unused reserve to the funding wallet.
 
 ## Choose a route and credential
 
 | Request | Authentication |
 | --- | --- |
-| `GET /v1/models` and credit-funded `POST /v1/chat/completions` | Dockbench API key as `Authorization: Bearer …` |
-| Stellar-funded `POST /v1/chat/completions` | A Privy bearer token linked to the account that opened the AI channel |
-| Credit-funded `POST /api/ai/playground` | The first-party Dockbench session cookie |
-| Stellar-funded `POST /api/ai/playground` | Dockbench session cookie and its linked Privy bearer token |
+| `GET /v1/models` | Dockbench API key as `Authorization: Bearer …` |
+| `POST /v1/chat/completions` | Dockbench API key as `Authorization: Bearer …` and the linked Privy token as `Dockbench-Privy-Token` |
+| `POST /api/ai/playground` | Dockbench session cookie and the linked Privy bearer token |
 | `GET /api/ai/stellar/config` or `GET /api/hosting/stellar/config` | Dockbench session cookie |
-| Other requests under `/api/ai/stellar` or `/api/hosting/stellar` | Dockbench session cookie and its linked Privy bearer token |
+| Other requests under `/api/ai/stellar` or `/api/hosting/stellar` | Dockbench session cookie and the linked Privy bearer token |
 
-The browser gets its cookie from Dockbench's Privy sign-in flow. It sends the canonical `Origin` on dashboard POSTs. The `/v1/chat/completions` route works with bearer authentication alone and can be called from a server without an `Origin` header. The Hosting gateway currently admits the approved canary account and returns `404` for another signed-in account.
+Privy sign-in creates the dashboard session. Dashboard POST requests use the Dockbench origin. Server clients can call `/v1/chat/completions` with the listed headers. Both completion routes require `Dockbench-Payment: stellar-testnet-mockusdc`. For Hosting, read `/api/hosting/stellar/config` to check access and `acceptNew` before funding a channel.
 
 ## Payment session lifecycle
 
-Use `/api/ai/stellar` for AI or `/api/hosting/stellar` for compute as the prefix for the steps below. A payment session belongs to one account, one verified wallet, and one product.
+Use the `/api/ai/stellar` prefix for AI or `/api/hosting/stellar` for Hosting. A session belongs to one account, one wallet, and one product.
 
-1. Read `GET /config`, `GET /session`, and `GET /session/quote`. The quote returns the payer, available balance, and permitted budget in integer base units. Hosting clients also apply `hosting.reserveLimitBaseUnits` from config. One MOCKUSDC is 10,000,000 base units.
-2. Start `POST /session/open` with `{"network":"stellar:testnet","asset":"MOCKUSDC","budgetBaseUnits":100000}` for a 0.01 MOCKUSDC reserve. Poll `GET /session/consent` while the open request is in progress. A `404` there can mean an approval has yet to arrive.
-3. Validate each pending envelope against the displayed recipient, wallet, network, operation, budget, fee, and expiry. Submit `{sessionId,digest,signature}` to `POST /session/consent`. The API returns `202` when the submission is accepted. Confirm `stage: "open"` from `GET /session` before spending on the product. XLM network fees are separate from the MOCKUSDC reserve.
-4. Use the service as described below. Then call `POST /session/close` with `{}` and read the returned state. A settled session has `stage: "close"` and a `data.closeHash`. Read `GET /settlements` for the durable receipt. For pagination, send the returned `nextCursor` as `?before=...` until it is empty.
-5. To open a new channel, send the current settled `sessionId` to `POST /session/next`. The previous receipt stays in history.
+1. Read `GET /config`, `GET /session`, and `GET /session/quote`. The quote gives the payer, balance, and budget in base units. One MOCKUSDC is 10,000,000 base units. Use the product config and available balance to choose a reserve.
+2. Call `POST /session/open` with `network: "stellar:testnet"`, `asset: "MOCKUSDC"`, and an integer `budgetBaseUnits`. The current Hosting reserve range is **208,333 to 300,000 base units**. Poll `GET /session/consent` while the open request is active.
+3. Check the displayed wallet, network, operation, recipient, reserve, fees, and expiry before approving. Send `{sessionId,digest,signature}` to `POST /session/consent`. Confirm `stage: "open"` in `GET /session`. The wallet shows Testnet XLM fees separately.
+4. Use the service, then send `POST /session/close` with `{}`. A settled session has `stage: "close"` and a `data.closeHash`. Read `GET /settlements` for the saved receipt. Send `?before=<nextCursor>` for the next page.
+5. To start another channel, send the settled `sessionId` to `POST /session/next`. The previous receipt stays in history.
 
-A funded channel with no billable work follows the owner-approved refund flow. When close returns `data.recovery: "waiting-ledger"`, continue checking the session until `currentLedger` reaches `refundEligibleLedger`. Call close again and approve the pending refund operation. The session moves to `close` once the refund is confirmed.
+A funded channel with zero billable usage uses the wallet-approved refund flow. If close returns `data.recovery: "waiting-ledger"`, check the session until `currentLedger` reaches `refundEligibleLedger`. Call close again and approve the pending refund.
 
 ## AI inference
 
-Select `Dockbench-Payment: stellar-testnet-mockusdc` to pay from the current AI channel. Send one user message of up to 1,024 UTF-8 bytes, the model ID from `GET /api/ai/stellar/config`, and an `Idempotency-Key` of 16–64 characters from `[A-Za-z0-9_-]`. The response includes token counts and `dockbench_payment` with the charge, channel address, and receipt. Models and rates are served by config. The current Stellar model charges 11 base units per input token and 37 per output token.
+Open a funded AI channel for the account. Use one user message up to 1,024 UTF-8 bytes and a public model ID from `GET /v1/models`. Send an `Idempotency-Key` with 16 to 64 letters, digits, underscores, or hyphens. The response includes input and output token counts and `dockbench_payment` with the charge, channel, and payment receipt. Use the AI model catalog to check rates before sending a request.
 
 ```bash
-curl https://dockbench.endpx.workers.dev/v1/chat/completions \
-  -H "Authorization: Bearer $PRIVY_TOKEN" \
+curl --fail-with-body https://dockbench.endpx.workers.dev/v1/chat/completions \
+  -H "Authorization: Bearer $DOCKBENCH_API_KEY" \
+  -H "Dockbench-Privy-Token: $DOCKBENCH_PRIVY_TOKEN" \
   -H 'Content-Type: application/json' \
   -H 'Dockbench-Payment: stellar-testnet-mockusdc' \
-  -H 'Idempotency-Key: hosting-docs-ai-example-01' \
-  --data '{"model":"@cf/ibm-granite/granite-4.0-h-micro","messages":[{"role":"user","content":"Explain container readiness in one sentence."}],"stream":false}'
+  -H 'Idempotency-Key: judge-inference-0001' \
+  --data '{"model":"qwen-coder","messages":[{"role":"user","content":"Explain container readiness in one sentence."}],"stream":false}'
 ```
 
-Use the same key, model, and message to recover an unconfirmed response. Reusing the same key for different content or a different payment mode can return `409`. A successful replay keeps the original charge. When available after close, the replay includes `dockbench_payment.closeHash`.
-
-For sandbox billing, omit the payment header or send `sandbox-credit`. The request accepts up to 32 text messages, a system message only in the first position, and up to 3,000 UTF-8 bytes across message content. The final message is from the user. The credit route accepts an optional idempotency key of 1–128 printable non-space ASCII characters. Both payment modes return non-streaming responses.
+Retry an unconfirmed request with the same key, model, and message. Reusing the key for different content can return `409`. A replay keeps the original charge and can include `dockbench_payment.closeHash` once the channel settles.
 
 ## Container Hosting
 
-After the hosting channel opens, send `POST /api/hosting/stellar/session/start` with `{}`. The canary runs the preloaded QA image and admits one active workload. Read `GET /api/hosting/stellar/session/runtime` for `state`, readiness time, billable seconds, and the signed HTTPS `preview` URL while the workload runs.
+Open a funded Hosting channel. Send `POST /api/hosting/stellar/session/start` with the public image reference.
 
-The current rate is **1,000 base units per whole running second**. The **45-second limit** stops the workload. Metering starts at successful HTTP readiness and ends when the container stops. A failed launch creates no voucher. Send `POST /api/hosting/stellar/session/close` with `{}` to stop and settle, or settle after automatic stop. Retrying start reuses the runtime record. Retrying close after settlement returns the same receipt.
+```json
+{
+  "image": "docker.io/jmalloc/echo-server@sha256:570755f0da89771405f3e1012f7bcca1f7ee8797d6e53ba09f7c8754da65a5a4"
+}
+```
 
-The production smoke test reserved 0.01 MOCKUSDC, measured two billable seconds, paid 0.0002 MOCKUSDC, and refunded 0.0098 MOCKUSDC. The settlement appears under Container Hosting in Usage. [Verified Stellar Testnet settlement](https://stellar.expert/explorer/testnet/tx/843b2a98cd9feeee34e5208ebf2e1737b49b407de617bcf0b57717d32aaa5bbe)
+Dockbench accepts public Linux amd64 images from Docker Hub, GHCR, and Quay. Port detection uses the image metadata. If it returns `HOSTING_HTTP_PORT_REQUIRED`, retry with the explicit internal HTTP port in `port`. Read `GET /api/hosting/stellar/session/runtime` for the state, selected port, billable seconds, and signed HTTPS preview. The pilot permits one active container at a time.
+
+Hosting charges **1 MOCKUSDC per 24 hours**, prorated by whole running seconds. For a new channel, calculate the charge as `floor(seconds * hosting.dailyRateBaseUnits / 86400)`. The limit is **1,800 seconds**, and the maximum runtime charge is **208,333 base units**. Read `dailyRateBaseUnits` and `maxSeconds` from config for this tariff.
+
+Billing starts after the HTTP readiness check and stops at container termination. A failed start leaves the unused reserve eligible for the refund flow. Use `POST /api/hosting/stellar/session/close` to stop and settle, or settle after the runtime limit stops the container. Start retries return the existing runtime record. Close retries return the existing settlement.
+
+The production walkthrough ran for 71 billable seconds. The channel paid 0.0008217 MOCKUSDC and returned 0.0291783 MOCKUSDC. The QA run covers the 1,800-second boundary. [Testnet settlement](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f) · [Runtime QA](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
 
 ## Read errors and recover
 
-- `401` means the route requires a valid credential. `403` can indicate a failed origin, identity, or signature check.
-- `409` indicates a state conflict, changed quote, in-progress operation, or a request key bound to different input. Read the current session or replay the original AI request as appropriate.
-- `410` means a pending approval expired. Fetch the new state before signing again.
-- `429` means a request quota or API key budget was reached.
-- `502` or `503` can indicate an unconfirmed action or an unavailable service. Reconcile the existing session or request before starting another.
+- `401` means the request needs a valid credential. `403` can indicate an origin, identity, or signature mismatch.
+- `402` on an AI completion means it needs the Stellar payment selection and a funded channel.
+- `404` can mean a product is unavailable for the current account or a pending approval has not appeared.
+- `409` can mean the quote changed, the session is busy, admission is paused, or a request key already belongs to another payload. Check the current session before retrying.
+- `410` means an approval expired. Fetch the current approval before signing.
+- `429` means a request limit was reached.
+- `502` or `503` can indicate an unconfirmed action or an unavailable service. Reconcile the existing request before starting another.

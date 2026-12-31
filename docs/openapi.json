@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Dockbench AI Router and Container Hosting API",
-    "version": "2026-12-29",
-    "description": "Contract for the active InstaBox release. Browser payment sessions are owner-scoped and both products use Stellar Testnet MOCKUSDC. Hosting is an approved-account canary for a pinned HTTP image."
+    "version": "2026-12-31",
+    "description": "Production Dockbench API for AI Router and Container Hosting. Each product uses a separate owner-scoped payment channel funded with MOCKUSDC on Stellar Testnet."
   },
   "servers": [
     {
@@ -514,7 +514,7 @@
             "$ref": "#/components/responses/Status503"
           }
         },
-        "description": "The model list is shared metadata. The hosting meter is specified by hosting.rateBaseUnits and hosting.maxSeconds."
+        "description": "Read registry availability, automatic port detection, the daily tariff, runtime limit, and reserve limits. acceptNew indicates whether the pilot is accepting new work."
       }
     },
     "/api/hosting/stellar/session/quote": {
@@ -557,7 +557,7 @@
             "$ref": "#/components/responses/Status502"
           }
         },
-        "description": "Choose an open budget up to the smaller of the quoted budget and hosting.reserveLimitBaseUnits from config."
+        "description": "Choose a reserve that covers hosting runtime. Use the quote and the minimum and maximum reserve from Hosting config."
       }
     },
     "/api/hosting/stellar/session": {
@@ -630,7 +630,7 @@
               "example": {
                 "network": "stellar:testnet",
                 "asset": "MOCKUSDC",
-                "budgetBaseUnits": 100000
+                "budgetBaseUnits": 300000
               }
             }
           }
@@ -991,7 +991,7 @@
         "tags": [
           "Container Hosting"
         ],
-        "summary": "Start the pinned QA container",
+        "summary": "Start a public HTTP image",
         "security": [
           {
             "DashboardSession": [],
@@ -1008,9 +1008,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EmptyBody"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HostingImageStart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/EmptyBody"
+                  }
+                ]
               },
-              "example": {}
+              "example": {
+                "image": "docker.io/jmalloc/echo-server@sha256:570755f0da89771405f3e1012f7bcca1f7ee8797d6e53ba09f7c8754da65a5a4"
+              }
             }
           }
         },
@@ -1044,7 +1053,7 @@
             "$ref": "#/components/responses/Status502"
           }
         },
-        "description": "An open funded channel is required. Repeating start for the same session returns its original runtime record. The 45-second limit stops the container, then close settles the accrued seconds."
+        "description": "Open and fund a Hosting channel first. Send image and omit port for automatic detection. If port detection fails, the API returns HOSTING_HTTP_PORT_REQUIRED and accepts an explicit internal HTTP port. An empty object selects the bundled demo when available. A repeat start returns the existing runtime record. Use close to stop and settle, or settle after the 1,800-second runtime limit stops the container."
       }
     },
     "/v1/models": {
@@ -1091,13 +1100,11 @@
         "summary": "Create a non-streaming AI completion",
         "security": [
           {
-            "DockbenchKey": []
-          },
-          {
-            "PrivyBearer": []
+            "DockbenchKey": [],
+            "DockbenchPrivyToken": []
           }
         ],
-        "description": "Sandbox credits use a Dockbench API key. Selecting Stellar uses a linked Privy bearer token, a funded AI session, and a stable idempotency key. The API route does not need a dashboard cookie.",
+        "description": "Send a Dockbench API key as the Authorization bearer and the current Privy token as Dockbench-Privy-Token. Open an AI channel for the same account and use a stable idempotency key. Server clients can use this route without a dashboard cookie.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Payment"
@@ -1111,46 +1118,28 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompletionRequest"
+                "$ref": "#/components/schemas/StellarCompletionRequest"
               },
-              "examples": {
-                "Sandbox credits": {
-                  "summary": "Text request billed to sandbox credits",
-                  "value": {
-                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
-                    "messages": [
-                      {
-                        "role": "user",
-                        "content": "What is 12 plus 9?"
-                      }
-                    ],
-                    "stream": false
+              "example": {
+                "model": "qwen-coder",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Give one sentence about container readiness."
                   }
-                },
-                "Stellar Testnet": {
-                  "summary": "One message using the model from AI Stellar config",
-                  "value": {
-                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
-                    "messages": [
-                      {
-                        "role": "user",
-                        "content": "Give one sentence about container readiness."
-                      }
-                    ],
-                    "stream": false
-                  }
-                }
+                ],
+                "stream": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Completed inference, including dockbench_payment for Stellar.",
+            "description": "Completed inference with the metered usage and Stellar payment receipt.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OpenAICompletion"
+                  "$ref": "#/components/schemas/StellarCompletion"
                 }
               }
             },
@@ -1181,6 +1170,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Status401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Status402"
           },
           "403": {
             "$ref": "#/components/responses/Status403"
@@ -1218,14 +1210,11 @@
         "summary": "Create a non-streaming AI completion",
         "security": [
           {
-            "DashboardSession": []
-          },
-          {
             "DashboardSession": [],
             "PrivyBearer": []
           }
         ],
-        "description": "Sandbox credits use the dashboard cookie. Selecting Stellar requires the dashboard cookie plus its linked Privy token, a funded AI session, and a stable idempotency key.",
+        "description": "Use the dashboard session cookie, the linked Privy bearer token, and a funded AI channel. Reuse the same idempotency key when retrying a request.",
         "parameters": [
           {
             "$ref": "#/components/parameters/Payment"
@@ -1242,53 +1231,28 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompletionRequest"
+                "$ref": "#/components/schemas/StellarCompletionRequest"
               },
-              "examples": {
-                "Sandbox credits": {
-                  "summary": "Text request billed to sandbox credits",
-                  "value": {
-                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
-                    "messages": [
-                      {
-                        "role": "user",
-                        "content": "What is 12 plus 9?"
-                      }
-                    ],
-                    "stream": false
+              "example": {
+                "model": "qwen-coder",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Give one sentence about container readiness."
                   }
-                },
-                "Stellar Testnet": {
-                  "summary": "One message using the model from AI Stellar config",
-                  "value": {
-                    "model": "@cf/ibm-granite/granite-4.0-h-micro",
-                    "messages": [
-                      {
-                        "role": "user",
-                        "content": "Give one sentence about container readiness."
-                      }
-                    ],
-                    "stream": false
-                  }
-                }
+                ],
+                "stream": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Completed inference, including dockbench_payment for Stellar.",
+            "description": "Completed inference with the metered usage and Stellar payment receipt.",
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/PlaygroundCredits"
-                    },
-                    {
-                      "$ref": "#/components/schemas/StellarCompletion"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/StellarCompletion"
                 }
               }
             },
@@ -1319,6 +1283,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Status401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Status402"
           },
           "403": {
             "$ref": "#/components/responses/Status403"
@@ -1365,7 +1332,13 @@
       "DockbenchKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Dockbench API key issued in Dashboard → API Keys. Use for sandbox-credit API calls."
+        "description": "Dockbench API key issued under API Keys in the dashboard."
+      },
+      "DockbenchPrivyToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Dockbench-Privy-Token",
+        "description": "Current Privy access token linked to the same Dockbench account as the API key."
       }
     },
     "parameters": {
@@ -1390,25 +1363,23 @@
       "Payment": {
         "in": "header",
         "name": "Dockbench-Payment",
-        "description": "Omit or send sandbox-credit for sandbox billing. Select stellar-testnet-mockusdc for a funded AI channel.",
+        "required": true,
+        "description": "Select payment from the funded Stellar Testnet AI channel.",
         "schema": {
           "type": "string",
-          "enum": [
-            "sandbox-credit",
-            "stellar-testnet-mockusdc"
-          ],
-          "default": "sandbox-credit"
+          "const": "stellar-testnet-mockusdc"
         }
       },
       "IdempotencyKey": {
         "in": "header",
         "name": "Idempotency-Key",
-        "description": "Required for Stellar and must match [A-Za-z0-9_-]{16,64}. Credits accept an optional 1–128 printable ASCII character key without spaces.",
+        "required": true,
+        "description": "Use one key for a request and its retries.",
         "schema": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[!-~]+$"
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]{16,64}$"
         }
       }
     },
@@ -1546,11 +1517,13 @@
           },
           "minBudgetBaseUnits": {
             "type": "integer",
-            "const": 59264
+            "minimum": 59264,
+            "maximum": 10000000
           },
           "maxBudgetBaseUnits": {
             "type": "integer",
-            "const": 10000000
+            "minimum": 59264,
+            "maximum": 10000000
           }
         },
         "required": [
@@ -1602,15 +1575,18 @@
           },
           "budgetBaseUnits": {
             "type": "integer",
-            "const": 10000000
+            "minimum": 0,
+            "maximum": 10000000
           },
           "minBudgetBaseUnits": {
             "type": "integer",
-            "const": 59264
+            "minimum": 0,
+            "maximum": 10000000
           },
           "maxBudgetBaseUnits": {
             "type": "integer",
-            "const": 10000000
+            "minimum": 0,
+            "maximum": 10000000
           },
           "acceptNew": {
             "type": "boolean"
@@ -1638,21 +1614,35 @@
         "properties": {
           "maxSeconds": {
             "type": "integer",
-            "const": 45
+            "const": 1800
           },
-          "rateBaseUnits": {
+          "dailyRateBaseUnits": {
             "type": "integer",
-            "const": 1000
+            "const": 10000000,
+            "description": "New sessions charge 1 MOCKUSDC per 24 hours, prorated per running second and rounded down."
           },
           "reserveLimitBaseUnits": {
             "type": "integer",
-            "const": 100000
+            "const": 300000
+          },
+          "registry": {
+            "type": "boolean"
+          },
+          "autoPort": {
+            "type": "boolean"
+          },
+          "rateBaseUnits": {
+            "type": "integer",
+            "deprecated": true,
+            "description": "Historical per-second tariff field. Use dailyRateBaseUnits for new channels."
           }
         },
         "required": [
           "maxSeconds",
-          "rateBaseUnits",
-          "reserveLimitBaseUnits"
+          "dailyRateBaseUnits",
+          "reserveLimitBaseUnits",
+          "registry",
+          "autoPort"
         ]
       },
       "HostingConfig": {
@@ -1665,6 +1655,18 @@
             "properties": {
               "hosting": {
                 "$ref": "#/components/schemas/HostingTerms"
+              },
+              "budgetBaseUnits": {
+                "type": "integer",
+                "const": 300000
+              },
+              "minBudgetBaseUnits": {
+                "type": "integer",
+                "const": 208333
+              },
+              "maxBudgetBaseUnits": {
+                "type": "integer",
+                "const": 300000
               }
             },
             "required": [
@@ -1707,8 +1709,8 @@
             "properties": {
               "budgetBaseUnits": {
                 "type": "integer",
-                "minimum": 59264,
-                "maximum": 100000
+                "minimum": 208333,
+                "maximum": 300000
               }
             }
           }
@@ -2026,12 +2028,24 @@
           "seconds": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 45
+            "maximum": 1800
           },
           "preview": {
             "type": "string",
             "format": "uri",
             "description": "Short-lived signed URL on the separate HTTPS preview origin. Use the URL as returned without forwarding the dashboard cookie."
+          },
+          "image": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "chargeBaseUnits": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -2252,61 +2266,6 @@
           }
         ]
       },
-      "PlaygroundCredits": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "finishReason": {
-            "type": "string"
-          },
-          "reply": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string"
-          },
-          "model": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id"
-            ]
-          },
-          "usage": {
-            "$ref": "#/components/schemas/TokenUsage"
-          },
-          "costSubcredits": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "balance": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "balanceSubcredits": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "reply",
-          "model",
-          "usage",
-          "costSubcredits"
-        ]
-      },
       "ModelList": {
         "type": "object",
         "properties": {
@@ -2347,6 +2306,26 @@
           "object",
           "data"
         ]
+      },
+      "HostingImageStart": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tagged or digest-pinned public Linux amd64 image from docker.io, ghcr.io, or quay.io."
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535,
+            "description": "Internal HTTP port. Omit or use zero for automatic detection."
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "additionalProperties": false
       }
     },
     "responses": {
@@ -2449,6 +2428,9 @@
             }
           }
         }
+      },
+      "Status402": {
+        "description": "A funded Stellar Testnet channel and the Stellar payment header are required."
       }
     }
   }
