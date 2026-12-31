@@ -15,6 +15,7 @@ import { WorkspaceHeaderMenus } from './workspace-header'
 import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace'
 import { Turnstile } from './turnstile'
 import { DashboardSkeleton, Skeleton } from './dashboard-skeleton'
+import TextRevealFAQs from './components/ui/text-reveal-faqs'
 import './style.css'
 import './dockbench-design.css'
 import './ai-dashboard.css'
@@ -697,6 +698,7 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding, authP
         <strong>Resources</strong>
         <a href={dockbenchGuide}>Demo guide <ExternalLink size={14} aria-hidden="true" /></a>
         <a href={sectionPrefix + '#mpp-payments'}>How MPP works</a>
+        <a href={sectionPrefix + '#landing-faq'}>FAQ</a>
         <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
       </nav>
     </div>
@@ -895,6 +897,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       </section>}
       {submission && <LandingPayments />}
       <TechnologyStrip publicImages={publicImages} submission={submission} />
+      {submission && <TextRevealFAQs />}
       <section className="landing-end landing-reveal">
         {submission ? <div className="submission-cta-copy">
           <Brand />
