@@ -25,8 +25,8 @@ packages, model files, runtime binaries and contract WASM are external
 to the archive. Keep the original LICENSE, NOTICE and attribution
 files of any third-party material that is later redistributed.
 
-Captured Dockbench screenshots are held separately as local review evidence
-and remain outside the code license. Public screenshot distribution and
-clearance of third-party marks, assets or other materials are pending.
-SumoPod reviewer materials and application/provider logos are excluded
-from this snapshot.
+The archived review snapshot kept its screenshots in a separate evidence
+package. The public repository includes Dockbench dashboard screenshots
+under frontend/public/assets/dockbench/. The landing footer credits the
+layout adapted from SumoPod. The bundled Inter and Funnel Display fonts
+have separate license files under frontend/public/assets/submission/fonts/.
