@@ -11,7 +11,9 @@ Dockbench is a workspace for developers who run short-lived HTTP services and AI
 - **Container Hosting** runs public Linux amd64 images from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and meters running seconds once the private preview is ready.
 - **AI Router** runs models such as Qwen Coder and Granite in Chat or through the OpenAI-compatible API. Check input tokens, output tokens, and the charge in Usage.
 
-Each service uses its own Machine Payments Protocol (MPP) channel on Stellar Testnet. Fund the channel with Dockbench-issued MOCKUSDC. When you close the channel, the provider receives the usage charge and the funding wallet receives the unused reserve.
+Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard for programmatic payments. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol)
+
+Dockbench uses the MPP `session` intent on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 - [Live demo](https://dockbench.endpx.workers.dev/)
 - [Public GitHub repository](https://github.com/EndPx/Dockbench) and [run guide](../../README.md)
