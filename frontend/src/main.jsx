@@ -283,7 +283,7 @@ function App() {
     return <Landing health={health} publicImages={session?.imagePublic === true} signedIn={Boolean(user)} theme={theme} onThemeChange={setTheme} />
   }
 
-  if (!user) return <AuthPage privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme}
+  if (!user) return <AuthPage privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme} onThemeChange={setTheme}
     onSubmit={submitAuth} onGoogle={submitGoogle} onSendEmailCode={sendEmailCode} onVerifyEmailCode={verifyEmailCode}
     onResetError={() => setError('')} onRetry={() => connect()} />
 
@@ -429,18 +429,35 @@ const aiPaymentSteps = [
 const themeOptions = [['system', 'Use system theme', Monitor], ['light', 'Use light theme', Sun], ['dark', 'Use dark theme', Moon]]
 
 function PublicHeader({ signedIn, authMode, submissionLanding }) {
-  return <header className="landing-header">
-    <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
-    <nav aria-label="Public navigation">
-      {submissionLanding
-        ? <a className="submission-docs" href={dockbenchGuide} target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
-        : <a href="/#capabilities">Capabilities</a>}
-      {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
-        <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
-        {(!unifiedPrivyLogin || submissionLanding) && <a className="button primary" href={accountEntry} aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>}
-      </>}
-    </nav>
-  </header>
+  const top = useRef(null)
+
+  useEffect(() => {
+    const marker = top.current
+    const layout = marker?.parentElement
+    if (!layout || !('IntersectionObserver' in window)) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      layout.dataset.scrolled = String(!entry.isIntersecting)
+    })
+    observer.observe(marker)
+    return () => observer.disconnect()
+  }, [])
+
+  return <>
+    <div className="landing-top" ref={top} aria-hidden="true" />
+    <header className="landing-header">
+      <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
+      <nav aria-label="Public navigation">
+        {submissionLanding
+          ? <a className="submission-docs" href={dockbenchGuide} target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
+          : <a href="/#capabilities">Capabilities</a>}
+        {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
+          <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
+          {(!unifiedPrivyLogin || submissionLanding) && <a className="button primary" href={accountEntry} aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>}
+        </>}
+      </nav>
+    </header>
+  </>
 }
 
 const googleRedirectMessages = new Map([
@@ -448,7 +465,7 @@ const googleRedirectMessages = new Map([
   ['email-in-use', 'An account already uses this email. Sign in with its original method.'],
 ])
 
-function PrivyModalLogin() {
+function PrivyModalLogin({ autoOpen }) {
   const container = useRef(null)
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -458,10 +475,10 @@ function PrivyModalLogin() {
     const modulePath = import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE
     if (!modulePath) return
     import(/* @vite-ignore */ (attempt ? modulePath + "?retry=" + attempt : modulePath)).then(({ mountPrivyLogin }) => {
-      if (!cancelled) dispose = mountPrivyLogin(container.current)
+      if (!cancelled) dispose = mountPrivyLogin(container.current, { autoOpen })
     }).catch(() => { if (!cancelled) setFailed(true) })
     return () => { cancelled = true; dispose?.() }
-  }, [attempt])
+  }, [attempt, autoOpen])
   return <>
     <div ref={container} aria-label="Privy sign-in" />
     {failed && <><p role="alert">Could not load Privy sign-in.</p><button type="button" onClick={() => {
@@ -471,7 +488,7 @@ function PrivyModalLogin() {
   </>
 }
 
-function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSubmit, onGoogle, onSendEmailCode, onVerifyEmailCode, onResetError, onRetry }) {
+function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onThemeChange, onSubmit, onGoogle, onSendEmailCode, onVerifyEmailCode, onResetError, onRetry }) {
   const [registration, setRegistration] = useState(null)
   const [settingPassword, setSettingPassword] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -479,7 +496,9 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
   const [usePassword, setUsePassword] = useState(false)
   const [codeSent, setCodeSent] = useState(false)
   const [emailDraft, setEmailDraft] = useState('')
-  const redirectResult = new URLSearchParams(window.location.search).get('google')
+  const search = new URLSearchParams(window.location.search)
+  const redirectResult = search.get('google')
+  const autoOpenPrivy = unifiedPrivyLogin && window.location.pathname === '/login' && search.get('legacy') !== '1'
   const redirectMessage = mode === 'login' ? googleRedirectMessages.get(redirectResult) : ''
   const googleAvailable = Boolean(session?.supabaseGoogle)
   const registering = mode === 'register'
@@ -545,12 +564,12 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
     resetLoginChallenge()
   }
 
-  return <div className={`landing ${submission ? 'landing-submission' : 'landing-public'} submission-auth-page${registering ? '' : ' auth-login'}${unifiedPrivyLogin ? ' dockbench-signin' : ''}`}>
+  return <div className={`landing ${submission ? 'landing-submission' : 'landing-public'} submission-auth-page${registering ? '' : ' auth-login'}${unifiedPrivyLogin && !submission ? ' dockbench-signin' : ''}`}>
     <a href="#submission-auth-content" className="landing-skip" onClick={(event) => {
       event.preventDefault()
       document.getElementById('submission-auth-content').focus()
     }}>Skip to content</a>
-    <PublicHeader authMode={mode} />
+    <PublicHeader authMode={mode} submissionLanding={Boolean(submission)} />
     <main className="submission-auth-main" id="submission-auth-content" tabIndex={-1}>
 
       <section className="submission-auth-card" aria-labelledby="submission-auth-title">
@@ -558,8 +577,8 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
         <p className="submission-auth-intro">{inlinePrivy ? "Continue with email, Google, or a wallet." : intro}</p>
         <Feedback error={error || redirectMessage} />
         {session ? <>
-          {inlinePrivy && <PrivyModalLogin />}
-          {!unifiedPrivyLogin && (!inlinePrivy || redirectMessage || new URLSearchParams(window.location.search).get('legacy') === '1') && <details className="auth-legacy" open>
+          {inlinePrivy && <PrivyModalLogin autoOpen={autoOpenPrivy} />}
+          {!unifiedPrivyLogin && (!inlinePrivy || redirectMessage || search.get('legacy') === '1') && <details className="auth-legacy" open>
             <summary>{registering ? 'Other sign-up options' : 'Legacy sign-in'}</summary>
           {!settingPassword && !codeSent && <>
             <button type="button" className="submission-auth-google" disabled={busy || !googleAvailable} onClick={onGoogle} aria-describedby={!googleAvailable ? 'submission-google-status' : undefined}>
@@ -603,11 +622,12 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onSub
         </p>}
       </section>
     </main>
-    <PublicFooter />
+    <PublicFooter theme={theme} onThemeChange={onThemeChange} submissionLanding={Boolean(submission)} authPage />
   </div>
 }
 
-function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding }) {
+function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding, authPage }) {
+  const sectionPrefix = authPage ? '/' : ''
   const themeControls = onThemeChange && (
       <div className="submission-theme-switch" role="group" aria-label="Theme">
         {themeOptions.map(([value, label, Icon]) => <button type="button" key={value} aria-label={label} aria-pressed={theme === value} title={label} onClick={() => onThemeChange(value)}><Icon size={15} aria-hidden="true" /></button>)}
@@ -642,13 +662,13 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding }) {
       </div>
       <nav aria-label="Products">
         <strong>Products</strong>
-        <a href="#capabilities">Container Hosting</a>
-        <a href="#landing-ai-title">AI Router</a>
+        <a href={sectionPrefix + '#capabilities'}>Container Hosting</a>
+        <a href={sectionPrefix + '#landing-ai-title'}>AI Router</a>
       </nav>
       <nav aria-label="Resources">
         <strong>Resources</strong>
         <a href={dockbenchGuide}>Demo guide <ExternalLink size={14} aria-hidden="true" /></a>
-        <a href="#mpp-payments">How MPP works</a>
+        <a href={sectionPrefix + '#mpp-payments'}>How MPP works</a>
         <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
       </nav>
     </div>
@@ -711,11 +731,6 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     const landing = landingRef.current
     if (!landing || !('IntersectionObserver' in window)) return
 
-    const navObserver = new IntersectionObserver(([entry]) => {
-      landing.dataset.scrolled = String(!entry.isIntersecting)
-    })
-    navObserver.observe(landing.querySelector('.landing-top'))
-
     const revealObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) {
@@ -732,7 +747,6 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     landing.querySelectorAll('.landing-product, .landing-technology').forEach((section) => motionObserver.observe(section))
 
     return () => {
-      navObserver.disconnect()
       revealObserver.disconnect()
       motionObserver.disconnect()
     }
@@ -740,7 +754,6 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
 
   return <div className={submission ? 'landing landing-submission' : 'landing landing-public dockbench-home'} ref={landingRef}>
     <a href="#landing-content" className="landing-skip">Skip to content</a>
-    <div className="landing-top" aria-hidden="true" />
     <PublicHeader signedIn={signedIn} submissionLanding={Boolean(submission)} />
     <main id="landing-content" tabIndex={-1}>
       <section className="landing-hero" aria-labelledby="landing-title">

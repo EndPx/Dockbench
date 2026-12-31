@@ -14,11 +14,12 @@ const loginConfig = {
   },
 }
 
-function PrivyLogin() {
+function PrivyLogin({ autoOpen }) {
   const { ready, authenticated, getAccessToken, logout } = usePrivy()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
+  const openedOnLoad = useRef(false)
   const automaticAttempt = useRef(false)
   const pending = useRef(false)
 
@@ -70,6 +71,12 @@ function PrivyLogin() {
     }
   }, [ready, authenticated, exchange])
 
+  useEffect(() => {
+    if (!autoOpen || !ready || authenticated || openedOnLoad.current) return
+    openedOnLoad.current = true
+    login()
+  }, [autoOpen, ready, authenticated, login])
+
   function signIn(event) {
     event.preventDefault()
     if (!ready || pending.current) return
@@ -100,8 +107,8 @@ function PrivyLogin() {
   </form>
 }
 
-export function mountPrivyLogin(node) {
+export function mountPrivyLogin(node, { autoOpen = false } = {}) {
   const root = createRoot(node)
-  root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={loginConfig}><PrivyLogin /></PrivyProvider>)
+  root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={loginConfig}><PrivyLogin autoOpen={autoOpen} /></PrivyProvider>)
   return () => root.unmount()
 }
