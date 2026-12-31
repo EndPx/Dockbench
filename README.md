@@ -2,14 +2,14 @@
 
 Deploy containers and run AI with usage-based payments.
 
-Dockbench is a workspace for developers who run short-lived HTTP services and AI workloads.
+Dockbench is for developers building AI tools or testing a short-lived HTTP service. A developer can deploy a public test image, inspect its preview, and call an AI model to help diagnose the result. Each service produces a receipt for the resources the job used.
 
 - **Container Hosting** runs public Linux amd64 images from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and meters running seconds once the private preview is ready.
 - **AI Router** runs models such as Qwen Coder and Granite in Chat or through the OpenAI-compatible API. Check input tokens, output tokens, and the charge in Usage.
 
 Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard for programmatic payments. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol)
 
-Dockbench uses the MPP `session` intent on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+Dockbench uses Stellar MPP Session payment channels on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 - [Live Dockbench](https://dockbench.endpx.workers.dev/)
 - [Container Hosting in Apps](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
@@ -17,6 +17,12 @@ Dockbench uses the MPP `session` intent on Stellar Testnet. Container Hosting an
 - [Replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
 
 ![Dockbench Overview with the Stellar wallet, AI usage, and Container Hosting](frontend/public/assets/dockbench/workspace-dark.png)
+
+## Verify a recorded run
+
+Open the [production receipts](#verified-production-receipts) and compare each Testnet transaction with its payout and refund in the table. For a local read-only check of a recorded AI session, follow the [receipt replay guide](docs/stellar-judge/RUN.md#verify-the-recorded-run).
+
+Dockbench's AI Router follows Stellar's Pay per token idea. Container Hosting applies the same payment model to time spent running a container. [Stellar Full Orbit ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas)
 
 ## Try the live demo
 
@@ -34,7 +40,7 @@ Dockbench uses the MPP `session` intent on Stellar Testnet. Container Hosting an
 docker.io/jmalloc/echo-server@sha256:570755f0da89771405f3e1012f7bcca1f7ee8797d6e53ba09f7c8754da65a5a4
 ```
 
-The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole seconds after the preview is ready. The runtime limit is **30 minutes**, so the maximum runtime charge is **0.0208333 MOCKUSDC**. The channel reserve is capped at **0.03 MOCKUSDC**. The wallet shows Testnet XLM network fees separately. [Image and runtime limits](docs/CONTAINER-HOSTING-MPP.md)
+The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole seconds after the preview is ready. The runtime limit is **30 minutes**, so the maximum runtime charge is **0.0208333 MOCKUSDC**. Open a reserve between **0.0208333 and 0.03 MOCKUSDC** for this pilot. The wallet shows Testnet XLM network fees separately. [Image and runtime limits](docs/CONTAINER-HOSTING-MPP.md)
 
 ### Run a metered AI request
 
@@ -42,7 +48,7 @@ The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole seconds
 2. Send a prompt and open **Usage** to check the model, token counts, and charge.
 3. Return to **Chat** and select **Close and settle**. Open the receipt to verify the payout and refund.
 
-For the API workflow, open **AI Quick Start** in the dashboard. The examples below include both browser Chat and API calls that settled on Stellar Testnet.
+For the API workflow, open **AI Quick Start** in the dashboard. The public API uses a Dockbench API key and the linked Privy token. The browser Chat and API examples below both settled on Stellar Testnet. [API contract](docs/API-CONTRACT.md#ai-inference)
 
 ## Verified production receipts
 

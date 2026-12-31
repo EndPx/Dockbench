@@ -13,24 +13,36 @@ Dockbench is a workspace for developers who run short-lived HTTP services and AI
 
 Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard for programmatic payments. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol)
 
-Dockbench uses the MPP `session` intent on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+Dockbench uses Stellar MPP Session payment channels on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 - [Live demo](https://dockbench.endpx.workers.dev/)
 - [Public GitHub repository](https://github.com/EndPx/Dockbench) and [run guide](../../README.md)
 - [Dockbench Overview screenshot](../../frontend/public/assets/dockbench/workspace-dark.png)
 - [MOCKUSDC issuer on Stellar Testnet](https://stellar.expert/explorer/testnet/account/GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI)
 
+## Why this fits Full Orbit
+
+Stellar's Pay per token idea calls for metered AI inference over MPP payment channels. AI Router implements that flow with per-token billing and a confirmed settlement. Container Hosting applies the same channel model to HTTP services, where the bill depends on runtime after the preview is ready. [Official Full Orbit ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas)
+
+## First users and validation
+
+The first users are developers testing a containerized integration or building a tool that calls an AI model. One example is a developer who deploys a temporary HTTP endpoint for a smoke test and asks an AI model to interpret the response. Dockbench gives them a separate usage receipt for each service and returns the unused reserve when each channel closes.
+
+A newly created QA account used the production UI to fund a wallet, deploy a public image with automatic port detection, open its preview, and settle. That earlier run used the pilot tariff in effect at the time. The table below shows the current tariff in a later run. The public evidence covers QA use and Testnet settlement. Repeat use by external users remains unmeasured. [New-account settlement](https://stellar.expert/explorer/testnet/tx/b1bd94f49ec464459985372c276fb47c112f2b045f64988003dfeabe10444aa6)
+
 ## Judge walkthrough
+
+For a read-only review, open the [three settlement transactions](#on-chain-evidence) and compare the MOCKUSDC transfers with the table. The [receipt replay guide](RUN.md#verify-the-recorded-run) also checks a recorded inference against public Testnet data. For an interactive review, use the live steps below.
 
 1. Open [Dockbench](https://dockbench.endpx.workers.dev/) and select **Try Dockbench**. Sign in with Privy.
 2. Open **Faucet**, activate the Stellar Testnet wallet, and approve the MOCKUSDC trustline. Claim the Testnet grant.
-3. In **Apps**, paste the image reference from the [Container Hosting walkthrough](../../README.md#deploy-a-public-image). Use **Prepare channel** and review the reserve before approving the Testnet transactions.
+3. In **Apps**, paste the image reference from the [Container Hosting walkthrough](../../README.md#deploy-a-public-image). Select **Check session** if prompted. Use **Prepare channel** and approve the Testnet transactions after reviewing the reserve.
 4. Select **Deploy image**. Once the container is ready, select **Open container preview**. Select **Stop and settle** when finished.
 5. Open **View Testnet settlement** and compare the runtime charge, provider payout, and refund with the ledger transaction.
 6. In **Chat**, choose **Qwen Coder** and prepare a separate AI channel. Send a prompt and check input and output token counts in **Usage**.
 7. Return to **Chat** and select **Close and settle**. Open the AI receipt to verify the payout and refund. For the API workflow, use **AI Quick Start**.
 
-The hosting pilot has a 30-minute runtime limit. The recorded live hosting test ran for 71 seconds and ended using **Stop and settle**. The [CI run](https://github.com/EndPx/Dockbench/actions/runs/52760648171) tests the 1,800-second boundary. [Hosting runtime release](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950)
+The hosting pilot charges 1 MOCKUSDC per 24 hours, prorated per running second, and stops at 1,800 seconds. The recorded browser run stopped manually after 71 billable seconds. The [QA run](https://github.com/EndPx/Dockbench/actions/runs/52760648171) checks the 1,800-second boundary. [Hosting release](https://github.com/EndPx/Dockbench/commit/834b0d9d2b5b51a9b34d94cbf437aa5ed9375b72) · [API contract](../API-CONTRACT.md#container-hosting)
 
 ## On-chain evidence
 
@@ -57,9 +69,9 @@ Check the [license](../../LICENSE) and [notices](../../NOTICE) against the files
 
 | Criterion | Points | Evidence in this entry |
 | --- | ---: | --- |
-| Working product | 30 | The live walkthrough reaches a preview, a model response, and confirmed Testnet settlements. |
-| Innovation | 25 | The same MPP payment model supports token-metered AI and time-metered containers. Each service keeps its own payment channel. |
-| Market fit | 25 | The intended users are developers who run intermittent AI and container jobs and need to verify the cost of each job. |
-| Code quality | 20 | The repository contains the runtime, metering, consent, and receipt logic. The README links the source and cloud checks. |
+| Working product | 30 | Follow the live walkthrough or verify the recorded Hosting, Chat, and API settlements on the ledger. |
+| Innovation | 25 | AI Router implements Stellar's Pay per token idea. Container Hosting applies the same payment model to measured runtime. |
+| Market fit | 25 | The first use case is a developer running a temporary HTTP integration test and asking a model to interpret the result. QA demonstrates the workflow and ledger receipts. |
+| Code quality | 20 | The repo separates runtime, metering, consent, and receipt verification. The API contract documents public image input, the current tariff, and the credentials for Testnet AI calls. |
 
 The top ten eligible projects receive prizes. A tie goes to the project with the higher Working Product score. The rules publish no fixed score that guarantees a prize. [Judging and prizes](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) · [Official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)
