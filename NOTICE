@@ -30,3 +30,12 @@ package. The public repository includes Dockbench dashboard screenshots
 under frontend/public/assets/dockbench/. The landing footer credits the
 layout adapted from SumoPod. The bundled Inter and Funnel Display fonts
 have separate license files under frontend/public/assets/submission/fonts/.
+
+README brand assets:
+- Stellar logos (black and white) from the Stellar Brand Resource Hub.
+  https://stellar.org/brand-resources
+  "Stellar" is a trademark of the Stellar Development Foundation. All rights reserved.
+  This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation.
+  https://stellar.org/brand-policy
+- Privy brandmarks from the Privy Brand Guidelines.
+  https://www.privy.io/brand-guidelines

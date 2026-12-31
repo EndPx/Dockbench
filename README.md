@@ -15,11 +15,21 @@
 
 ### How payments work
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brands/stellar-white.png">
+  <img src="docs/assets/brands/stellar-black.png" alt="Stellar" width="108">
+</picture>
+
 Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses **Stellar MPP Session** for both services, with separate channels funded in **Dockbench-issued MOCKUSDC on Stellar Testnet**. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet.
 
 [Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 ### Try it on Stellar Testnet
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brands/privy-white.svg">
+  <img src="docs/assets/brands/privy-black.svg" alt="Privy" width="88">
+</picture>
 
 1. **Sign in with Privy.** Open Faucet, activate your Testnet wallet, and claim MOCKUSDC.
 2. **Open a channel.** Deploy an image in [Apps](https://dockbench.endpx.workers.dev/dashboard/apps) or send a prompt in [Chat](https://dockbench.endpx.workers.dev/dashboard/chat).
