@@ -1,27 +1,57 @@
 # Dockbench
 
-Pay per token for AI and per second for containers.
+**Pay per token for AI and per second for containers.**
 
-Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response. Dockbench gives you a place to do both and a separate usage receipt for each job.
+## Run a smoke test. Make sense of the response.
 
-In Container Hosting, paste a public Linux amd64 image from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and opens a private preview. The meter starts when the preview is ready. The pilot charges 1 MOCKUSDC per day, prorated by the running second, for runs of up to 30 minutes.
+**Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response.** Dockbench gives you a place to do both and a separate usage receipt for each job.
 
-Use AI Router to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.
+[Try Dockbench](https://dockbench.endpx.workers.dev/) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
 
-Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses Stellar MPP Session for both services, with separate channels funded in Dockbench-issued MOCKUSDC on Stellar Testnet. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+### What you can do
 
-- [Live Dockbench](https://dockbench.endpx.workers.dev/)
-- [Container Hosting in Apps](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
-- [DoraHacks BUIDL](https://dorahacks.io/build/57754) and [judge walkthrough](docs/stellar-judge/DORAHACKS.md#judge-walkthrough)
-- [Replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
+- **Container Hosting.** Paste a public Linux amd64 image from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and opens a private preview. Metering starts when the preview is ready. The pilot charges **1 MOCKUSDC per day**, prorated by the running second, for runs of up to **30 minutes**.
+- Use **AI Router** to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.
+
+### How payments work
+
+Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses **Stellar MPP Session** for both services, with separate channels funded in **Dockbench-issued MOCKUSDC on Stellar Testnet**. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet.
+
+[Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+
+### Try it on Stellar Testnet
+
+1. **Sign in with Privy.** Open Faucet, activate your Testnet wallet, and claim MOCKUSDC.
+2. **Open a channel.** Deploy an image in [Apps](https://dockbench.endpx.workers.dev/dashboard/apps) or send a prompt in [Chat](https://dockbench.endpx.workers.dev/dashboard/chat).
+3. **Close and settle.** In Apps, select **Stop and settle**. In Chat, select **Close and settle**. Open the receipt to see the payout and refund.
+
+[Follow the detailed live walkthrough](#try-the-live-demo)
+
+### Verify the settlement
+
+In a recorded Hosting run, **71 billable seconds** cost **0.0008217 MOCKUSDC** and the wallet got **0.0291783 MOCKUSDC** back.
+
+#### Verified production receipts
+
+Amounts are in MOCKUSDC. Each link opens a confirmed Stellar Testnet transaction.
+
+| Flow | Metered use | Payout | Refund | Receipt |
+| --- | --- | ---: | ---: | --- |
+| Container Hosting | 71 running seconds | 0.0008217 | 0.0291783 | [Ledger 6523018](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f) |
+| Qwen Coder in Chat | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991059 | [Ledger 6515862](https://stellar.expert/explorer/testnet/tx/96505f5b7640ed203d405842fac641110adf3a6edbff945e91200e2ae5549fb5) |
+| Qwen Coder through the API | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991665 | [Ledger 6515485](https://stellar.expert/explorer/testnet/tx/6c8a9c06f1388727fd7f6965e388d4f1669ffc9f0bf2a936796ced58ed06b12e) |
+
+The hosting test stopped the container from Apps after 71 seconds. CI checks the 1,800-second limit and pricing at that boundary. The per-run receipt shows the actual usage. [Hosting source revision](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950) · [Cloud verification](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
+
+#### Verify a recorded run
+
+For a read-only check, open the transaction links to compare the on-chain payout and refund. You can also [replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run).
+
+### Built with
+
+The Go backend uses PostgreSQL and Redis. Hosting runs on Docker with gVisor, and the React dashboard uses Privy for sign-in.
 
 ![Dockbench Overview with the Stellar wallet, AI usage, and Container Hosting](frontend/public/assets/dockbench/workspace-dark.png)
-
-## Verify a recorded run
-
-Open the [production receipts](#verified-production-receipts) and compare each Testnet transaction with its payout and refund in the table. For a local read-only check of a recorded AI session, follow the [receipt replay guide](docs/stellar-judge/RUN.md#verify-the-recorded-run).
-
-In a recorded Hosting run, 71 billable seconds cost 0.0008217 MOCKUSDC and the wallet got 0.0291783 MOCKUSDC back. [Hosting Testnet settlement](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f)
 
 ## Try the live demo
 
@@ -47,21 +77,7 @@ The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole seconds
 2. Send a prompt and open **Usage** to check the model, token counts, and charge.
 3. Return to **Chat** and select **Close and settle**. Open the receipt to verify the payout and refund.
 
-For the API workflow, open **AI Quick Start** in the dashboard. The public API uses a Dockbench API key and the linked Privy token. The browser Chat and API examples below both settled on Stellar Testnet. [API contract](docs/API-CONTRACT.md#ai-inference)
-
-## Verified production receipts
-
-Amounts are in MOCKUSDC. Each link opens a confirmed Stellar Testnet transaction.
-
-| Flow | Metered use | Payout | Refund | Receipt |
-| --- | --- | ---: | ---: | --- |
-| Container Hosting | 71 running seconds | 0.0008217 | 0.0291783 | [Ledger 6523018](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f) |
-| Qwen Coder in Chat | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991059 | [Ledger 6515862](https://stellar.expert/explorer/testnet/tx/96505f5b7640ed203d405842fac641110adf3a6edbff945e91200e2ae5549fb5) |
-| Qwen Coder through the API | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991665 | [Ledger 6515485](https://stellar.expert/explorer/testnet/tx/6c8a9c06f1388727fd7f6965e388d4f1669ffc9f0bf2a936796ced58ed06b12e) |
-
-The hosting test stopped the container from Apps after 71 seconds. CI checks the 1,800-second limit and pricing at that boundary. The per-run receipt shows the actual usage. [Hosting source revision](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950) · [Cloud verification](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
-
-For a read-only check, open the transaction links or [run the recorded AI receipt verifier](docs/stellar-judge/RUN.md#verify-the-recorded-run). The verifier uses the public Stellar Testnet RPC.
+For the API workflow, open **AI Quick Start** in the dashboard. The public API uses a Dockbench API key and the linked Privy token. The browser Chat and API examples in the [receipts table](#verified-production-receipts) both settled on Stellar Testnet. [API contract](docs/API-CONTRACT.md#ai-inference)
 
 ## How to run locally
 
