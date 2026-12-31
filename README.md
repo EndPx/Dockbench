@@ -1,19 +1,18 @@
 # Dockbench
 
-Deploy containers and run AI with usage-based payments.
+Pay per token for AI and per second for containers.
 
-Dockbench is for developers building AI tools or testing a short-lived HTTP service. A developer can deploy a public test image, inspect its preview, and call an AI model to help diagnose the result. Each service produces a receipt for the resources the job used.
+Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response. Dockbench gives you a place to do both and a separate usage receipt for each job.
 
-- **Container Hosting** runs public Linux amd64 images from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and meters running seconds once the private preview is ready.
-- **AI Router** runs models such as Qwen Coder and Granite in Chat or through the OpenAI-compatible API. Check input tokens, output tokens, and the charge in Usage.
+In Container Hosting, paste a public Linux amd64 image from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and opens a private preview. The meter starts when the preview is ready. The pilot charges 1 MOCKUSDC per day, prorated by the running second, for runs of up to 30 minutes.
 
-Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard for programmatic payments. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol)
+Use AI Router to call Qwen Coder or Granite from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge. This is Dockbench's take on Stellar's Pay per token idea. [Stellar Full Orbit ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas)
 
-Dockbench uses Stellar MPP Session payment channels on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses Stellar MPP Session for both services, with separate channels funded in Dockbench-issued MOCKUSDC on Stellar Testnet. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 - [Live Dockbench](https://dockbench.endpx.workers.dev/)
 - [Container Hosting in Apps](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
-- [Stellar Hacks: Full Orbit submission draft](docs/stellar-judge/DORAHACKS.md)
+- [DoraHacks BUIDL](https://dorahacks.io/build/57754) and [judge walkthrough](docs/stellar-judge/DORAHACKS.md#judge-walkthrough)
 - [Replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
 
 ![Dockbench Overview with the Stellar wallet, AI usage, and Container Hosting](frontend/public/assets/dockbench/workspace-dark.png)
@@ -22,7 +21,7 @@ Dockbench uses Stellar MPP Session payment channels on Stellar Testnet. Containe
 
 Open the [production receipts](#verified-production-receipts) and compare each Testnet transaction with its payout and refund in the table. For a local read-only check of a recorded AI session, follow the [receipt replay guide](docs/stellar-judge/RUN.md#verify-the-recorded-run).
 
-Dockbench's AI Router follows Stellar's Pay per token idea. Container Hosting applies the same payment model to time spent running a container. [Stellar Full Orbit ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas)
+In a recorded Hosting run, 71 billable seconds cost 0.0008217 MOCKUSDC and the wallet got 0.0291783 MOCKUSDC back. [Hosting Testnet settlement](https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f)
 
 ## Try the live demo
 

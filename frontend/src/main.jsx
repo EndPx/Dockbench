@@ -417,9 +417,9 @@ const landingBadges = [
   ['Stellar Testnet', Wallet], ['Container Hosting', Box], ['AI Router', Sparkles],
 ]
 const hostingBenefits = [
-  'Use a public Linux amd64 image from Docker Hub, GHCR, or Quay.',
-  'Dockbench detects the HTTP port for supported images.',
-  'Open a private preview and run for up to 30 minutes during the pilot.',
+  'Dockbench detects the HTTP port for supported images and opens a private preview.',
+  'The meter starts when the preview is ready.',
+  'The pilot charges 1 MOCKUSDC per day, prorated by the running second, for runs of up to 30 minutes.',
 ]
 const aiPaymentSteps = [
   [Wallet, 'Fund an AI channel', 'Review the reserve and approve the channel with your Stellar Testnet wallet.'],
@@ -705,7 +705,7 @@ function LandingScreenshot({ image, theme, lazy = false }) {
 
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   const landingRef = useRef(null)
-  const headline = submission ? 'Deploy containers and run AI with usage-based payments.' : 'Run containers and AI in one workspace.'
+  const headline = submission ? 'Pay per token for AI and per second for containers.' : 'Run containers and AI in one workspace.'
 
   useEffect(() => {
     const landing = landingRef.current
@@ -757,7 +757,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
             </React.Fragment>
           ))}</h1>
           {submission && <p>Container Hosting and AI Router</p>}
-          <p className="lede">{submission ? 'Run HTTP containers from public images and call AI models from chat or an OpenAI-compatible API. Pay for running seconds or model tokens on Stellar Testnet.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
+          <p className="lede">{submission ? 'Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response. Dockbench gives you a place to do both and a separate usage receipt for each job.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
             <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? (signedIn ? 'Open dashboard' : 'Try Dockbench') : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
             {!submission && <a href="#capabilities">Explore the workspace</a>}
@@ -778,7 +778,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         {submission ? <div className="submission-feature-copy">
           <span className="submission-kicker">Container Hosting</span>
           <h2 id="capabilities-title">Deploy from a public container image</h2>
-          <p>Paste an image reference, prepare a Stellar Testnet payment channel, and open a private HTTP preview. Runtime billing starts when the preview is ready.</p>
+          <p>In Container Hosting, paste a public Linux amd64 image from Docker Hub, GHCR, or Quay.</p>
           <ul>{hostingBenefits.map((benefit) => <li key={benefit}><CircleCheck size={17} aria-hidden="true" />{benefit}</li>)}</ul>
         </div> : <div>
           <h2 id="capabilities-title">See what your deployment is doing</h2>
@@ -795,7 +795,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         <div>
           <span className="submission-kicker"><Sparkles size={14} aria-hidden="true" /> AI Router</span>
           <h2 id="landing-ai-title">Run models from chat or your API client</h2>
-          <p>Try Qwen Coder or Granite in Chat, or send a request through the OpenAI-compatible API. AI Router meters input and output tokens in a Stellar Testnet payment channel.</p>
+          <p>Use AI Router to call Qwen Coder or Granite from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge. This is Dockbench's take on Stellar's Pay per token idea.</p>
           <a href={dockbenchRepository + '#run-a-metered-ai-request'}>Read the AI walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <div className="landing-ai-steps">
@@ -815,11 +815,13 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       {submission && <section className="landing-mpp landing-reveal" id="mpp-payments" aria-labelledby="landing-mpp-title">
         <h2 id="landing-mpp-title">How MPP payments work</h2>
         <div className="landing-mpp-copy">
-          <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standard that lets software pay for services.</p>
-          <p>Dockbench uses MPP Session on Stellar Testnet. Fund a separate channel with MOCKUSDC for Container Hosting or AI Router. When you close it, the provider receives the charge for the seconds or tokens you used, and your wallet receives the unused funds.</p>
+          <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP).</p>
+          <p>Dockbench uses Stellar MPP Session for both services, with separate channels funded in Dockbench-issued MOCKUSDC on Stellar Testnet. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet.</p>
+          <p>In a recorded Hosting run, 71 billable seconds cost 0.0008217 MOCKUSDC and the wallet got 0.0291783 MOCKUSDC back.</p>
           <div className="landing-mpp-links">
             <a href="https://stripe.com/blog/machine-payments-protocol">MPP announcement <ExternalLink size={14} aria-hidden="true" /></a>
             <a href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide">Stellar MPP Session guide <ExternalLink size={14} aria-hidden="true" /></a>
+            <a href="https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f">Hosting Testnet settlement <ExternalLink size={14} aria-hidden="true" /></a>
           </div>
         </div>
       </section>}
@@ -828,7 +830,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         {submission ? <div className="submission-cta-copy">
           <Brand />
           <h2>Try Dockbench on Stellar Testnet</h2>
-          <p>Activate your Testnet wallet in Faucet and claim MOCKUSDC. Then deploy an image or send your first prompt.</p>
+          <p>To try a run, sign in with Privy, activate your Testnet wallet in Faucet, and claim MOCKUSDC. Open a channel to deploy an image in Apps or send a prompt in Chat. Close it to see the payout and refund.</p>
           <div className="submission-cta-links">
             {signedIn ? <a href="/dashboard">Dashboard <span aria-hidden="true">↗</span></a> : <>
               <a href={accountEntry}>Get started <span aria-hidden="true">↗</span></a>
