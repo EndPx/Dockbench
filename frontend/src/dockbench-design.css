@@ -17,8 +17,7 @@
 }
 
 .dockbench-site,
-.landing.dockbench-signin,
-.shell.dockbench-workspace {
+.landing.dockbench-signin {
   --canvas: var(--dbx-canvas);
   --rail: var(--dbx-rail);
   --surface: var(--dbx-surface);
