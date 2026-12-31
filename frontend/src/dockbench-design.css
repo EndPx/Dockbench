@@ -303,13 +303,9 @@
   height: 1.5px;
   border-radius: 999px;
   background: currentColor;
-  transition: transform 180ms ease, opacity 140ms ease;
 }
 .dbx-menu-glyph > span:first-child { transform: translateY(-5px); }
 .dbx-menu-glyph > span:last-child { transform: translateY(5px); }
-.menu-toggle[aria-expanded=true] .dbx-menu-glyph > span:first-child { transform: rotate(45deg); }
-.menu-toggle[aria-expanded=true] .dbx-menu-glyph > span:nth-child(2) { opacity: 0; }
-.menu-toggle[aria-expanded=true] .dbx-menu-glyph > span:last-child { transform: rotate(-45deg); }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
   .dockbench-workspace .sidebar {
     transition: opacity 160ms ease, transform 180ms ease, display 180ms allow-discrete;
@@ -323,8 +319,9 @@
     .dockbench-workspace[data-sidebar-open=true] .sidebar { opacity: 0; transform: translateY(-8px); }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .dbx-menu-glyph > span { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .dbx-menu-glyph { transition: transform 150ms ease-out; }
+  .menu-toggle:active .dbx-menu-glyph { transform: scale(.9); }
 }
 
 .dockbench-home {
