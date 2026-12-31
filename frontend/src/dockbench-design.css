@@ -306,19 +306,6 @@
 }
 .dbx-menu-glyph > span:first-child { transform: translateY(-5px); }
 .dbx-menu-glyph > span:last-child { transform: translateY(5px); }
-@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .dockbench-workspace .sidebar {
-    transition: opacity 160ms ease, transform 180ms ease, display 180ms allow-discrete;
-  }
-  .dockbench-workspace[data-sidebar-open=false] .sidebar {
-    opacity: 0;
-    transform: translateY(-8px);
-    visibility: hidden;
-  }
-  @starting-style {
-    .dockbench-workspace[data-sidebar-open=true] .sidebar { opacity: 0; transform: translateY(-8px); }
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .dbx-menu-glyph { transition: transform 150ms ease-out; }
   .menu-toggle:active .dbx-menu-glyph { transform: scale(.9); }

@@ -88,7 +88,8 @@ function App() {
   const [route, setRoute] = useState(() => window.location.pathname)
   const workspaceRoute = dashboardPages.has(route)
   const page = dashboardPages.get(route) ?? 'Overview'
-  const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia(compactWorkspace).matches)
+  const [isCompactWorkspace, setIsCompactWorkspace] = useState(() => window.matchMedia(compactWorkspace).matches)
+  const [sidebarOpen, setSidebarOpen] = useState(!isCompactWorkspace)
   const [deployments, setDeployments] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -110,7 +111,10 @@ function App() {
 
   useEffect(() => {
     const viewport = window.matchMedia(compactWorkspace)
-    const updateSidebar = (event) => setSidebarOpen(!event.matches)
+    const updateSidebar = ({ matches }) => {
+      setIsCompactWorkspace(matches)
+      setSidebarOpen(!matches)
+    }
     viewport.addEventListener('change', updateSidebar)
     return () => viewport.removeEventListener('change', updateSidebar)
   }, [])
@@ -306,24 +310,25 @@ function App() {
           <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />
         </div>
       </header>
-      <aside className="sidebar" id="dashboard-sidebar" onKeyDown={(event) => {
+      <aside className="sidebar" id="dashboard-sidebar" inert={isCompactWorkspace && !sidebarOpen} onKeyDown={(event) => {
         if (event.key === 'Escape') { setSidebarOpen(false); menuToggle.current?.focus() }
       }}>
-        <div className="nav-groups">
-          {workspaceNavigation.map(({ title, pages }) => (
-            <nav key={title} aria-label={title}>
-              <span className="nav-heading">{title}</span>
-              {pages.map(([name, Icon, target]) => (
-                <button key={name} disabled={busy === 'create-key'} aria-label={name} title={sidebarOpen ? undefined : name}
-                  aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
-                  <span className="dbx-nav-icon"><Icon size={17} strokeWidth={1.7} aria-hidden="true" /></span><span className="nav-label">{name}</span>
-                </button>
-              ))}
-            </nav>
-          ))}
-
+        <div className="sidebar-content">
+          <div className="nav-groups">
+            {workspaceNavigation.map(({ title, pages }) => (
+              <nav key={title} aria-label={title}>
+                <span className="nav-heading">{title}</span>
+                {pages.map(([name, Icon, target]) => (
+                  <button key={name} disabled={busy === 'create-key'} aria-label={name} title={sidebarOpen ? undefined : name}
+                    aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
+                    <span className="dbx-nav-icon"><Icon size={17} strokeWidth={1.7} aria-hidden="true" /></span><span className="nav-label">{name}</span>
+                  </button>
+                ))}
+              </nav>
+            ))}
+          </div>
+          <div className="sidebar-bottom"><Runtime health={health} /></div>
         </div>
-        <div className="sidebar-bottom"><Runtime health={health} /></div>
       </aside>
       <div className="workspace">
         <main className={`content${inChat ? ' chat-page' : ''}${inBilling ? ' dbx-billing' : ''}`}>
