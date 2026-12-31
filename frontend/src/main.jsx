@@ -434,7 +434,7 @@ function PublicHeader({ signedIn, authMode, submissionLanding }) {
         : <a href="/#capabilities">Capabilities</a>}
       {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
         <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
-        {!unifiedPrivyLogin && <a className="button primary" href="/register" aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>}
+        {(!unifiedPrivyLogin || submissionLanding) && <a className="button primary" href={accountEntry} aria-current={authMode === 'register' ? 'page' : undefined}>Sign up <span aria-hidden="true">↗</span></a>}
       </>}
     </nav>
   </header>
@@ -749,6 +749,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
               <span className="landing-word" aria-hidden="true"><span style={{ '--word-index': index }}>{word}</span></span>{' '}
             </React.Fragment>
           ))}</h1>
+          {submission && <p>Container Hosting and AI on Stellar Testnet</p>}
           <p className="lede">{submission ? 'Elevate your business with cloud solutions. Experience a seamless interface for managing your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
             <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
