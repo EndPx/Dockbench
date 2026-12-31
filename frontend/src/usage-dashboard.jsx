@@ -4,6 +4,7 @@ import { api } from './api'
 import { downloadCSV } from './api-key-dialogs'
 import { Copy } from './ai-workspace'
 import { RowsPerPage, TableSearch } from './data-controls'
+import { LoadingRows } from './dashboard-skeleton'
 
 const number = value => Number(value ?? 0).toLocaleString()
 const testnetAmount = value => (Number(value ?? 0) / 10_000_000).toFixed(7).replace(/\.?0+$/, '') || '0'
@@ -52,7 +53,8 @@ function Stats({ values }) {
 
 function ReportState({ report, empty, message }) {
   if (report.error) return <p className="feedback error" role="alert">{report.error}</p>
-  return <div className="dbx-report-empty" role="status">{!report.data ? (message ?? 'Loading usage…') : empty}</div>
+  if (!report.data && !message) return <LoadingRows label="Loading usage…" />
+  return <div className="dbx-report-empty" role="status">{report.data ? empty : message}</div>
 }
 
 const headings = ['Requests', 'Input tokens', 'Output tokens', 'MOCKUSDC used']
@@ -83,6 +85,7 @@ export function UsageDashboard({ models }) {
   return <div className="dbx-usage-stack">
     <section className="dbx-report-card dbx-summary-card">
       {summary.error && <p className="feedback error" role="alert">{summary.error}</p>}
+      {!summary.data && !summary.error ? <LoadingRows label="Loading usage summary…" rows={2} /> : <>
       <div className="dbx-summary-row"><h2><Activity size={17} aria-hidden="true" />Last 24 hours</h2>
         <Stats values={summary.data ? [
           ['MOCKUSDC used', testnetAmount(summary.data.recent.costBaseUnits)], ['Input tokens', number(summary.data.recent.input)],
@@ -96,6 +99,7 @@ export function UsageDashboard({ models }) {
           ['Tokens', summary.data ? number(summary.data.all.input + summary.data.all.output) : '—'],
         ]} />
       </div>
+      </>}
     </section>
     <section className="dbx-report-card">
       <div className="dbx-report-head"><h2>Usage by model</h2>
@@ -173,7 +177,7 @@ export function StellarWalletCard({ theme }) {
         <p role="alert">{walletError}</p>
         <button type="button" onClick={() => setRefresh(value => value + 1)}>Retry balance</button>
       </div>
-      : loading ? <p className="dbx-wallet-message" role="status">Checking Privy wallet…</p>
+      : loading ? <LoadingRows label="Checking Privy wallet…" rows={2} />
         : address ? <>
           <dl className="dbx-wallet-details">
             <div>

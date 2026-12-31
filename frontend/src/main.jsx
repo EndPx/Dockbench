@@ -14,6 +14,7 @@ import { SupportWorkspace } from './support-workspace'
 import { WorkspaceHeaderMenus } from './workspace-header'
 import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace'
 import { Turnstile } from './turnstile'
+import { DashboardSkeleton, Skeleton } from './dashboard-skeleton'
 import './style.css'
 import './dockbench-design.css'
 import './ai-dashboard.css'
@@ -91,6 +92,7 @@ function App() {
   const [isCompactWorkspace, setIsCompactWorkspace] = useState(() => window.matchMedia(compactWorkspace).matches)
   const [sidebarOpen, setSidebarOpen] = useState(!isCompactWorkspace)
   const [deployments, setDeployments] = useState(null)
+  const [deploymentError, setDeploymentError] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -99,6 +101,7 @@ function App() {
   const heading = useRef(null)
   const menuToggle = useRef(null)
   const user = session?.user
+  const loadingWorkspace = workspaceRoute && !user && (health === 'Checking' || Boolean(session))
   const authMode = workspaceRoute ? 'login' : authRoutes[route]
   const email = user?.email?.endsWith('@wallet.dockbench.invalid') ? 'Wallet account' : user?.email
   const models = session?.models ?? []
@@ -137,6 +140,7 @@ function App() {
 
   const clearWorkspace = useCallback(() => {
     setDeployments(null)
+    setDeploymentError('')
     setCreatingKey(false)
   }, [])
 
@@ -179,11 +183,16 @@ function App() {
     return () => controller.abort()
   }, [connect])
 
-  const read = useCallback(async (path, key, setter, signal) => {
-    const data = await api(path, { signal })
-    if (!signal?.aborted) setter(data[key])
+  const readDeployments = useCallback(async (signal) => {
+    setDeploymentError('')
+    try {
+      const data = await api('/deployments', { signal })
+      if (!signal?.aborted) setDeployments(data.deployments)
+    } catch (problem) {
+      if (!signal?.aborted) setDeploymentError(problem.message)
+      throw problem
+    }
   }, [])
-  const readDeployments = useCallback((signal) => read('/deployments', 'deployments', setDeployments, signal), [read])
 
   const hasPending = deployments?.some((item) => isPendingDeployment(item.status))
   const hasRunningImage = deployments?.some((item) => item.image && item.status === 'running')
@@ -199,7 +208,6 @@ function App() {
         setSession((current) => current && { ...current, user: null })
         clearWorkspace()
       }
-      setError(problem.message)
     }
     if (deployments === null) readDeployments(controller.signal).catch(report)
     let poll
@@ -283,7 +291,7 @@ function App() {
     return <Landing health={health} publicImages={session?.imagePublic === true} signedIn={Boolean(user)} theme={theme} onThemeChange={setTheme} />
   }
 
-  if (!user) return <AuthPage privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme} onThemeChange={setTheme}
+  if (!user && !loadingWorkspace) return <AuthPage privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme} onThemeChange={setTheme}
     onSubmit={submitAuth} onGoogle={submitGoogle} onSendEmailCode={sendEmailCode} onVerifyEmailCode={verifyEmailCode}
     onResetError={() => setError('')} onRetry={() => connect()} />
 
@@ -309,11 +317,14 @@ function App() {
       <header className="topbar">
         <a className="brand-link topbar-brand" href="/" aria-label="Dockbench home"><Brand /></a>
         <div className="topbar-tools">
-          <button type="button" className="icon-button menu-toggle" ref={menuToggle} aria-controls="dashboard-sidebar" aria-expanded={sidebarOpen}
+          <button type="button" className="icon-button menu-toggle" ref={menuToggle} disabled={loadingWorkspace} aria-controls="dashboard-sidebar" aria-expanded={sidebarOpen}
             aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} onClick={() => setSidebarOpen(open => !open)}>
             <span className="dbx-menu-glyph" aria-hidden="true"><span /><span /><span /></span>
           </button>
-          <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />
+          {loadingWorkspace ? <div className="workspace-header-menus" aria-hidden="true">
+            <Skeleton shape="control" />
+            <Skeleton shape="avatar" />
+          </div> : <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />}
         </div>
       </header>
       <aside className="sidebar" id="dashboard-sidebar" inert={isCompactWorkspace && !sidebarOpen} onKeyDown={(event) => {
@@ -321,7 +332,12 @@ function App() {
       }}>
         <div className="sidebar-content">
           <div className="nav-groups">
-            {workspaceNavigation.map(({ title, pages }) => (
+            {workspaceNavigation.map(({ title, pages }) => loadingWorkspace ? (
+              <div key={title} className="workspace-nav-skeleton" aria-hidden="true">
+                <Skeleton shape="short" />
+                {pages.map(([name]) => <Skeleton key={name} />)}
+              </div>
+            ) : (
               <nav key={title} aria-label={title}>
                 <span className="nav-heading">{title}</span>
                 {pages.map(([name, Icon, target]) => (
@@ -333,11 +349,13 @@ function App() {
               </nav>
             ))}
           </div>
-          <div className="sidebar-bottom"><Runtime health={health} /></div>
+          {!loadingWorkspace && <div className="sidebar-bottom"><Runtime health={health} /></div>}
         </div>
       </aside>
       <div className="workspace">
-        <main className={`content${inChat ? ' chat-page' : ''}${inBilling ? ' dbx-billing' : ''}`}>
+        {loadingWorkspace ? <main className="content" data-dashboard-loading>
+          <DashboardSkeleton page={page} />
+        </main> : <main className={`content${inChat ? ' chat-page' : ''}${inBilling ? ' dbx-billing' : ''}`}>
           {inAI || inChat ? <div className={inChat ? 'chat-page-header' : 'ai-page-header'}>
             <div>
               <h1 ref={heading} tabIndex={-1}>{inChat ? 'Chat' : page === 'Models' ? 'AI Models' : page}</h1>
@@ -374,7 +392,8 @@ function App() {
           </>}
           {page === 'Overview' && <WorkspaceOverview onUsage={() => navigate('Usage')} onApps={() => navigate('Deployments')} theme={theme} />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
-            deployments={deployments} busy={busy} feedback={<Feedback error={error} notice={notice} />}
+            deployments={deployments} loadError={deploymentError} busy={busy}
+            feedback={<Feedback error={error === deploymentError ? '' : error} notice={notice} />}
             hosting={hostingMPP && stellarChatModule ? <StellarChatMount key={email + '-hosting'} hosting /> : null}
             onRefresh={() => run('refresh-deployments', () => readDeployments())}
             onStop={(id) => run('stop:' + id, async () => {
@@ -401,7 +420,7 @@ function App() {
           {!stellarChatModule && session.stellarTestnet && (inChat || inBilling || page === 'Usage') &&
             <StellarHistory key={`${email}:${page}`} sessionEnabled={session.stellarSessionEnabled}
               onUsage={inChat ? () => navigate('Usage') : undefined} />}
-        </main>
+        </main>}
       </div>
     </div>
   )

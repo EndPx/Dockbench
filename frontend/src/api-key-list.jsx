@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Activity, ChevronLeft, ChevronRight, Ellipsis, KeyRound, Plus } from 'lucide-react'
 import { api } from './api'
+import { LoadingRows } from './dashboard-skeleton'
 import { KeyCreated, KeyDialog, KeyForm } from './api-key-dialogs'
 import { RowsPerPage } from './data-controls'
 
@@ -96,7 +97,7 @@ export function APIKeys({ models, createOpen, onCreate, onCancel, onPlayground, 
     <div className="section-head"><h2 id="api-keys-list">API keys</h2>
       <button className="primary" type="button" onClick={onCreate} disabled={!enabled || !keys}><Plus size={16} aria-hidden="true" />Create key</button></div>
     {error && !revoke && <p role="alert">{error}</p>}
-    {!keys && !error && <p role="status">Loading keys…</p>}
+    {!keys && !error && <LoadingRows label="Loading API keys…" />}
     {keys?.length === 0 && <div className="dbx-report-empty"><KeyRound size={22} aria-hidden="true" /><strong>No API keys yet</strong></div>}
     {!!visible.length && <>
       {selectedKeys.length > 0 && <div className="dbx-key-selection"><span>{selectedKeys.length} selected</span>

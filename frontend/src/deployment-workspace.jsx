@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
 import { appTemplates } from './app-templates'
+import { LoadingRows } from './dashboard-skeleton'
 
 const statusLabels = {
   pending: 'Provisioning',
@@ -48,7 +49,7 @@ function DeploymentRow({ item, busy, onStop }) {
   )
 }
 
-function DeploymentTable({ deployments, pods, busy, onRefresh, onStop }) {
+function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop }) {
   const kind = pods ? 'Pods' : 'Apps'
   return <section className="panel deployment-records" aria-labelledby="deployment-list-title">
     <header className="deployment-list-header">
@@ -60,17 +61,20 @@ function DeploymentTable({ deployments, pods, busy, onRefresh, onStop }) {
         <RefreshCw size={16} aria-hidden="true" />{busy === 'refresh-deployments' ? 'Refreshing…' : 'Refresh'}
       </button>
     </header>
+    {loadError && <p className="feedback error" role="alert">{loadError}</p>}
     {deployments?.length ? <div className="deployment-table-scroll" role="region" aria-label={kind + ' deployment table'} tabIndex={0}><table aria-label={kind}>
       <thead><tr><th scope="col">Name</th><th scope="col">{pods ? 'Port' : 'Type'}</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
       <tbody>{deployments.map((item) => <DeploymentRow key={item.id} item={item} busy={busy} onStop={onStop} />)}</tbody>
-    </table></div> : <div className="deployment-empty" role="status">
+    </table></div> : deployments === null
+      ? !loadError && <LoadingRows label="Loading deployments…" />
+      : <div className="deployment-empty" role="status">
       {pods ? <Layers size={24} aria-hidden="true" /> : <Cloud size={24} aria-hidden="true" />}
-      <p>{deployments === null ? 'Loading deployments…' : pods ? 'No pods deployed yet.' : 'No apps deployed yet.'}</p>
+      <p>{pods ? 'No pods deployed yet.' : 'No apps deployed yet.'}</p>
     </div>}
   </section>
 }
 
-export function DeploymentWorkspace({ pods, headingRef, deployments, busy, feedback, hosting, onRefresh, onStop }) {
+export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, busy, feedback, hosting, onRefresh, onStop }) {
   const [view, setView] = useState('list')
   const [template, setTemplate] = useState(null)
   const filtered = deployments?.filter((item) => Boolean(item.image) === pods) ?? null
@@ -104,7 +108,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, busy, feedb
       </header>
       {feedback}
       {showList && !pods && hosting}
-      {showList && <DeploymentTable deployments={filtered} pods={pods} busy={busy} onRefresh={onRefresh} onStop={onStop} />}
+      {showList && <DeploymentTable deployments={filtered} loadError={loadError} pods={pods} busy={busy} onRefresh={onRefresh} onStop={onStop} />}
       {showCatalog && <div className="app-catalog">
         {appTemplates.map((item) => <section key={item.id} className="panel app-template" aria-labelledby={item.id + '-template'}>
           <div className="app-template-heading">

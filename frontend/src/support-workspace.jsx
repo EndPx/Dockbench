@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BookOpen, CircleHelp, FileText, Plus, RefreshCw } from 'lucide-react'
 import { api } from './api'
+import { LoadingRows } from './dashboard-skeleton'
 
 const categories = { technical: 'Technical issue', billing: 'Billing question', feature: 'Feature request', other: 'Other' }
 const services = { account: 'Account', ai: 'Chat and AI', apps: 'Apps and Pods', billing: 'Billing', other: 'Other' }
@@ -132,7 +133,7 @@ export function SupportWorkspace({ health, busy, run, onQuickStart, onBilling })
           <input type="search" aria-label="Search tickets" placeholder="Search by subject or ticket ID" maxLength={120} value={search} onChange={(event) => setSearch(event.target.value)} />
           <button type="submit">Search</button>
         </form>
-        {!result && !loadError && <p className="empty" role="status">Loading tickets…</p>}
+        {!result && !loadError && <LoadingRows label="Loading support tickets…" />}
         {result?.tickets.length === 0 && <div className="support-empty" role="status">
           <FileText size={25} aria-hidden="true" /><p>{status || query ? 'No tickets match these filters.' : 'No tickets yet.'}</p>
         </div>}
