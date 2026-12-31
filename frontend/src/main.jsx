@@ -223,13 +223,19 @@ function App() {
   const navigate = (name) => {
     const path = dashboardPaths.get(name)
     if (!path) return
-    if (path !== route) window.history.pushState(null, '', path)
+    const routeChanged = path !== route
+    const closingMobileSidebar = isCompactWorkspace && sidebarOpen
+    if (routeChanged) window.history.pushState(null, '', path)
     setRoute(path)
     setCreatingKey(false)
-    if (window.matchMedia(compactWorkspace).matches) setSidebarOpen(false)
+    if (closingMobileSidebar) setSidebarOpen(false)
     setError('')
     setNotice('')
-    requestAnimationFrame(() => heading.current?.focus())
+    requestAnimationFrame(() => {
+      if (closingMobileSidebar && routeChanged) window.scrollTo(0, 0)
+      const focusTarget = closingMobileSidebar && !routeChanged ? menuToggle.current : heading.current
+      focusTarget?.focus({ preventScroll: closingMobileSidebar })
+    })
   }
   const saveDeployment = (deployment) => setDeployments((items) => [
     deployment, ...(items ?? []).filter((item) => item.id !== deployment.id),
