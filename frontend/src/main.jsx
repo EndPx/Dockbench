@@ -729,7 +729,11 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
 
   useEffect(() => {
     const landing = landingRef.current
-    if (!landing || !('IntersectionObserver' in window)) return
+    if (!landing) return
+
+    const anchor = document.getElementById(window.location.hash.slice(1))
+    if (anchor && landing.contains(anchor)) anchor.scrollIntoView({ block: 'start' })
+    if (!('IntersectionObserver' in window)) return
 
     const revealObserver = new IntersectionObserver((entries) => {
       for (const entry of entries) {
