@@ -291,7 +291,7 @@ function App() {
     return <Landing health={health} publicImages={session?.imagePublic === true} signedIn={Boolean(user)} theme={theme} onThemeChange={setTheme} />
   }
 
-  if (!user && !loadingWorkspace) return <AuthPage privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme} onThemeChange={setTheme}
+  if (!user && !loadingWorkspace) return <AuthPage unavailableWorkspace={workspaceRoute} privyLogin={privyLogin} key={authMode} mode={authMode} session={session} health={health} busy={Boolean(busy)} error={error} theme={theme} onThemeChange={setTheme}
     onSubmit={submitAuth} onGoogle={submitGoogle} onSendEmailCode={sendEmailCode} onVerifyEmailCode={verifyEmailCode}
     onResetError={() => setError('')} onRetry={() => connect()} />
 
@@ -512,7 +512,7 @@ function PrivyModalLogin({ autoOpen }) {
   </>
 }
 
-function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onThemeChange, onSubmit, onGoogle, onSendEmailCode, onVerifyEmailCode, onResetError, onRetry }) {
+function AuthPage({ mode, session, unavailableWorkspace, privyLogin, health, busy, error, theme, onThemeChange, onSubmit, onGoogle, onSendEmailCode, onVerifyEmailCode, onResetError, onRetry }) {
   const [registration, setRegistration] = useState(null)
   const [settingPassword, setSettingPassword] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
@@ -535,6 +535,10 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onThe
   const inlinePrivy = unifiedPrivyLogin || (privyLogin && Boolean(import.meta.env.VITE_DOCKBENCH_PRIVY_LOGIN_MODULE))
   const showProfile = registering && Boolean(submission || siteKey)
   const reviewEmailUnavailable = import.meta.env.MODE === 'sumopod-review' && registering && !siteKey
+  const heading = unavailableWorkspace ? 'Dashboard temporarily unavailable'
+    : inlinePrivy ? (registering ? 'Create a Dockbench account' : 'Sign in to Dockbench') : title
+  const description = unavailableWorkspace ? 'Try connecting again in a moment.'
+    : inlinePrivy ? 'Continue with email, Google, or a wallet.' : intro
 
   const showPasswordStep = (event) => {
     event.preventDefault()
@@ -597,8 +601,8 @@ function AuthPage({ mode, session, privyLogin, health, busy, error, theme, onThe
     <main className="submission-auth-main" id="submission-auth-content" tabIndex={-1}>
 
       <section className="submission-auth-card" aria-labelledby="submission-auth-title">
-        <h1 id="submission-auth-title">{inlinePrivy ? (registering ? "Create a Dockbench account" : "Sign in to Dockbench") : title}</h1>
-        <p className="submission-auth-intro">{inlinePrivy ? "Continue with email, Google, or a wallet." : intro}</p>
+        <h1 id="submission-auth-title">{heading}</h1>
+        <p className="submission-auth-intro">{description}</p>
         <Feedback error={error || redirectMessage} />
         {session ? <>
           {inlinePrivy && <PrivyModalLogin autoOpen={autoOpenPrivy} />}

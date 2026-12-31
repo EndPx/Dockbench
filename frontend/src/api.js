@@ -31,8 +31,10 @@ export async function api(path, { method = 'GET', body, signal, idempotencyKey }
     429: 'Too many requests. Wait a moment and retry.',
     503: 'This service is unavailable. Try again once it is running.',
   }
+  const detail = data?.error
+  const message = typeof detail === 'string' ? detail : detail?.message
   throw Object.assign(
-    new Error(messages[data?.code] || data?.error || statusMessages[response.status] || 'Dockbench could not complete the request. Try again.'),
+    new Error(messages[data?.code ?? detail?.code] || message || statusMessages[response.status] || 'Dockbench could not complete the request. Try again.'),
     { status: response.status, code: data?.code },
   )
 }
