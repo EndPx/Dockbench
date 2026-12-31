@@ -4,21 +4,29 @@
 
 ## Project summary
 
-Dockbench helps developers who build AI agents and run short-lived services track the cost of each job. AI Router meters a model request by its actual input and output tokens. Container Hosting starts a public HTTP image, gives the developer a private preview, and meters ready runtime. Each service uses its own Stellar MPP channel. Closing a channel pays the provider and returns the unused reserve to the funding wallet. Review the charge in Dockbench and follow the receipt to Stellar Explorer.
+Deploy containers and run AI with usage-based payments.
 
-**Live demo** · [Dockbench](https://dockbench.endpx.workers.dev/)
+Dockbench is a workspace for developers who run short-lived HTTP services and AI workloads.
 
-**Public source and run guide** · [EndPx/Dockbench](https://github.com/EndPx/Dockbench) · [README](../../README.md)
+- **Container Hosting** runs public Linux amd64 images from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and meters running seconds once the private preview is ready.
+- **AI Router** runs models such as Qwen Coder and Granite in Chat or through the OpenAI-compatible API. Check input tokens, output tokens, and the charge in Usage.
 
-**Network** · Stellar Testnet. The payment asset is Dockbench-issued MOCKUSDC. [Issuer](https://stellar.expert/explorer/testnet/account/GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI)
+Each service uses its own Machine Payments Protocol (MPP) channel on Stellar Testnet. Fund the channel with Dockbench-issued MOCKUSDC. When you close the channel, the provider receives the usage charge and the funding wallet receives the unused reserve.
+
+- [Live demo](https://dockbench.endpx.workers.dev/)
+- [Public GitHub repository](https://github.com/EndPx/Dockbench) and [run guide](../../README.md)
+- [Dockbench Overview screenshot](../../frontend/public/assets/dockbench/workspace-dark.png)
+- [MOCKUSDC issuer on Stellar Testnet](https://stellar.expert/explorer/testnet/account/GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI)
 
 ## Judge walkthrough
 
-1. Sign in with Privy. Use **Faucet** to activate the Stellar wallet and claim Testnet funds after approving the trustline.
-2. Open **Apps**. Use the [image shown in the README](../../README.md#deploy-a-public-image), prepare the channel, and approve the Testnet transactions.
-3. Select **Deploy image**. Open the preview once the container is ready.
-4. Select **Stop and settle**. Open the receipt and verify the payout and refund in Stellar Explorer.
-5. To try AI Router, open **Chat**, choose **Qwen Coder**, and fund a separate channel. Send a prompt, check token usage, and close that channel.
+1. Open [Dockbench](https://dockbench.endpx.workers.dev/) and select **Try Dockbench**. Sign in with Privy.
+2. Open **Faucet**, activate the Stellar Testnet wallet, and approve the MOCKUSDC trustline. Claim the Testnet grant.
+3. In **Apps**, paste the image reference from the [Container Hosting walkthrough](../../README.md#deploy-a-public-image). Use **Prepare channel** and review the reserve before approving the Testnet transactions.
+4. Select **Deploy image**. Once the container is ready, select **Open container preview**. Select **Stop and settle** when finished.
+5. Open **View Testnet settlement** and compare the runtime charge, provider payout, and refund with the ledger transaction.
+6. In **Chat**, choose **Qwen Coder** and prepare a separate AI channel. Send a prompt and check input and output token counts in **Usage**.
+7. Return to **Chat** and select **Close and settle**. Open the AI receipt to verify the payout and refund. For the API workflow, use **AI Quick Start**.
 
 The hosting pilot has a 30-minute runtime limit. The recorded live hosting test ran for 71 seconds and ended using **Stop and settle**. The [CI run](https://github.com/EndPx/Dockbench/actions/runs/52760648171) tests the 1,800-second boundary. [Hosting runtime release](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950)
 

@@ -1,38 +1,46 @@
 # Dockbench
 
-Dockbench is a workspace for developers who run AI agents, short-lived services, and container jobs. AI Router meters model tokens. Container Hosting meters the time an HTTP container is ready to serve requests. Each service uses a separate Stellar MPP payment channel. When the channel closes, the provider receives the usage charge and the funding wallet gets the unused reserve back.
+Deploy containers and run AI with usage-based payments.
 
-**Stellar Hacks: Full Orbit. Payments use Dockbench-issued MOCKUSDC on Stellar Testnet.**
+Dockbench is a workspace for developers who run short-lived HTTP services and AI workloads.
+
+- **Container Hosting** runs public Linux amd64 images from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and meters running seconds once the private preview is ready.
+- **AI Router** runs models such as Qwen Coder and Granite in Chat or through the OpenAI-compatible API. Check input tokens, output tokens, and the charge in Usage.
+
+Each service uses its own Machine Payments Protocol (MPP) channel on Stellar Testnet. Fund the channel with Dockbench-issued MOCKUSDC. When you close the channel, the provider receives the usage charge and the funding wallet receives the unused reserve.
 
 - [Live Dockbench](https://dockbench.endpx.workers.dev/)
-- [Container Hosting](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
-- [DoraHacks submission draft](docs/stellar-judge/DORAHACKS.md)
-- [Receipt replay with public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
+- [Container Hosting in Apps](https://dockbench.endpx.workers.dev/dashboard/apps) and [AI Chat](https://dockbench.endpx.workers.dev/dashboard/chat)
+- [Stellar Hacks: Full Orbit submission draft](docs/stellar-judge/DORAHACKS.md)
+- [Replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run)
+
+![Dockbench Overview with the Stellar wallet, AI usage, and Container Hosting](frontend/public/assets/dockbench/workspace-dark.png)
 
 ## Try the live demo
 
-Sign in with Privy. In **Faucet**, activate your Stellar wallet, approve the MOCKUSDC trustline, and claim the Testnet grant.
+1. Open [Dockbench](https://dockbench.endpx.workers.dev/) and select **Try Dockbench** to sign in with Privy.
+2. In **Faucet**, activate your Stellar Testnet wallet. Approve the MOCKUSDC trustline and claim the Testnet grant.
 
 ### Deploy a public image
 
 1. Open **Apps** and paste the image reference below into **Public registry image**.
-2. Select **Prepare channel**. Review the reserve and approve the Testnet transactions.
-3. Select **Deploy image**, then **Open container preview**. Dockbench reads port `8080/tcp` from this image's metadata.
-4. Select **Stop and settle**. Open **View Testnet settlement** to compare the payout and refund with the receipt.
+2. If **Check session** appears, select it. Select **Prepare channel**, review the reserve, and approve the Testnet transactions.
+3. Select **Deploy image**. When the container is ready, select **Open container preview**. Dockbench reads port `8080/tcp` from this image's metadata.
+4. Select **Stop and settle**. Open **View Testnet settlement** to verify the provider payout and the refund.
 
 ```text
 docker.io/jmalloc/echo-server@sha256:570755f0da89771405f3e1012f7bcca1f7ee8797d6e53ba09f7c8754da65a5a4
 ```
 
-The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole running seconds after the preview is ready. The runtime limit is **30 minutes**, the reserve cap is **0.03 MOCKUSDC**, and at most **0.0208333 MOCKUSDC** of that reserve pays for runtime. The wallet reviews Testnet XLM network fees separately. The runtime accepts public Linux amd64 images within its [sandbox limits](docs/CONTAINER-HOSTING-MPP.md).
+The hosting pilot charges **1 MOCKUSDC per 24 hours**, prorated by whole seconds after the preview is ready. The runtime limit is **30 minutes**, so the maximum runtime charge is **0.0208333 MOCKUSDC**. The channel reserve is capped at **0.03 MOCKUSDC**. The wallet shows Testnet XLM network fees separately. [Image and runtime limits](docs/CONTAINER-HOSTING-MPP.md)
 
 ### Run a metered AI request
 
-1. Open **Chat**, choose **Qwen Coder**, and use **Prepare channel** to fund an AI channel.
-2. Send a prompt. Check the model, input tokens, output tokens, and charge in **Usage**.
-3. Select **Close and settle**. Open the receipt to verify the provider payout and the refund.
+1. Open **Chat** and choose **Qwen Coder**. Select **Check session** if prompted, then **Prepare channel** to fund an AI channel.
+2. Send a prompt and open **Usage** to check the model, token counts, and charge.
+3. Return to **Chat** and select **Close and settle**. Open the receipt to verify the payout and refund.
 
-For clients that call the OpenAI-compatible API, open **AI Quick Start** in the dashboard. The browser and API runs below both used Stellar Testnet settlement.
+For the API workflow, open **AI Quick Start** in the dashboard. The examples below include both browser Chat and API calls that settled on Stellar Testnet.
 
 ## Verified production receipts
 
