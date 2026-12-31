@@ -6,7 +6,7 @@ Run a temporary HTTP service for a smoke test, then ask an AI model to help inte
 
 In Container Hosting, paste a public Linux amd64 image from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port for supported images and opens a private preview. The meter starts when the preview is ready. The pilot charges 1 MOCKUSDC per day, prorated by the running second, for runs of up to 30 minutes.
 
-Use AI Router to call Qwen Coder or Granite from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge. This is Dockbench's take on Stellar's Pay per token idea. [Stellar Full Orbit ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/ideas)
+Use AI Router to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.
 
 Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses Stellar MPP Session for both services, with separate channels funded in Dockbench-issued MOCKUSDC on Stellar Testnet. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet. [Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 

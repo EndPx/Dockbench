@@ -795,7 +795,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         <div>
           <span className="submission-kicker"><Sparkles size={14} aria-hidden="true" /> AI Router</span>
           <h2 id="landing-ai-title">Run models from chat or your API client</h2>
-          <p>Use AI Router to call Qwen Coder or Granite from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge. This is Dockbench's take on Stellar's Pay per token idea.</p>
+          <p>Use AI Router to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.</p>
           <a href={dockbenchRepository + '#run-a-metered-ai-request'}>Read the AI walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <div className="landing-ai-steps">
