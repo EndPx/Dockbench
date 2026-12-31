@@ -589,24 +589,25 @@ textarea { resize: vertical; }
 .landing-footer nav { display: flex; flex-wrap: wrap; gap: 10px 17px; }
 .landing-footer nav strong { flex-basis: 100%; }
 .landing-footer nav a { color: var(--muted); }
-.landing-submission :is(.landing-feature, .landing-end, .landing-technology) h2, .submission-privacy h2 { font: 400 clamp(1.75rem, 3vw, 2.6rem)/1.18 var(--submission-display-font, "Funnel Display"), sans-serif; }
+.landing-submission :is(.landing-feature, .landing-end, .landing-technology) h2, .landing-ai-section h2 { font: 400 clamp(1.75rem, 3vw, 2.6rem)/1.18 var(--submission-display-font, "Funnel Display"), sans-serif; }
 .landing-submission .landing-feature { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 78px); padding-block: 0 clamp(52px, 7vw, 90px); }
 .submission-kicker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--inset); color: var(--accent); font-size: .76rem; font-weight: 600; text-transform: uppercase; }
-.submission-feature-copy h2, .submission-privacy h2 { margin-top: 21px; }
+.submission-feature-copy h2, .landing-ai-section h2 { margin-top: 21px; }
 .submission-feature-copy ul { display: grid; gap: 15px; list-style: none; padding: 0; margin-top: 24px; }
 .submission-feature-copy li { display: flex; align-items: center; gap: 14px; }
 .submission-feature-copy li svg { flex-shrink: 0; color: var(--accent); }
 .landing-submission .landing-feature-frame { aspect-ratio: 1.085; padding: clamp(14px, 2.7vw, 36px) 0 0 clamp(14px, 2.7vw, 36px); background: light-dark(#1433d6, #171717); border-radius: 14px; }
+.landing-submission .landing-feature-frame picture { display: block; height: 100%; }
 .landing-submission .landing-feature-frame img { height: 100%; object-fit: cover; object-position: left top; border-radius: 14px 0 0; transform-origin: top left; }
-.submission-privacy { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: clamp(18px, 4vw, 50px); padding: clamp(18px, 3.8vw, 48px); border: 1px solid var(--line); border-radius: 15px; background: light-dark(transparent, #1c1c1c); }
-.submission-privacy .submission-kicker, .submission-privacy-list article > span { color: light-dark(#007852, #96e2c9); background: light-dark(#eafaf2, #234236); }
-.submission-privacy p { color: var(--muted); margin-top: 12px; }
-.submission-privacy a { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); margin-top: 18px; text-decoration: none; }
-.submission-privacy-list { display: grid; gap: 12px; }
-.submission-privacy-list article { display: flex; align-items: flex-start; gap: 11px; padding: 14px; border-radius: 12px; background: light-dark(#f7f7f7, #252525); }
-.submission-privacy-list article > span { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border-radius: 50%; }
-.submission-privacy-list h3 { font-weight: 500; }
-.submission-privacy-list p { margin-top: 2px; font-size: .89rem; }
+.landing-ai-section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: clamp(18px, 4vw, 50px); padding: clamp(18px, 3.8vw, 48px); border: 1px solid var(--line); border-radius: 15px; background: light-dark(transparent, #1c1c1c); }
+.landing-ai-section .submission-kicker, .landing-ai-steps article > span { color: light-dark(#007852, #96e2c9); background: light-dark(#eafaf2, #234236); }
+.landing-ai-section p { color: var(--muted); margin-top: 12px; }
+.landing-ai-section a { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); margin-top: 18px; text-decoration: none; }
+.landing-ai-steps { display: grid; gap: 12px; }
+.landing-ai-steps article { display: flex; align-items: flex-start; gap: 11px; padding: 14px; border-radius: 12px; background: light-dark(#f7f7f7, #252525); }
+.landing-ai-steps article > span { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border-radius: 50%; }
+.landing-ai-steps h3 { font-weight: 500; }
+.landing-ai-steps p { margin-top: 2px; font-size: .89rem; }
 .landing-submission .landing-technology { padding: clamp(44px, 6vw, 76px) 0; text-align: center; }
 .landing-submission .landing-technology h2 { margin-bottom: 26px; font-size: clamp(1.4rem, 2.5vw, 2rem); }
 .landing-submission .landing-workflow-track { min-width: 0; animation-name: dockbench-technology-slide; }
@@ -647,7 +648,7 @@ textarea { resize: vertical; }
 @media (max-width: 700px) {
   .landing-feature, .landing-end { grid-template-columns: minmax(0, 1fr); }
   .landing-float { position: static; display: inline-flex; margin: 6px 4px 0 0; }
-  .landing-submission .landing-feature, .landing-submission .landing-end, .submission-privacy { grid-template-columns: minmax(0, 1fr); }
+  .landing-submission .landing-feature, .landing-submission .landing-end, .landing-ai-section { grid-template-columns: minmax(0, 1fr); }
   .landing-float-provider:is(.provider-0, .provider-3) { width: 40px; height: 40px; }
   .landing-float-provider:is(.provider-1, .provider-2) { min-width: 0; min-height: 40px; font-size: .76rem; }
   .submission-footer-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }

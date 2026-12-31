@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
-import { Activity, ArrowRight, AtSign, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, EyeOff, Facebook, Globe, HardDrive, House, Inbox, Instagram, KeyRound, Layers, LayoutGrid, Linkedin, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, Wallet, Webhook, X } from 'lucide-react'
+import { Activity, ArrowRight, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, Globe, HardDrive, House, Inbox, KeyRound, Layers, LayoutGrid, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, Sparkles, Sun, UserRound, Users, Wallet, Webhook } from 'lucide-react'
 import { api } from './api'
 import { ModelCatalog } from './ai-workspace'
 import { AIQuickStart } from './ai-quick-start'
@@ -407,32 +407,24 @@ function App() {
   )
 }
 
-const technologies = [['OCI images', Box], ['Docker Hub', Server], ['GHCR', KeyRound], ['Quay', Layers], ['Workers AI', Sparkles]]
-const sumoResources = [
-  ['Documentation', 'https://docs.sumopod.com/'],
-  ['Status page', 'https://status.sumopod.com/'],
-  ['Terms of Service', 'https://sumopod.com/terms'],
-  ['Privacy Policy', 'https://sumopod.com/privacy-policy'],
-  ['Refund Policy', 'https://sumopod.com/refund-policy'],
-  ['Zero Data Retention', 'https://sumopod.com/zero-data-retention'],
+const dockbenchRepository = 'https://github.com/EndPx/Dockbench'
+const dockbenchGuide = dockbenchRepository + '#try-the-live-demo'
+const technologies = [
+  ['OCI images', Box], ['Docker Hub', Server], ['GHCR', Layers], ['Quay', Cloud],
+  ['OpenAI API format', KeyRound], ['Workers AI', Sparkles], ['Stellar Testnet', Globe], ['MPP', Activity],
 ]
-const sumoCommunity = [
-  ['Threads', 'https://www.threads.com/@sumopodcloud', AtSign],
-  ['X', 'https://x.com/sumopodcloud', X],
-  ['Facebook', 'https://web.facebook.com/sumopodofficial', Facebook],
-  ['LinkedIn', 'https://www.linkedin.com/company/sumopodcloud/', Linkedin],
-  ['Instagram', 'https://www.instagram.com/sumopodcloud/', Instagram],
-  ['Telegram', 'https://t.me/sumopod/', Send],
+const landingBadges = [
+  ['Stellar Testnet', Wallet], ['Container Hosting', Box], ['AI Router', Sparkles],
 ]
-const vpsBenefits = [
-  'Scalable resources that adapt to your needs.',
-  'Enhanced security protocols to protect your data.',
-  '24/7 expert support to assist you anytime.',
+const hostingBenefits = [
+  'Use a public Linux amd64 image from Docker Hub, GHCR, or Quay.',
+  'Dockbench detects the HTTP port for supported images.',
+  'Open a private preview and run for up to 30 minutes during the pilot.',
 ]
-const privacyBenefits = [
-  [EyeOff, 'Nothing stored', 'Prompts and responses are processed in memory, then discarded.'],
-  [LockKeyhole, 'Never used for training', 'Your data is not used to train models, by us or upstream providers.'],
-  [ShieldCheck, 'Every model, by default', 'All AI models on SumoPod carry the ZDR badge. No extra setting needed.'],
+const aiPaymentSteps = [
+  [Wallet, 'Fund an AI channel', 'Review the reserve and approve the channel with your Stellar Testnet wallet.'],
+  [BarChart3, 'Track request usage', 'See the model, input tokens, output tokens, and charge in Usage.'],
+  [CircleCheck, 'Close and settle', 'Verify the provider payout and the refund of the unused reserve in the Testnet receipt.'],
 ]
 const themeOptions = [['system', 'Use system theme', Monitor], ['light', 'Use light theme', Sun], ['dark', 'Use dark theme', Moon]]
 
@@ -441,7 +433,7 @@ function PublicHeader({ signedIn, authMode, submissionLanding }) {
     <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
     <nav aria-label="Public navigation">
       {submissionLanding
-        ? <a className="submission-docs" href="https://docs.sumopod.com/" target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
+        ? <a className="submission-docs" href={dockbenchGuide} target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
         : <a href="/#capabilities">Capabilities</a>}
       {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
         <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
@@ -645,36 +637,32 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding }) {
     <div className="submission-footer-details">
       <div className="submission-footer-contact">
         <Brand />
-        <p>SumoPod offers seamless container and application purchasing solutions for businesses of all sizes.</p>
-        <a href="mailto:support@sumopod.com"><Mail size={16} aria-hidden="true" /> support@sumopod.com</a>
+        <p>Container Hosting and AI Router with usage-based payments on Stellar Testnet.</p>
+        <a href={dockbenchRepository}>GitHub <ExternalLink size={15} aria-hidden="true" /></a>
       </div>
-      <nav aria-label="SumoPod Docs">
-        <strong>Docs</strong>
-        {sumoResources.slice(0, 2).map(([label, url]) => <a href={url} key={url}>{label}<ExternalLink size={14} aria-hidden="true" /></a>)}
+      <nav aria-label="Products">
+        <strong>Products</strong>
+        <a href="#capabilities">Container Hosting</a>
+        <a href="#landing-ai-title">AI Router</a>
       </nav>
-      <nav aria-label="SumoPod Legal">
-        <strong>Legal</strong>
-        {sumoResources.slice(2).map(([label, url]) => <a href={url} key={url}>{label}</a>)}
+      <nav aria-label="Resources">
+        <strong>Resources</strong>
+        <a href={dockbenchGuide}>Demo guide <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
       </nav>
     </div>
-    <nav className="submission-socials" aria-label="SumoPod community">
-      <span>Let’s connect</span>
-      <div>{sumoCommunity.map(([label, url, Icon]) => <a href={url} key={url} aria-label={label} title={label}><Icon size={17} aria-hidden="true" /></a>)}</div>
-    </nav>
     <div className="submission-footer-bottom">
-      <small>Landing design and imagery by SumoPod · PT Koding Kreasi Indonesia</small>
+      <small>© 2026 Dockbench · Layout adapted from SumoPod</small>
       {themeControls}
     </div>
   </footer>
 }
 
 function TechnologyStrip({ publicImages, submission }) {
-  const items = publicImages ? technologies : [['Field Notes', Box], ['Workers AI', Sparkles], ['OpenAI-compatible API', KeyRound]]
-  const logos = submission
-    ? submission.providers.map(([label, src]) => <li key={label}><span><img src={src} alt="" /></span>{label}</li>)
-    : items.map(([label, Icon]) => <li key={label}><span><Icon size={22} aria-hidden="true" /></span>{label}</li>)
+  const items = submission || publicImages ? technologies : [['Field Notes', Box], ['Workers AI', Sparkles], ['OpenAI-compatible API', KeyRound]]
+  const logos = items.map(([label, Icon]) => <li key={label}><span><Icon size={22} aria-hidden="true" /></span>{label}</li>)
   return <section className="landing-technology landing-reveal" aria-labelledby="technology-title">
-    <h2 id="technology-title">{submission ? 'Your Trusted Partner for the Best Cloud Solutions' : 'Tools in the workspace'}</h2>
+    <h2 id="technology-title">{submission ? 'Registries, AI, and payments' : 'Tools in the workspace'}</h2>
     <div className="landing-workflow-lanes">
       <div className="landing-workflow-track">
         <ul className="landing-workflow-sequence">{logos}</ul>
@@ -707,9 +695,16 @@ function LandingWorkspacePreview({ health }) {
   </div>
 }
 
+function LandingScreenshot({ image, theme, lazy = false }) {
+  return <picture>
+    {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={image.dark} />}
+    <img src={theme === 'dark' ? image.dark : image.light} width={1200} height={750} loading={lazy ? 'lazy' : undefined} decoding="async" alt={image.alt} />
+  </picture>
+}
+
 function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
   const landingRef = useRef(null)
-  const headline = submission ? 'Unlock the power of the cloud with our affordable solutions.' : 'Run containers and AI in one workspace.'
+  const headline = submission ? 'Deploy containers and run AI with usage-based payments.' : 'Run containers and AI in one workspace.'
 
   useEffect(() => {
     const landing = landingRef.current
@@ -749,42 +744,41 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     <main id="landing-content" tabIndex={-1}>
       <section className="landing-hero" aria-labelledby="landing-title">
         <div>
-          {submission && <a className="submission-partner" href="https://www.tencentcloud.com/partners/details/3619" target="_blank" rel="noopener noreferrer" aria-label="SumoPod partner profile on Tencent Cloud" title="SumoPod partner profile on Tencent Cloud">
-            <span className="submission-partner-icon"><img src={submission.tencent} alt="" /></span>
-            <span>SumoPod · Tencent Cloud Partner</span>
+          {submission && <a className="submission-partner" href={dockbenchRepository + '#verified-production-receipts'}>
+            <span className="submission-partner-icon"><Wallet size={18} aria-hidden="true" /></span>
+            <span>Stellar Testnet</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>}
           <h1 id="landing-title" key={headline} aria-label={headline}>{headline.split(' ').map((word, index) => (
             <React.Fragment key={index}>
-              {submission && index === 6 && <br className="submission-line-break" />}
+              {submission && index === 5 && <br className="submission-line-break" />}
               <span className="landing-word" aria-hidden="true"><span style={{ '--word-index': index }}>{word}</span></span>{' '}
             </React.Fragment>
           ))}</h1>
-          {submission && <p>Container Hosting and AI on Stellar Testnet</p>}
-          <p className="lede">{submission ? 'Elevate your business with cloud solutions. Experience a seamless interface for managing your services.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
+          {submission && <p>Container Hosting and AI Router</p>}
+          <p className="lede">{submission ? 'Run HTTP containers from public images and call AI models from chat or an OpenAI-compatible API. Pay for running seconds or model tokens on Stellar Testnet.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
-            <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? 'Get started now' : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
+            <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? (signedIn ? 'Open dashboard' : 'Try Dockbench') : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
             {!submission && <a href="#capabilities">Explore the workspace</a>}
           </div>
         </div>
       </section>
       <figure className="landing-product">
         <div className="landing-product-window">
-          {submission ? <picture>
-            {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={submission.screenshots.heroDark} />}
-            <img src={theme === 'dark' ? submission.screenshots.heroDark : submission.screenshots.hero} width={2216} height={2266} decoding="async" alt="SumoPod Learn dashboard with video tutorials" />
-          </picture> : <LandingWorkspacePreview health={health} />}
+          {submission ? <LandingScreenshot image={submission.screenshots.hero} theme={theme} /> : <LandingWorkspacePreview health={health} />}
         </div>
-        {submission ? submission.badges.map(([label, src], index) => (
-          <div key={label} className={`landing-float landing-float-provider provider-${index}`} aria-label={label}><img src={src} alt="" />{index === 1 ? 'Alibaba Cloud' : index === 2 ? 'Cloudeka by Lintasarta' : null}</div>
-        )) : null}
+        {submission && landingBadges.map(([label, Icon], index) => (
+          <div key={label} className={`landing-float landing-float-provider provider-${index}`} aria-hidden="true">
+            <Icon size={21} />{index > 0 && label}
+          </div>
+        ))}
       </figure>
       <section className="landing-feature landing-reveal" id="capabilities" aria-labelledby="capabilities-title">
         {submission ? <div className="submission-feature-copy">
-          <span className="submission-kicker">Features</span>
-          <h2 id="capabilities-title">Unleash the Power of VPS!</h2>
-          <p>Experience lightning-fast performance with our VPS features, designed to elevate your online presence.</p>
-          <ul>{vpsBenefits.map((benefit) => <li key={benefit}><CircleCheck size={17} aria-hidden="true" />{benefit}</li>)}</ul>
+          <span className="submission-kicker">Container Hosting</span>
+          <h2 id="capabilities-title">Deploy from a public container image</h2>
+          <p>Paste an image reference, prepare a Stellar Testnet payment channel, and open a private HTTP preview. Runtime billing starts when the preview is ready.</p>
+          <ul>{hostingBenefits.map((benefit) => <li key={benefit}><CircleCheck size={17} aria-hidden="true" />{benefit}</li>)}</ul>
         </div> : <div>
           <h2 id="capabilities-title">See what your deployment is doing</h2>
           <p>{publicImages ? 'Choose an image and HTTP port, then follow it from provisioning to Running.' : 'Start the demo container and follow it from provisioning to Running.'}</p>
@@ -792,19 +786,19 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         </div>}
         <div className="landing-feature-frame">
           {submission
-            ? <img src={submission.screenshots.features} width={1912} height={1048} loading="lazy" decoding="async" alt="SumoPod virtual private server dashboard" />
+            ? <LandingScreenshot image={submission.screenshots.features} theme={theme} lazy />
             : <div className="landing-preview-summary"><strong>Container deployments</strong><span>Choose an image, inspect its status, and open its preview from Dockbench.</span></div>}
         </div>
       </section>
-      {submission ? <section className="submission-privacy landing-reveal" aria-labelledby="landing-ai-title">
+      {submission ? <section className="landing-ai-section landing-reveal" aria-labelledby="landing-ai-title">
         <div>
-          <span className="submission-kicker"><ShieldCheck size={14} aria-hidden="true" /> Zero Data Retention</span>
-          <h2 id="landing-ai-title">Your AI prompts stay yours</h2>
-          <p>SumoPod AI runs with Zero Data Retention on every model. SumoPod keeps the metadata needed for billing and discards request content.</p>
-          <a href="https://sumopod.com/zero-data-retention">Learn about Zero Data Retention <ArrowRight size={16} aria-hidden="true" /></a>
+          <span className="submission-kicker"><Sparkles size={14} aria-hidden="true" /> AI Router</span>
+          <h2 id="landing-ai-title">Run models from chat or your API client</h2>
+          <p>Try Qwen Coder or Granite in Chat, or send a request through the OpenAI-compatible API. AI Router meters input and output tokens in a Stellar Testnet payment channel.</p>
+          <a href={dockbenchRepository + '#run-a-metered-ai-request'}>Read the AI walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
-        <div className="submission-privacy-list">
-          {privacyBenefits.map(([Icon, title, description]) => <article key={title}>
+        <div className="landing-ai-steps">
+          {aiPaymentSteps.map(([Icon, title, description]) => <article key={title}>
             <span><Icon size={17} aria-hidden="true" /></span>
             <div><h3>{title}</h3><p>{description}</p></div>
           </article>)}
@@ -821,18 +815,18 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       <section className="landing-end landing-reveal">
         {submission ? <div className="submission-cta-copy">
           <Brand />
-          <h2>Unlock Your Online Potential</h2>
-          <p>Experience lightning-fast VPS hosting. Boost your website's performance today!</p>
+          <h2>Try Dockbench on Stellar Testnet</h2>
+          <p>Activate your Testnet wallet in Faucet and claim MOCKUSDC. Then deploy an image or send your first prompt.</p>
           <div className="submission-cta-links">
             {signedIn ? <a href="/dashboard">Dashboard <span aria-hidden="true">↗</span></a> : <>
-              <a href={accountEntry}>Get started now! <span aria-hidden="true">↗</span></a>
-              <a href="/login">Log in <span aria-hidden="true">↗</span></a>
+              <a href={accountEntry}>Get started <span aria-hidden="true">↗</span></a>
+              <a href={dockbenchGuide}>Read the demo guide <span aria-hidden="true">↗</span></a>
             </>}
           </div>
         </div> : <div><h2>Ready to run your first app?</h2><a className="button" href={signedIn ? '/dashboard' : accountEntry}>{signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} <ArrowRight size={17} aria-hidden="true" /></a></div>}
         <div className="landing-end-preview">
           {submission
-            ? <img src={submission.screenshots.callToAction} width={2000} height={1574} loading="lazy" decoding="async" alt="" />
+            ? <LandingScreenshot image={submission.screenshots.callToAction} theme={theme} lazy />
             : <div className="landing-preview-summary"><strong>Deploy, chat, and track usage</strong></div>}
         </div>
       </section>

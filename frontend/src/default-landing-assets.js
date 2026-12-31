@@ -1,29 +1,15 @@
-const asset = (name) => `/assets/submission/${name}`
+function screenshot(page, alt) {
+  return {
+    light: `/assets/dockbench/${page}-light.png`,
+    dark: `/assets/dockbench/${page}-dark.png`,
+    alt,
+  }
+}
 
 export default {
-  tencent: asset('tencent.png'),
   screenshots: {
-    hero: asset('hero-light.png'),
-    heroDark: asset('hero-dark.png'),
-    features: asset('vps.png'),
-    callToAction: asset('learn.png'),
+    hero: screenshot('workspace', 'Dockbench dashboard with the Stellar wallet, AI usage, and Container Hosting'),
+    features: screenshot('hosting', 'Dockbench Apps page with the public image form and a confirmed Testnet settlement'),
+    callToAction: screenshot('models', 'Dockbench AI model catalog with model IDs and token prices'),
   },
-  badges: [
-    ['Tencent Cloud', asset('tencent.png')],
-    ['Alibaba Cloud', asset('alibaba.png')],
-    ['Cloudeka', asset('cloudeka.png')],
-    ['DeepSeek', asset('deepseek.png')],
-  ],
-  providers: [
-    ['OpenAI', asset('openai.png')],
-    ['Claude', asset('claude.png')],
-    ['GLM', asset('glm.svg')],
-    ['Kimi', asset('kimi.png')],
-    ['DeepSeek', asset('deepseek.png')],
-    ['Netra Runtime', asset('netra.png')],
-    ['Alibaba Cloud', asset('alibaba.png')],
-    ['Tencent Cloud', asset('tencent.png')],
-    ['MaxCloud', asset('maxcloud.png')],
-    ['Cloudeka', asset('cloudeka.png')],
-  ],
 }
