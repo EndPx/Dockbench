@@ -16,6 +16,12 @@ Open a Stellar Testnet AI channel using the linked Privy account and create a Do
 
 Stop the pilot if it is running, then deploy it from Apps. Set Hermes to the internal custom OpenAI-compatible provider, with the same Dockbench model, `http://127.0.0.1:8787/v1` as its base URL, and streaming disabled. Use text only with toolsets disabled in the CLI. The adapter includes recent complete turns that fit in Dockbench's 1,024-byte prompt limit. Each completion uses the funded Stellar Testnet channel.
 
+## Chat from Apps
+
+In **Apps → Hermes pilot → Hermes chat**, select a saved conversation or choose **New chat**. Saved conversations can be read when the pilot is stopped. Deploy Hermes and open an AI channel before sending. Apps refreshes the Router's Privy access token from your signed-in account when you send a message.
+
+The browser uses the same Hermes session store as the terminal. The pilot accepts text messages up to 1,024 UTF-8 bytes and runs without agent tools. The Router includes recent turns that fit within the same prompt budget.
+
 ## Verify persistence
 
 Create a test session using the pilot volume, stop Hermes from Apps, and deploy again. Confirm the new container mounts the same `dockbench-hermes-pilot-data` volume and reads back the test data. A second Dockbench account should see no pilot controls and get a 404 for lifecycle changes. Deleting the volume is a separate destructive operation.

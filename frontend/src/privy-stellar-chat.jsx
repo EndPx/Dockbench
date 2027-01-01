@@ -1,3 +1,4 @@
+import { HermesChat } from './hermes-chat'
 import './privy-browser-runtime'
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -820,3 +821,13 @@ export const mountStellarHostingHistory = (node) => mount(node, StellarPaymentHi
 export const mountStellarFaucet = (node, props) => mount(node, StellarFaucet, props)
 
 export const mountHermesRouterConnection = (node) => mount(node, HermesRouterConnection, {})
+
+export function mountHermesChat(node) {
+  const root = createRoot(node)
+  return {
+    render: (props) => root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
+      <HermesChat {...props} />
+    </PrivyProvider>),
+    unmount: () => root.unmount(),
+  }
+}

@@ -88,7 +88,11 @@ def write_credentials():
     raw = sys.stdin.buffer.read(16385)
     if len(raw) > 16384:
         raise ValueError("Credential is too large.")
-    data = validate_credentials(json.loads(raw))
+    save_credentials(json.loads(raw))
+
+
+def save_credentials(config):
+    data = validate_credentials(config)
     path = HOST_CREDENTIALS
     path.parent.mkdir(mode=0o700, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as handle:

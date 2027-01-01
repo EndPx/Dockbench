@@ -1,0 +1,56 @@
+.hermes-chat {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hermes-chat-heading {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hermes-chat-heading label {
+  margin-inline-end: auto;
+}
+
+.hermes-chat select,
+.hermes-composer textarea {
+  width: 100%;
+}
+
+.hermes-composer {
+  display: grid;
+  gap: 8px;
+}
+
+.hermes-transcript {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  max-height: 32rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 8px;
+  background: var(--inset, var(--surface));
+}
+
+.hermes-message {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  min-width: 0;
+}
+
+.hermes-message.user {
+  background: var(--surface);
+  border-radius: 6px;
+}
+
+.hermes-message div {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

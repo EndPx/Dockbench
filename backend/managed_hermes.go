@@ -49,6 +49,17 @@ func (h *managedHermes) allows(uid string) bool {
 	return h != nil && uid != "" && h.owner == uid
 }
 
+func (h *managedHermes) ssh(ctx context.Context, action string, input []byte) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "ssh", "-F", h.config, "-T",
+		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+		"-o", "ConnectTimeout=6", "-o", "ClearAllForwardings=yes",
+		"dockbench-hermes-pilot", action)
+	if len(input) != 0 {
+		cmd.Stdin = bytes.NewReader(input)
+	}
+	return cmd
+}
+
 func (h *managedHermes) command(ctx context.Context, action string, input []byte) (hermesStatus, error) {
 	switch action {
 	case "status", "start", "stop", "router":
@@ -57,13 +68,7 @@ func (h *managedHermes) command(ctx context.Context, action string, input []byte
 	}
 	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ssh", "-F", h.config, "-T",
-		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-		"-o", "ConnectTimeout=6", "-o", "ClearAllForwardings=yes",
-		"dockbench-hermes-pilot", action)
-	if len(input) != 0 {
-		cmd.Stdin = bytes.NewReader(input)
-	}
+	cmd := h.ssh(ctx, action, input)
 	// The forced command emits a short status. Keep vendor logs off the dashboard.
 	raw, err := cmd.Output()
 	if err != nil || len(raw) > 256 {
@@ -97,6 +102,10 @@ func (a *app) managedHermesControl(w http.ResponseWriter, r *http.Request, uid s
 		return
 	}
 	action := r.PathValue("action")
+	if action == "history" || action == "chat" {
+		a.hermesConversation(w, r, action)
+		return
+	}
 	if action == "router" {
 		a.configureHermesRouter(w, r)
 		return
@@ -152,4 +161,59 @@ func (a *app) configureHermesRouter(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *app) hermesConversation(w http.ResponseWriter, r *http.Request, action string) {
+	var input struct {
+		ID          string `json:"id"`
+		Before      int64  `json:"before,omitempty"`
+		Text        string `json:"text,omitempty"`
+		RequestID   string `json:"requestId,omitempty"`
+		AccessToken string `json:"privyAccessToken,omitempty"`
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if r.URL.RawQuery != "" {
+		problem(w, http.StatusBadRequest, "Unexpected Hermes query parameters.")
+		return
+	}
+	fields := []string{"id", "before?"}
+	if action == "chat" {
+		fields = []string{"id", "text", "requestId", "privyAccessToken"}
+	}
+	if !readJSON(w, r, &input, fields...) {
+		return
+	}
+	payload, err := json.Marshal(input)
+	if err != nil {
+		problem(w, http.StatusBadRequest, "Invalid Hermes request.")
+		return
+	}
+	timeout := 12 * time.Second
+	if action == "chat" {
+		timeout = 68 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), timeout)
+	defer cancel()
+	raw, err := a.hermes.ssh(ctx, action, payload).Output()
+	if err != nil || len(raw) > 1<<20 {
+		problem(w, http.StatusServiceUnavailable, "Check Hermes status and refresh the conversation.")
+		return
+	}
+	var result struct {
+		Status int             `json:"status"`
+		Data   json.RawMessage `json:"data"`
+		Error  string          `json:"error"`
+	}
+	if json.Unmarshal(raw, &result) != nil {
+		problem(w, http.StatusBadGateway, "Hermes returned an invalid response.")
+		return
+	}
+	switch result.Status {
+	case http.StatusOK:
+		respond(w, http.StatusOK, result.Data)
+	case 400, 404, 409, 502, 503, 504:
+		problem(w, result.Status, result.Error)
+	default:
+		problem(w, http.StatusBadGateway, "Refresh Hermes history and try again.")
+	}
 }
