@@ -16,6 +16,7 @@ Tempo and Stripe co-authored the Machine Payments Protocol (MPP), an open standa
 Dockbench uses Stellar MPP Session payment channels on Stellar Testnet. Container Hosting and AI Router use separate payment channels funded with Dockbench-issued MOCKUSDC. Closing a channel pays the provider for metered usage and returns the unused reserve to the funding wallet. [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 - [Live demo](https://dockbench.endpx.workers.dev/)
+- [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) · [Recorded AI replay](https://dockbench.endpx.workers.dev/assets/dockbench/evidence/replay.html)
 - [Public GitHub repository](https://github.com/EndPx/Dockbench) and [run guide](../../README.md)
 - [Dockbench Overview screenshot](../../frontend/public/assets/dockbench/workspace-dark.png)
 - [MOCKUSDC issuer on Stellar Testnet](https://stellar.expert/explorer/testnet/account/GBINE2JBCDCPE5HFS6FM2DULZMF5RV7J2ND63TG2S76DP7ZUF5DGECZI)
@@ -32,7 +33,7 @@ A newly created QA account used the production UI to fund a wallet, deploy a pub
 
 ## Judge walkthrough
 
-For a read-only review, open the [three settlement transactions](#on-chain-evidence) and compare the MOCKUSDC transfers with the table. The [receipt replay guide](RUN.md#verify-the-recorded-run) also checks a recorded inference against public Testnet data. For an interactive review, use the live steps below.
+[View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) for the Hosting, Chat and API settlements. The [recorded AI replay](https://dockbench.endpx.workers.dev/assets/dockbench/evidence/replay.html) covers separate runs and links to their Testnet receipts. The [command-line replay guide](RUN.md#verify-the-recorded-run) checks a recorded inference against public Testnet data. For an interactive review, use the live steps below.
 
 1. Open [Dockbench](https://dockbench.endpx.workers.dev/) and select **Try Dockbench**. Sign in with Privy.
 2. Open **Faucet**, activate the Stellar Testnet wallet, and approve the MOCKUSDC trustline. Claim the Testnet grant.

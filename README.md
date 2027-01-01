@@ -6,7 +6,7 @@
 
 **Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response.** Dockbench gives you a place to do both and a separate usage receipt for each job.
 
-[Try Dockbench](https://dockbench.endpx.workers.dev/) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
+[Try Dockbench](https://dockbench.endpx.workers.dev/) · [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
 
 ### What you can do
 
@@ -79,7 +79,7 @@ The hosting test stopped the container from Apps after 71 seconds. CI checks the
 
 #### Verify a recorded run
 
-For a read-only check, open the transaction links to compare the on-chain payout and refund. You can also [replay a recorded AI receipt using public Testnet data](docs/stellar-judge/RUN.md#verify-the-recorded-run).
+[View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) for the Hosting, Chat and API settlements. [Open the recorded AI replay](https://dockbench.endpx.workers.dev/assets/dockbench/evidence/replay.html) to inspect separate Browser Workspace, Codex CLI and Claude Code runs. For command-line verification against public Testnet data, follow the [replay guide](docs/stellar-judge/RUN.md#verify-the-recorded-run).
 
 ### Built with
 
