@@ -107,7 +107,7 @@ def send(db, session_id, payload):
         ledger.commit()
         cli = DC + ["exec", "-T", "hermes", "hermes", "chat", "--query-file", "-",
                     "--oneshot", "--format", "stream-json", "--toolsets", "", "--ignore-rules",
-                    "--source", "dockbench-apps", "--provider", "custom", "--model", credentials["model"],
+                    "--provider", "custom", "--model", credentials["model"],
                     "--base-url", "http://127.0.0.1:8787/v1"]
         if session_id:
             cli += ["--resume", session_id]
