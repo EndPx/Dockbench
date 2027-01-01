@@ -14,7 +14,7 @@ export function useManagedHermes(enabled) {
     const controller = new AbortController()
     api('/apps/hermes', { signal: controller.signal }).then(setStatus).catch(() => {})
     return () => controller.abort()
-  }, [enabled]
+  }, [enabled])
 
   async function update(action) {
     if (pending.current) return
