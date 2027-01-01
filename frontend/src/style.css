@@ -475,6 +475,24 @@ textarea { resize: vertical; }
 .landing-public .landing-hero-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px clamp(14px, 3vw, 24px); }
 .landing-public .landing-hero-actions .button { min-height: 44px; border-radius: 11px; padding-inline: 16px; }
 .landing-public .landing-hero-actions a:not(.button) { color: var(--accent); text-underline-offset: 4px; }
+.landing-submission .landing-hero-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.landing .landing-proof-cta {
+  min-height: 44px;
+  padding-inline: 16px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.landing .landing-proof-cta:hover { background: var(--control-hover); }
+.landing-proof { scroll-margin-top: 88px; }
+.landing-mpp-receipt dl .landing-proof-usage { font-size: 1rem; }
+.landing-proof-note { color: var(--muted); font-size: .88rem; }
 .landing-public .landing-product { max-width: 1080px; margin-inline: auto; padding: 0; border: 0; background: transparent; }
 .landing-public .landing-product-window { border-radius: 17px; box-shadow: 0 20px 50px #172c551c; }
 .landing-public .landing-product-window figcaption { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); font-weight: 550; }

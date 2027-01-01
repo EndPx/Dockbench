@@ -721,7 +721,7 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding, authP
         <a href={sectionPrefix + '#how-it-works'}>How it works</a>
         <a href={sectionPrefix + '#mpp-payments'}>How MPP works</a>
         <a href={sectionPrefix + '#landing-faq'}>FAQ</a>
-        <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href={sectionPrefix + '#testnet-proof'}>Testnet receipts</a>
       </nav>
     </div>
     <div className="submission-footer-bottom">
@@ -808,19 +808,61 @@ function LandingPayments() {
       </nav>
     </header>
     <LandingSteps steps={mppPaymentSteps} />
-    <article className="landing-mpp-receipt" aria-labelledby="landing-mpp-receipt-title">
-      <header>
-        <h3 id="landing-mpp-receipt-title">Recorded Hosting settlement</h3>
-        <a className="button" href="https://stellar.expert/explorer/testnet/tx/5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f">
-          View Testnet transaction <ExternalLink size={14} aria-hidden="true" />
-        </a>
-      </header>
-      <dl>
-        <div><dt>Billable runtime</dt><dd>71 <small>seconds</small></dd></div>
-        <div><dt>Usage charge</dt><dd>0.0008217 <small>MOCKUSDC</small></dd></div>
-        <div><dt>Refund to wallet</dt><dd>0.0291783 <small>MOCKUSDC</small></dd></div>
-      </dl>
-    </article>
+  </section>
+}
+
+const recordedSettlements = [
+  {
+    title: 'Container Hosting',
+    usage: '71 seconds',
+    detail: 'Billable runtime',
+    payout: '0.0008217',
+    refund: '0.0291783',
+    hash: '5358963590ac16193123fe69165f8502586bca7d10b71d1163372b7d0538f13f',
+  },
+  {
+    title: 'AI Router · Chat',
+    usage: '45 input · 3 output',
+    detail: 'Qwen Coder tokens',
+    payout: '0.0000606',
+    refund: '0.9991059',
+    hash: '96505f5b7640ed203d405842fac641110adf3a6edbff945e91200e2ae5549fb5',
+  },
+  {
+    title: 'AI Router · API',
+    usage: '45 input · 3 output',
+    detail: 'Qwen Coder tokens',
+    payout: '0.0000606',
+    refund: '0.9991665',
+    hash: '6c8a9c06f1388727fd7f6965e388d4f1669ffc9f0bf2a936796ced58ed06b12e',
+  },
+]
+
+function LandingProof() {
+  return <section className="landing-mpp landing-proof" id="testnet-proof" aria-labelledby="landing-proof-title" tabIndex={-1}>
+    <header className="landing-mpp-heading">
+      <div>
+        <h2 id="landing-proof-title">Stellar Testnet evidence</h2>
+        <p>Explore the recorded AI replay and check the payout and refund for Hosting, Chat and API on the Testnet ledger. No account needed.</p>
+      </div>
+      <LandingResourceLink href="/assets/dockbench/evidence/replay.html" icon={BookOpen}>Open recorded AI replay</LandingResourceLink>
+    </header>
+    {recordedSettlements.map(({ title, usage, detail, payout, refund, hash }) => (
+      <article className="landing-mpp-receipt" key={hash}>
+        <header>
+          <h3>{title}</h3>
+          <a className="button" href={'https://stellar.expert/explorer/testnet/tx/' + hash} aria-label={title + ' Testnet receipt'}>
+            View Testnet receipt <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        </header>
+        <dl>
+          <div><dt>{detail}</dt><dd className="landing-proof-usage">{usage}</dd></div>
+          <div><dt>Provider payout</dt><dd>{payout} <small>MOCKUSDC</small></dd></div>
+          <div><dt>Wallet refund</dt><dd>{refund} <small>MOCKUSDC</small></dd></div>
+        </dl>
+      </article>
+    ))}
+    <p className="landing-proof-note">The AI replay covers separate recorded runs. The cards above show the Hosting, Chat and API settlements from the submission evidence.</p>
   </section>
 }
 
@@ -882,7 +924,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <p className="lede">{submission ? 'Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response. Dockbench gives you a place to do both and a separate usage receipt for each job.' : publicImages ? 'Start a container from a public registry, open a private preview, and try AI models in the same workspace.' : 'Run the Dockbench demo container, open a private preview, and try AI models on Stellar Testnet.'}</p>
           <div className="landing-hero-actions">
             <a className="button primary" href={signedIn ? '/dashboard' : accountEntry}>{submission ? (signedIn ? 'Open dashboard' : 'Try Dockbench') : signedIn ? 'Open dashboard' : unifiedPrivyLogin ? 'Get started' : 'Create an account'} {submission ? <ExternalLink size={14} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}</a>
-            {!submission && <a href="#capabilities">Explore the workspace</a>}
+            <a className="button landing-proof-cta" href="#testnet-proof" lang="id">Lihat bukti tanpa akun <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
         </div>
       </section>
@@ -930,6 +972,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         </div>
       </section>}
       {submission && <><HowItWorksSection theme={theme} /><LandingPayments /></>}
+      <LandingProof />
       <TechnologyStrip publicImages={publicImages} submission={submission} theme={theme} />
       {submission && <TextRevealFAQs />}
       <section className="landing-end landing-reveal">
