@@ -39,11 +39,21 @@ Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses
 2. **Deploy image.** Open the private preview. Dockbench meters running seconds from HTTP readiness.
 3. **Stop and settle.** Stop the container and open its Stellar Testnet settlement receipt.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/assets/dockbench/hosting-dark.png">
+  <img src="frontend/public/assets/dockbench/hosting-light.png" alt="Dockbench Apps showing automatic HTTP port detection and a confirmed Stellar Testnet settlement">
+</picture>
+
 #### AI Router
 
 1. **Prepare channel.** Choose a model and approve the reserve for the separate AI channel.
 2. **Send a prompt.** Use Chat or an OpenAI-compatible client. Dockbench meters input and output tokens.
 3. **Close and settle.** Close the AI channel and open its Stellar Testnet settlement receipt.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/assets/dockbench/models-dark.png">
+  <img src="frontend/public/assets/dockbench/models-light.png" alt="Dockbench AI Models catalog showing Granite, Qwen Coder, context lengths, and token prices">
+</picture>
 
 **Verify the settlement.** Each channel settles separately. The provider receives the usage charge, and the unused reserve returns to the funding wallet.
 
