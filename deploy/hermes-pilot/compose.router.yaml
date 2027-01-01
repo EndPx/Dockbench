@@ -1,0 +1,23 @@
+services:
+  router:
+    image: docker.io/nousresearch/hermes-agent:v1.1.1@sha256:0f6a4bb65f7dafe51fdcb42428fb58bdb6d529de59299f2ebf24cb6ec03e11c1
+    platform: linux/amd64
+    init: true
+    entrypoint: ["python3", "-B", "/opt/dockbench/router.py"]
+    command: []
+    volumes:
+      - ./router.py:/opt/dockbench/router.py:ro
+      - /opt/dockbench-hermes/router-credentials:/run/dockbench-router:ro
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    pids_limit: 32
+    logging:
+      options:
+        max-size: 2m
+        max-file: "2"
+    networks:
+      - agent

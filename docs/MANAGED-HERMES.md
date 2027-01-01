@@ -10,6 +10,12 @@ The private pilot runs one pinned Hermes container on a Docker host apart from t
 
 Open **Apps** with the pilot account and choose **Deploy Hermes**. The host operator can reach the container in its private terminal with `docker compose --project-name dockbench-hermes-pilot --file /opt/dockbench-hermes/repo/deploy/hermes-pilot/compose.yaml exec hermes hermes`. Configure the model provider in that private environment. Container lifecycle actions do not create a payment channel or send model requests.
 
+## Connect the Dockbench AI Router
+
+Open a Stellar Testnet AI channel using the linked Privy account and create a Dockbench API key scoped to the model. In **Apps → Hermes pilot → AI Router connection**, enter the key and that model. The signed-in browser sends the current Privy access token to the private Router adapter. Refresh the connection in Apps when the Privy token expires. The adapter never receives a wallet key or a refresh token.
+
+Stop the pilot if it is running, then deploy it from Apps. Set Hermes to the internal custom OpenAI-compatible provider, with the same Dockbench model, `http://router:8787/v1` as its base URL, and streaming disabled. Use text only with toolsets disabled in the CLI. The adapter includes recent complete turns that fit in Dockbench's 1,024-byte prompt limit. Each completion uses the funded Stellar Testnet channel.
+
 ## Verify persistence
 
 Create a test session using the pilot volume, stop Hermes from Apps, and deploy again. Confirm the new container mounts the same `dockbench-hermes-pilot-data` volume and reads back the test data. A second Dockbench account should see no pilot controls and get a 404 for lifecycle changes. Deleting the volume is a separate destructive operation.

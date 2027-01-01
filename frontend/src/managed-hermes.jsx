@@ -7,6 +7,20 @@ export function ManagedHermes() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(false)
+  const [routerOpen, setRouterOpen] = useState(false)
+  const [routerError, setRouterError] = useState(false)
+  const routerMount = useRef(null)
+  const routerModule = import.meta.env.VITE_DOCKBENCH_STELLAR_CHAT_MODULE
+
+  useEffect(() => {
+    if (!routerOpen || !routerModule) return
+    let active = true
+    let dispose
+    import(/* @vite-ignore */ routerModule).then(({ mountHermesRouterConnection }) => {
+      if (active && routerMount.current) dispose = mountHermesRouterConnection(routerMount.current)
+    }).catch(() => { if (active) setRouterError(true) })
+    return () => { active = false; dispose?.() }
+  }, [routerOpen, routerModule])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,6 +61,9 @@ export function ManagedHermes() {
       <button type="button" disabled={busy} onClick={() => update()}><RefreshCw size={15} aria-hidden="true" />Check status</button>
     </div>
     {error && <p className="feedback error" role="alert">{error}</p>}
-    <p>Use the private host terminal to access the agent and configure its model provider.</p>
+    <p>Use the private host terminal to chat with the agent.</p>
+    {routerModule && <button type="button" aria-expanded={routerOpen} onClick={() => { setRouterError(false); setRouterOpen(value => !value) }}>AI Router connection</button>}
+    {routerOpen && <div ref={routerMount} />}
+    {routerError && <p role="alert" className="feedback error">The AI Router form could not load. Refresh Apps to retry.</p>}
   </section>
 }

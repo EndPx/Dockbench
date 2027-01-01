@@ -758,6 +758,51 @@ function StellarPaymentHistory({ apiBase, hosting = false }) {
   </section>
 }
 
+function HermesRouterConnection() {
+  const { authenticated, ready, getAccessToken } = usePrivy()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [connected, setConnected] = useState(false)
+
+  async function connect(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setBusy(true)
+    setError('')
+    setConnected(false)
+    try {
+      const accessToken = await getAccessToken()
+      if (!accessToken) throw new Error('Sign in with your linked Privy account first.')
+      const result = await fetch('/api/apps/hermes/router', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: form.elements.apiKey.value.trim(),
+          privy_access_token: accessToken,
+          model: form.elements.model.value,
+        }),
+      })
+      if (!result.ok) throw new Error((await result.json()).error || 'Could not connect the AI Router.')
+      form.reset()
+      setConnected(true)
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!ready) return <p role="status">Checking Privy session…</p>
+  if (!authenticated) return <p><a className="stellar-inline-link" href="/pay-per-token/?view=link">Link your Privy account</a> to continue.</p>
+  return <form className="stellar-chat-actions" onSubmit={connect} autoComplete="off">
+    <label>Dockbench API key <input name="apiKey" type="password" required autoComplete="off" /></label>
+    <label>Testnet model <select name="model"><option value="granite">Granite</option><option value="qwen-coder">Qwen Coder</option></select></label>
+    <button disabled={busy}>{busy ? 'Connecting…' : 'Connect AI Router'}</button>
+    {error && <p role="alert" className="feedback error">{error}</p>}
+    {connected && <p role="status">Router credentials saved. Deploy Hermes to start the Router connection.</p>}
+  </form>
+}
+
 function mount(node, Component, props) {
   const root = createRoot(node)
   root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
@@ -773,3 +818,5 @@ export const mountStellarHistory = (node, { apiBase = '' } = {}) => mount(node, 
 export const mountStellarHosting = (node) => mount(node, StellarChat, { apiBase: '/api/hosting/stellar', hosting: true })
 export const mountStellarHostingHistory = (node) => mount(node, StellarPaymentHistory, { apiBase: '/api/hosting/stellar', hosting: true })
 export const mountStellarFaucet = (node, props) => mount(node, StellarFaucet, props)
+
+export const mountHermesRouterConnection = (node) => mount(node, HermesRouterConnection, {})

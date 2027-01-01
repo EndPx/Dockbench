@@ -49,9 +49,9 @@ func (h *managedHermes) allows(uid string) bool {
 	return h != nil && uid != "" && h.owner == uid
 }
 
-func (h *managedHermes) command(ctx context.Context, action string) (hermesStatus, error) {
+func (h *managedHermes) command(ctx context.Context, action string, input []byte) (hermesStatus, error) {
 	switch action {
-	case "status", "start", "stop":
+	case "status", "start", "stop", "router":
 	default:
 		return hermesStatus{}, errors.New("invalid Hermes action")
 	}
@@ -61,6 +61,9 @@ func (h *managedHermes) command(ctx context.Context, action string) (hermesStatu
 		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
 		"-o", "ConnectTimeout=6", "-o", "ClearAllForwardings=yes",
 		"dockbench-hermes-pilot", action)
+	if len(input) != 0 {
+		cmd.Stdin = bytes.NewReader(input)
+	}
 	// The forced command emits a short status. Keep vendor logs off the dashboard.
 	raw, err := cmd.Output()
 	if err != nil || len(raw) > 256 {
@@ -81,7 +84,7 @@ func (a *app) managedHermesStatus(w http.ResponseWriter, r *http.Request, uid st
 		respond(w, http.StatusOK, hermesStatus{})
 		return
 	}
-	status, err := a.hermes.command(r.Context(), "status")
+	status, err := a.hermes.command(r.Context(), "status", nil)
 	if err != nil {
 		status.Available = true
 	}
@@ -94,6 +97,10 @@ func (a *app) managedHermesControl(w http.ResponseWriter, r *http.Request, uid s
 		return
 	}
 	action := r.PathValue("action")
+	if action == "router" {
+		a.configureHermesRouter(w, r)
+		return
+	}
 	if action != "start" && action != "stop" {
 		problem(w, http.StatusNotFound, "Unknown Hermes action.")
 		return
@@ -106,10 +113,43 @@ func (a *app) managedHermesControl(w http.ResponseWriter, r *http.Request, uid s
 }
 
 func (a *app) managedHermesAction(w http.ResponseWriter, r *http.Request, action string) {
-	status, err := a.hermes.command(r.Context(), action)
+	status, err := a.hermes.command(r.Context(), action, nil)
 	if err != nil {
 		problem(w, http.StatusServiceUnavailable, "The Hermes host could not complete the request. Check status before trying again.")
 		return
 	}
 	respond(w, http.StatusOK, status)
+}
+
+func (a *app) configureHermesRouter(w http.ResponseWriter, r *http.Request) {
+	var credential struct {
+		APIKey      string `json:"api_key"`
+		AccessToken string `json:"privy_access_token"`
+		Model       string `json:"model"`
+	}
+	if r.URL.RawQuery != "" {
+		problem(w, http.StatusBadRequest, "Unexpected Router query parameters.")
+		return
+	}
+	if !readJSON(w, r, &credential, "api_key", "privy_access_token", "model") {
+		return
+	}
+	if !strings.HasPrefix(credential.APIKey, apiKeyPrefix) || len(credential.APIKey) != len(apiKeyPrefix)+43 ||
+		strings.ContainsAny(credential.APIKey+credential.AccessToken, " \t\r\n") ||
+		len(credential.AccessToken) == 0 || len(credential.AccessToken) > 8192 ||
+		(credential.Model != "granite" && credential.Model != "qwen-coder") {
+		problem(w, http.StatusBadRequest, "Use a Dockbench API key, a current Privy session, and a supported Testnet model.")
+		return
+	}
+	payload, err := json.Marshal(credential)
+	if err != nil {
+		problem(w, http.StatusInternalServerError, "The Router credential could not be prepared.")
+		return
+	}
+	if _, err := a.hermes.command(r.Context(), "router", payload); err != nil {
+		problem(w, http.StatusServiceUnavailable, "The Hermes host could not configure the Router.")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
 }
