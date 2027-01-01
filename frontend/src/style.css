@@ -545,7 +545,15 @@ textarea { resize: vertical; }
 .landing-submission .landing-product { max-width: 1110px; margin-inline: auto; padding: 0; background: transparent; border: 0; }
 .landing-submission .landing-product-window { border: 5px solid light-dark(#d0d0d0, #303030); border-radius: 18px; }
 .landing-submission .landing-product-window img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
-.landing-float-provider img, .landing-workflow-sequence li span img { width: 23px; height: 23px; object-fit: contain; }
+.landing-mark { display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
+.landing-mark img { display: block; width: 24px; height: 24px; object-fit: contain; }
+.landing-mark[data-brand=docker] img { width: 36px; }
+.submission-kicker .landing-mark img { width: 16px; height: 16px; }
+.submission-kicker .landing-mark[data-brand=docker] img { width: 23px; }
+:root[data-theme=dark] .landing-mark[data-brand=workers-ai] img { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme=system] .landing-mark[data-brand=workers-ai] img { filter: invert(1); }
+}
 .landing-float-provider { color: inherit; }
 .landing-float-provider:is(.provider-0, .provider-3) { width: 66px; height: 66px; justify-content: center; border: 0; border-radius: 50%; padding: 0; }
 .landing-float-provider:is(.provider-1, .provider-2) { min-width: 188px; min-height: 60px; }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import submission from './default-landing-assets'
-import { Activity, ArrowRight, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, Globe, HardDrive, House, Inbox, KeyRound, Layers, LayoutGrid, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Server, Settings, Sparkles, Sun, UserRound, Users, Wallet, Webhook } from 'lucide-react'
+import { Activity, ArrowRight, BarChart3, BookOpen, Box, Building2, CircleCheck, CircleDollarSign, CircleHelp, Cloud, Database, ExternalLink, HardDrive, House, Inbox, KeyRound, Layers, LayoutGrid, LockKeyhole, Mail, MessageSquare, Monitor, Moon, Plus, Send, Settings, Sparkles, Sun, UserRound, Users, Wallet, Webhook } from 'lucide-react'
 import { api } from './api'
 import { ModelCatalog } from './ai-workspace'
 import { AIQuickStart } from './ai-quick-start'
@@ -18,6 +18,7 @@ import { Turnstile } from './turnstile'
 import { DashboardSkeleton, Skeleton } from './dashboard-skeleton'
 import TextRevealFAQs from './components/ui/text-reveal-faqs'
 import HowItWorksSection from './sections/how-it-works/main.jsx'
+import { LandingMark } from './landing-marks'
 import './style.css'
 import './dockbench-design.css'
 import './ai-dashboard.css'
@@ -449,11 +450,11 @@ function App() {
 const dockbenchRepository = 'https://github.com/EndPx/Dockbench'
 const dockbenchGuide = dockbenchRepository + '#try-the-live-demo'
 const technologies = [
-  ['OCI images', Box], ['Docker Hub', Server], ['GHCR', Layers], ['Quay', Cloud],
-  ['OpenAI API format', KeyRound], ['Workers AI', Sparkles], ['Stellar Testnet', Globe], ['MPP', Activity],
+  ['OCI images', 'oci'], ['Docker Hub', 'docker'], ['GHCR', 'github'], ['Quay', 'quay'],
+  ['OpenAI API format', 'openai'], ['Workers AI', 'workers-ai'], ['Stellar Testnet', 'stellar'], ['MPP', 'mpp'],
 ]
 const landingBadges = [
-  ['Stellar Testnet', Wallet], ['Container Hosting', Box], ['AI Router', Sparkles],
+  ['Stellar Testnet', 'stellar'], ['Container Hosting', 'docker'], ['AI Router', 'qwen'],
 ]
 const hostingBenefits = [
   'Dockbench detects the HTTP port for supported images and opens a private preview.',
@@ -729,9 +730,9 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding, authP
   </footer>
 }
 
-function TechnologyStrip({ publicImages, submission }) {
-  const items = submission || publicImages ? technologies : [['Field Notes', Box], ['Workers AI', Sparkles], ['OpenAI-compatible API', KeyRound]]
-  const logos = items.map(([label, Icon]) => <li key={label}><span><Icon size={22} aria-hidden="true" /></span>{label}</li>)
+function TechnologyStrip({ publicImages, submission, theme }) {
+  const items = submission || publicImages ? technologies : [['Field Notes', Box], ['Workers AI', 'workers-ai'], ['OpenAI-compatible API', 'openai']]
+  const logos = items.map(([label, mark]) => <li key={label}><span><LandingMark mark={mark} theme={theme} /></span>{label}</li>)
   return <section className="landing-technology landing-reveal" aria-labelledby="technology-title">
     <h2 id="technology-title">{submission ? 'Registries, AI, and payments' : 'Tools in the workspace'}</h2>
     <div className="landing-workflow-lanes">
@@ -888,15 +889,15 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         <div className="landing-product-window">
           {submission ? <LandingScreenshot image={submission.screenshots.hero} theme={theme} /> : <LandingWorkspacePreview health={health} />}
         </div>
-        {submission && landingBadges.map(([label, Icon], index) => (
+        {submission && landingBadges.map(([label, mark], index) => (
           <div key={label} className={`landing-float landing-float-provider provider-${index}`} aria-hidden="true">
-            <Icon size={21} />{index > 0 && label}
+            <LandingMark mark={mark} theme={theme} />{index > 0 && label}
           </div>
         ))}
       </figure>
       <section className="landing-feature landing-reveal" id="capabilities" aria-labelledby="capabilities-title">
         {submission ? <div className="submission-feature-copy">
-          <span className="submission-kicker">Container Hosting</span>
+          <span className="submission-kicker"><LandingMark mark="docker" theme={theme} /> Container Hosting</span>
           <h2 id="capabilities-title">Deploy from a public container image</h2>
           <p>In Container Hosting, paste a public Linux amd64 image from Docker Hub, GHCR, or Quay.</p>
           <ul>{hostingBenefits.map((benefit) => <li key={benefit}><CircleCheck size={17} aria-hidden="true" />{benefit}</li>)}</ul>
@@ -913,7 +914,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       </section>
       {submission ? <section className="landing-ai-section landing-reveal" aria-labelledby="landing-ai-title">
         <div>
-          <span className="submission-kicker"><Sparkles size={14} aria-hidden="true" /> AI Router</span>
+          <span className="submission-kicker"><LandingMark mark="qwen" theme={theme} /> AI Router</span>
           <h2 id="landing-ai-title">Run models from chat or your API client</h2>
           <p>Use AI Router to call AI models from Chat or an OpenAI-compatible client. Usage shows the model, input tokens, output tokens, and charge.</p>
           <a href={dockbenchRepository + '#run-a-metered-ai-request'}>Read the AI walkthrough <ArrowRight size={16} aria-hidden="true" /></a>
@@ -928,7 +929,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
         </div>
       </section>}
       {submission && <><HowItWorksSection /><LandingPayments /></>}
-      <TechnologyStrip publicImages={publicImages} submission={submission} />
+      <TechnologyStrip publicImages={publicImages} submission={submission} theme={theme} />
       {submission && <TextRevealFAQs />}
       <section className="landing-end landing-reveal">
         {submission ? <div className="submission-cta-copy">
