@@ -91,9 +91,10 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
   const showConfig = view === 'configure' && Boolean(template)
   const showCatalog = view === 'catalog'
   const showList = !showConfig && !showCatalog
-  const title = showConfig ? `Self-host ${template.name}` : showCatalog ? 'App templates' : pods ? 'Pods' : 'Apps'
+  const hermesTemplate = showConfig && template.id === 'hermes'
+  const title = showConfig ? (hermesTemplate ? template.name : `Self-host ${template.name}`) : showCatalog ? 'App templates' : pods ? 'Pods' : 'Apps'
   const description = showConfig
-    ? 'Run this Docker Compose template on your own host.'
+    ? (hermesTemplate ? 'Manage Hermes in Dockbench or set it up on your own Docker host.' : 'Run this Docker Compose template on your own host.')
     : showCatalog ? 'Review setup instructions and Compose files for your own Docker host.'
       : pods ? 'Review your OCI deployment history.' : 'Manage deployments, open private previews, and browse self-hosted templates.'
   const changeView = (next) => {
@@ -134,8 +135,29 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
           }}>Review template <ArrowRight size={16} aria-hidden="true" /></button>
         </section>)}
       </div>}
-      {showConfig && !pods && template.id === 'hermes' && <ManagedHermes />}
-      {showConfig && <div className="deployment-config">
+      {hermesTemplate && !pods && <ManagedHermes />}
+      {hermesTemplate && <details className="panel hermes-self-host">
+        <summary>
+          <TemplateLogo template={template} />
+          <span><strong>Self-host Hermes</strong><small>Docker Compose · Persistent storage</small></span>
+        </summary>
+        <div className="hermes-self-host-body">
+          <div className="app-template-setup">
+            <p>Run these commands from the folder containing the Compose file.</p>
+            <strong>Configure Hermes</strong>
+            <code>{template.setup}</code>
+            <strong>Start Hermes</strong>
+            <code>{template.start}</code>
+          </div>
+          <div className="hermes-service-actions">
+            <a className="button" href={templateAssets + template.compose} download={template.compose}>
+              <Download size={16} aria-hidden="true" />Download Compose
+            </a>
+            <a href={template.docs} target="_blank" rel="noopener noreferrer">Hermes setup guide <ExternalLink size={14} aria-hidden="true" /></a>
+          </div>
+        </div>
+      </details>}
+      {showConfig && !hermesTemplate && <div className="deployment-config">
         <section className="panel app-configuration">
           <h2>App configuration</h2>
           <div className="app-template-selection">

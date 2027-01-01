@@ -13,6 +13,7 @@ export function ManagedHermes() {
   const routerMount = useRef(null)
   const routerModule = import.meta.env.VITE_DOCKBENCH_STELLAR_CHAT_MODULE
   const [chatOpen, setChatOpen] = useState(false)
+  const [chatMounted, setChatMounted] = useState(false)
   const [chatError, setChatError] = useState(false)
   const [chatModule, setChatModule] = useState(null)
   const chatNode = useRef(null)
@@ -20,27 +21,30 @@ export function ManagedHermes() {
   const running = Boolean(status?.running)
 
   useEffect(() => {
-    if (!chatOpen || !routerModule) return
+    if (!chatOpen || !routerModule || chatModule) return
     let active = true
     import(/* @vite-ignore */ routerModule).then(module => {
-      if (active) setChatModule(module)
+      if (active) {
+        setChatModule(module)
+        setChatMounted(true)
+      }
     }).catch(() => { if (active) setChatError(true) })
     return () => { active = false }
-  }, [chatOpen, routerModule])
+  }, [chatOpen, routerModule, chatModule])
 
   useEffect(() => {
-    if (!chatOpen || !chatNode.current || !chatModule) return
+    if (!chatMounted || !chatNode.current || !chatModule) return
     const instance = chatModule.mountHermesChat(chatNode.current)
     chatRoot.current = instance
     return () => {
       chatRoot.current = null
       instance.unmount()
     }
-  }, [chatOpen, chatModule])
+  }, [chatMounted, chatModule])
 
   useEffect(() => {
     chatRoot.current?.render({ running })
-  }, [chatOpen, chatModule, running])
+  }, [chatMounted, chatModule, running])
 
   useEffect(() => {
     if (!routerOpen || !routerModule) return
@@ -76,26 +80,35 @@ export function ManagedHermes() {
   }
 
   if (!status?.available) return null
-  return <section className="panel app-configuration" aria-label="Managed Hermes pilot">
-    <div className="app-template-heading">
-      <h2>Hermes pilot</h2>
+  return <section className="panel app-configuration hermes-service" aria-label="Managed Hermes pilot">
+    <header className="hermes-service-header">
+      <div>
+        <h2>Hermes pilot</h2>
+        <p>Chat on your private Hermes deployment. Conversations are saved when you stop it.</p>
+      </div>
       <span className={status.running ? 'state good' : 'state'} role="status">
         {busy ? 'Checking…' : !status.reachable ? 'Host unavailable' : status.running ? 'Running' : 'Stopped'}
       </span>
-    </div>
-    <p>Start Hermes on the private host. Configuration and sessions remain in the same Docker volume when you stop or redeploy.</p>
-    <div className="stellar-chat-actions">
+    </header>
+    <div className="hermes-service-actions">
       {status.reachable && (status.running
         ? <button type="button" disabled={busy} onClick={() => update('stop')}><Square size={15} aria-hidden="true" />Stop Hermes</button>
         : <button className="primary" type="button" disabled={busy} onClick={() => update('start')}><Play size={15} aria-hidden="true" />Deploy Hermes</button>)}
+      {routerModule && <button className={running ? 'primary' : undefined} type="button" aria-expanded={chatOpen}
+        aria-controls="hermes-chat-panel" onClick={() => { setChatError(false); setChatOpen(value => !value) }}>Hermes chat</button>}
       <button type="button" disabled={busy} onClick={() => update()}><RefreshCw size={15} aria-hidden="true" />Check status</button>
+      {routerModule && <button className="hermes-settings-toggle" type="button" aria-expanded={routerOpen}
+        aria-controls="hermes-router-panel" onClick={() => { setRouterError(false); setRouterOpen(value => !value) }}>AI Router settings</button>}
     </div>
     {error && <p className="feedback error" role="alert">{error}</p>}
-    {routerModule && <button type="button" aria-expanded={chatOpen} onClick={() => { setChatError(false); setChatOpen(value => !value) }}>Hermes chat</button>}
-    {chatOpen && <div ref={chatNode} />}
-    {chatError && <p role="alert" className="feedback error">Could not open Hermes chat. Close it and try again.</p>}
-    {routerModule && <button type="button" aria-expanded={routerOpen} onClick={() => { setRouterError(false); setRouterOpen(value => !value) }}>AI Router connection</button>}
-    {routerOpen && <div ref={routerMount} />}
-    {routerError && <p role="alert" className="feedback error">The AI Router form could not load. Refresh Apps to retry.</p>}
+    <div id="hermes-chat-panel" hidden={!chatOpen}>
+      {chatMounted && <div ref={chatNode} />}
+      {chatOpen && !chatMounted && !chatError && <p role="status">Opening Hermes chat…</p>}
+      {chatError && <p role="alert" className="feedback error">Could not open Hermes chat. Close it and try again.</p>}
+    </div>
+    <div id="hermes-router-panel" hidden={!routerOpen}>
+      {routerOpen && <div ref={routerMount} />}
+      {routerError && <p role="alert" className="feedback error">Could not open AI Router settings. Close it and try again.</p>}
+    </div>
   </section>
 }

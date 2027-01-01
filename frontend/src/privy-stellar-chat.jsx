@@ -163,7 +163,7 @@ function ChatModelPicker({ models, selected, onSelect, disabled }) {
   </div>
 }
 
-function StellarChat({ apiBase, hosting = false }) {
+function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelReady, inferencePending = false }) {
   const { ready, authenticated, user, call } = useStellarApi(apiBase)
   const { signRawHash } = useSignRawHash()
   const [config, setConfig] = useState(null)
@@ -373,7 +373,7 @@ function StellarChat({ apiBase, hosting = false }) {
   }
 
   async function closeChannel() {
-    if (!canMessage || closeRequest.current || processing || busy || needsReplay) return
+    if (!canMessage || closeRequest.current || processing || busy || needsReplay || inferencePending) return
     const request = { finished: false }
     closeRequest.current = request
     setError('')
@@ -482,7 +482,11 @@ function StellarChat({ apiBase, hosting = false }) {
     }
   })
   const canStartContainer = hosting && stage === 'open' && !processing && !waitingRefund && config?.acceptNew && runtime?.state === 'idle'
-  const titleId = hosting ? 'container-hosting-title' : 'stellar-chat-title'
+  const titleId = hosting ? 'container-hosting-title' : paymentOnly ? paymentPanel : 'stellar-chat-title'
+  const hermesChannelReady = ready && authenticated && canMessage && !processing && !waitingRefund && !needsReplay && config?.acceptNew === true
+  useEffect(() => {
+    onChannelReady?.(hermesChannelReady)
+  }, [hermesChannelReady, onChannelReady])
   const hostingDeposit = Number(session?.data?.deposit || session?.data?.budgetBaseUnits || reserveAmount)
   const settleLabel = waitingRefund
     ? (refundReady ? 'Claim refund' : 'Check refund availability')
@@ -492,7 +496,7 @@ function StellarChat({ apiBase, hosting = false }) {
   const controls = <>
     {hosting ? <HostingSummary titleId={titleId} terms={config?.hosting} deposit={hostingDeposit} />
       : <header className="stellar-chat-header">
-        <h2 id={titleId}>Stellar Testnet</h2>
+        {paymentOnly ? <h3 id={titleId}>AI payment channel</h3> : <h2 id={titleId}>Stellar Testnet</h2>}
         <span className="stellar-chat-network">MOCKUSDC</span>
       </header>}
     {!hosting && hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}
@@ -528,7 +532,7 @@ function StellarChat({ apiBase, hosting = false }) {
         {stage === 'close' ? 'Open another channel' : 'Prepare channel'}
       </button>}
       {canStartContainer && <button type="button" className={registryHosting ? undefined : 'primary'} disabled={!!busy} onClick={() => startContainer()}>Start QA container</button>}
-      {canMessage && !processing && (!hosting || runtime || waitingRefund) && <button type="button" disabled={!!busy || needsReplay} onClick={closeChannel}>{settleLabel}</button>}
+      {canMessage && !processing && (!hosting || runtime || waitingRefund) && <button type="button" disabled={!!busy || needsReplay || inferencePending} onClick={closeChannel}>{settleLabel}</button>}
     </div>
     {hosting && canMessage && !waitingRefund && <HostingRuntimeDetails
       runtime={runtime} busy={busy} terms={config?.hosting} deposit={hostingDeposit} />}
@@ -551,9 +555,11 @@ function StellarChat({ apiBase, hosting = false }) {
       seconds={hosting ? session.data.seconds : undefined}
       paid={session.data.payoutBaseUnits} refunded={session.data.refundBaseUnits} />}
     {!!busy && <p role="status">{hosting && busy === 'start' ? 'Starting the container…' : 'Working on your payment session…'}</p>}
-    {hosting && (error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
+    {paymentOnly && needsReplay && !retry && <p role="status">Recover the pending response in AI Chat before starting another request.</p>}
+    {(hosting || paymentOnly) && (error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
   </>
   if (hosting) return <section className="stellar-chat panel stellar-hosting-panel" aria-labelledby={titleId}>{controls}</section>
+  if (paymentOnly) return <section className="hermes-payment" aria-labelledby={titleId}>{controls}</section>
 
   const canSend = canMessage && !processing && !waitingRefund && model && (config?.acceptNew || needsReplay)
   return <section className="stellar-chat stellar-playground" aria-label="Stellar Testnet Chat">
@@ -822,11 +828,19 @@ export const mountStellarFaucet = (node, props) => mount(node, StellarFaucet, pr
 
 export const mountHermesRouterConnection = (node) => mount(node, HermesRouterConnection, {})
 
+function HermesChatWorkspace({ running }) {
+  const [channelReady, setChannelReady] = useState(false)
+  const [sending, setSending] = useState(false)
+
+  return <HermesChat running={running} channelReady={channelReady} sending={sending} onSendingChange={setSending}
+    payment={<StellarChat paymentOnly onChannelReady={setChannelReady} inferencePending={sending} />} />
+}
+
 export function mountHermesChat(node) {
   const root = createRoot(node)
   return {
     render: (props) => root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
-      <HermesChat {...props} />
+      <HermesChatWorkspace {...props} />
     </PrivyProvider>),
     unmount: () => root.unmount(),
   }

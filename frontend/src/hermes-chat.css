@@ -33,7 +33,7 @@
   max-height: 32rem;
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--border, currentColor);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--inset, var(--surface));
 }
@@ -53,4 +53,127 @@
 .hermes-message div {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.hermes-service {
+  display: grid;
+  gap: 16px;
+}
+
+.hermes-service-header,
+.hermes-service-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.hermes-service-header {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.hermes-service-header > div {
+  min-width: 0;
+}
+
+.hermes-service-header p {
+  margin-top: 6px;
+}
+
+.hermes-service-header .state {
+  flex: none;
+}
+
+.hermes-service-actions {
+  flex-wrap: wrap;
+}
+
+.hermes-settings-toggle {
+  margin-inline-start: auto;
+}
+
+.hermes-payment,
+.hermes-conversation {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.hermes-payment {
+  background: var(--inset);
+}
+
+.hermes-payment h3,
+.hermes-payment p,
+.hermes-self-host .app-template-setup {
+  margin: 0;
+}
+
+.hermes-payment .stellar-chat-review dl div {
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr);
+}
+
+.hermes-chat select {
+  min-height: 40px;
+  padding: 5px 10px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.hermes-self-host > summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 16px;
+}
+
+.hermes-self-host > summary > img {
+  margin-inline: 8px 12px;
+  vertical-align: middle;
+}
+
+.hermes-self-host > summary > span {
+  display: inline-grid;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.hermes-self-host small {
+  color: var(--muted);
+}
+
+.hermes-self-host-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.hermes-self-host-body .app-template-setup code {
+  min-width: 0;
+  white-space: normal;
+}
+
+.hermes-self-host-body .hermes-service-actions > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .hermes-settings-toggle {
+    margin-inline-start: 0;
+  }
+
+  .hermes-payment .stellar-chat-review dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hermes-chat-heading label {
+    flex-basis: 100%;
+  }
 }
