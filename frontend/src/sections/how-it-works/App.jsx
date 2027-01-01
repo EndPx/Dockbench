@@ -10,12 +10,12 @@ const results = [
 const layouts = {
   wide: {
     viewBox: '0 0 860 300',
-    input: [18, 119, 176, 62],
+    input: [18, 117, 203, 66],
     hub: [310, 109, 222, 82],
     outputs: [[640, 15, 203, 66], [640, 117, 203, 66], [640, 219, 203, 66]],
     glow: [421, 150, 105],
     wires: [
-      'M194 150 H310',
+      'M221 150 H310',
       'M532 150 C582 150 584 48 640 48',
       'M532 150 H640',
       'M532 150 C582 150 584 252 640 252',
@@ -23,28 +23,29 @@ const layouts = {
   },
   compact: {
     viewBox: '0 0 322 444',
-    input: [16, 12, 270, 62],
-    hub: [16, 105, 270, 72],
+    input: [16, 12, 290, 62],
+    hub: [16, 105, 290, 72],
     outputs: [[61, 218, 245, 58], [61, 293, 245, 58], [61, 368, 245, 58]],
-    glow: [151, 141, 82],
+    glow: [161, 141, 82],
     wires: [
-      'M151 74 V105',
-      'M151 177 V194 H35 V247 H61',
-      'M151 177 V194 H35 V322 H61',
-      'M151 177 V194 H35 V397 H61',
+      'M161 74 V105',
+      'M161 177 V194 H35 V247 H61',
+      'M161 177 V194 H35 V322 H61',
+      'M161 177 V194 H35 V397 H61',
     ],
   },
 }
 
 function DiagramNode({ bounds, title, detail, icon: Icon, primary = false }) {
   const [x, y, width, height] = bounds
+  const centerY = y + height / 2
   const textX = Icon ? x + 45 : x + width / 2
 
   return <g>
     <rect x={x} y={y} width={width} height={height} rx="10" className={primary ? 'flow-node flow-node-primary' : 'flow-node'} />
-    {Icon && <Icon x={x + 15} y={y + (height - 17) / 2} size={17} className="flow-node-icon" aria-hidden="true" />}
-    <text x={textX} y={y + height / 2 - 2} textAnchor={Icon ? undefined : 'middle'} className="flow-node-label">{title}</text>
-    <text x={textX} y={y + height / 2 + 17} textAnchor={Icon ? undefined : 'middle'} className="flow-node-detail">{detail}</text>
+    {Icon && <Icon x={x + 15} y={centerY - 8.5} size={17} className="flow-node-icon" aria-hidden="true" />}
+    <text x={textX} y={centerY - 9} dominantBaseline="middle" textAnchor={Icon ? undefined : 'middle'} className="flow-node-label">{title}</text>
+    <text x={textX} y={centerY + 10} dominantBaseline="middle" textAnchor={Icon ? undefined : 'middle'} className="flow-node-detail">{detail}</text>
   </g>
 }
 
