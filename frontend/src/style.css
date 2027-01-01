@@ -954,9 +954,28 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .deployment-records .row-actions { justify-content: flex-end; }
 .deployment-records .row-actions :is(button, a) { font-size: .82rem; white-space: nowrap; }
 .deployment-records thead th:last-child { text-align: right; }
-.deployment-empty, .pod-access { display: grid; justify-items: center; align-content: center; text-align: center; gap: 12px; padding: 26px 18px; }
-.deployment-empty { min-height: 154px; color: var(--muted); }
-.pod-access { width: min(100%, 610px); min-height: 270px; margin: clamp(18px, 5vw, 62px) auto 0; }
+.deployment-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px var(--deployment-table-inset);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--inset);
+}
+.deployment-empty p { min-width: 0; font-size: .9rem; font-weight: 550; }
+.pod-access {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 26px 18px;
+  width: min(100%, 610px);
+  min-height: 270px;
+  margin: clamp(18px, 5vw, 62px) auto 0;
+}
 .pod-access .deployment-record-icon { width: 54px; height: 54px; }
 .pod-access p, .app-template p, .app-configuration p { color: var(--muted); }
 .app-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 340px)); gap: 16px; }

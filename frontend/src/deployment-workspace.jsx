@@ -68,9 +68,11 @@ function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop
     </table></div> : deployments === null
       ? !loadError && <LoadingRows label="Loading deployments…" />
       : <div className="deployment-empty" role="status">
-      {pods ? <Layers size={24} aria-hidden="true" /> : <Cloud size={24} aria-hidden="true" />}
-      <p>{pods ? 'No pods deployed yet.' : 'No apps deployed yet.'}</p>
-    </div>}
+        <span className="deployment-record-icon" aria-hidden="true">
+          {pods ? <Layers size={18} /> : <Cloud size={18} />}
+        </span>
+        <p>{pods ? 'No pods deployed yet.' : 'No apps deployed yet.'}</p>
+      </div>}
   </section>
 }
 
