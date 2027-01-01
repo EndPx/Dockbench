@@ -1,5 +1,5 @@
-import { HermesChat } from './hermes-chat'
 import './privy-browser-runtime'
+import { HermesChat } from './hermes-chat'
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, ArrowUp, Box, Check, ChevronDown, CircleCheck, Clock3, Copy, ExternalLink, MessageSquare, Plus, Search, Wallet } from 'lucide-react'
