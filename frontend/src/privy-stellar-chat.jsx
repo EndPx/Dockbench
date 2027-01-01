@@ -490,7 +490,7 @@ function StellarChat({ apiBase, hosting = false }) {
   const controls = <>
     {hosting ? <HostingSummary titleId={titleId} terms={config?.hosting} deposit={hostingDeposit} />
       : <header className="stellar-chat-header">
-        <h2 id={titleId}>Stellar Testnet payment</h2>
+        <h2 id={titleId}>Stellar Testnet</h2>
         <span className="stellar-chat-network">MOCKUSDC</span>
       </header>}
     {!hosting && hasBudget && <p>Reserve {stellarAmount(reserveAmount)} MOCKUSDC. Closing pays for the tokens used and returns the rest.</p>}

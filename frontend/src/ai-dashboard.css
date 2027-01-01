@@ -273,7 +273,7 @@
   color: inherit;
 }
 .stellar-model-options { display: grid; gap: 3px; max-height: min(264px, 38dvh); overflow: auto; padding: 5px; }
-.stellar-model-options button { justify-content: space-between; min-height: 44px; padding: 6px 9px; border-color: transparent; background: transparent; text-align: start; font-size: .85rem; }
+.stellar-model-options button { justify-self: stretch; width: 100%; justify-content: space-between; min-height: 44px; padding: 6px 9px; border-color: transparent; background: transparent; text-align: start; font-size: .85rem; }
 .stellar-model-options button span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .stellar-model-options button[aria-pressed=true] { color: var(--selected-ink); background: var(--selected-bg); }
 .stellar-model-options button svg { flex-shrink: 0; }
