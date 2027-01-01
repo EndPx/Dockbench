@@ -67,8 +67,33 @@
   .workflow-connectors { display: block; height: clamp(34px, 6vw, 52px); overflow: visible; }
   .workflow-connectors path { fill: none; stroke: light-dark(#7d97ce, #7692ce); stroke-width: 1.5; stroke-dasharray: 4 4; }
 
+  .workflow-packet {
+    fill: var(--accent);
+    stroke: var(--surface);
+    stroke-width: 1px;
+    opacity: 0;
+    offset-rotate: 0deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :scope[data-in-view=true] .workflow-packet {
+      animation: dockbench-workflow-travel 2s linear 2;
+    }
+
+    :scope[data-in-view=true] .workflow-packet[data-joining=true] {
+      animation-delay: .92s;
+    }
+  }
+
   @media (max-width: 480px) {
     .workflow-node { padding-inline: 8px; }
     .workflow-branch h3 { font-size: .94rem; }
   }
+}
+
+@keyframes dockbench-workflow-travel {
+  0% { offset-distance: 0%; opacity: 0; }
+  5% { opacity: 1; }
+  39% { opacity: 1; }
+  46%, 100% { offset-distance: 100%; opacity: 0; }
 }

@@ -848,7 +848,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     const motionObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
       entry.target.dataset.inView = String(entry.isIntersecting)
     }), { threshold: 0.05 })
-    landing.querySelectorAll('.landing-product, .landing-technology').forEach((section) => motionObserver.observe(section))
+    landing.querySelectorAll('.landing-product, .landing-technology, .how-it-works-root').forEach((section) => motionObserver.observe(section))
 
     return () => {
       revealObserver.disconnect()

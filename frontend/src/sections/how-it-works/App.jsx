@@ -30,7 +30,11 @@ function BranchLines({ joining = false }) {
     ? ['M100 0 C100 34 200 17 200 52', 'M300 0 C300 34 200 17 200 52']
     : ['M200 0 C200 34 100 17 100 52', 'M200 0 C200 34 300 17 300 52']
   return <svg className="workflow-connectors" viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true">
-    {paths.map(path => <path key={path} d={path} vectorEffect="non-scaling-stroke" />)}
+    {paths.map(path => <g key={path}>
+      <path d={path} vectorEffect="non-scaling-stroke" />
+      <circle r="3.2" vectorEffect="non-scaling-stroke" className="workflow-packet"
+        data-joining={joining} style={{ offsetPath: 'path("' + path + '")' }} />
+    </g>)
   </svg>
 }
 
