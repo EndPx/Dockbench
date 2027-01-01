@@ -95,7 +95,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
   const [view, setView] = useState('list')
   const [template, setTemplate] = useState(null)
   const hermes = useManagedHermes(!pods)
-  const filtered = deployments?.filter((item) => Boolean(item.image) === pods) ?? null
+  const filtered = deployments?.filter((item) => Boolean(item.image) === pods && (pods || item.status !== 'failed')) ?? null
   const showConfig = view === 'configure' && Boolean(template)
   const showCatalog = view === 'catalog'
   const showList = view === 'list'
