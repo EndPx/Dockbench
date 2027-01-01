@@ -619,9 +619,33 @@ textarea { resize: vertical; }
 }
 .landing-mpp-heading { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; }
 .landing-mpp-heading p { max-width: 62ch; margin-top: 8px; color: var(--muted); }
-.landing-mpp-links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.landing-mpp-links a { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-underline-offset: 3px; }
-.landing-mpp :is(.landing-mpp-links, .button) svg { flex-shrink: 0; }
+.landing-mpp-links { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.landing-resource-link {
+  min-height: 44px;
+  max-width: 100%;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  font-size: .88rem;
+  font-weight: 550;
+}
+.landing-resource-link:hover { border-color: var(--accent); }
+.landing-resource-label { flex: 1; min-width: 0; }
+.landing-resource-icon {
+  display: grid;
+  flex: 0 0 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--inset);
+}
+.landing-resource-external { color: var(--muted); }
+.landing-mpp .button svg { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .landing-mpp-links { display: grid; width: 100%; }
+}
 .landing-mpp .landing-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .landing-mpp .landing-steps li {
   padding: clamp(14px, 1.8vw, 22px);

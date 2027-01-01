@@ -767,6 +767,14 @@ function LandingSteps({ steps }) {
   </ol>
 }
 
+function LandingResourceLink({ href, icon: Icon, children }) {
+  return <a className="button landing-resource-link" href={href}>
+    <span className="landing-resource-icon" aria-hidden="true"><Icon size={15} /></span>
+    <span className="landing-resource-label">{children}</span>
+    <ExternalLink className="landing-resource-external" size={14} aria-hidden="true" />
+  </a>
+}
+
 function LandingPayments() {
   return <section className="landing-mpp landing-reveal" id="mpp-payments" aria-labelledby="landing-mpp-title">
     <header className="landing-mpp-heading">
@@ -775,8 +783,8 @@ function LandingPayments() {
         <p>Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses Stellar MPP Session for Container Hosting and AI Router.</p>
       </div>
       <nav className="landing-mpp-links" aria-label="MPP resources">
-        <a href="https://stripe.com/blog/machine-payments-protocol">MPP announcement <ExternalLink size={14} aria-hidden="true" /></a>
-        <a href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide">Stellar MPP Session guide <ExternalLink size={14} aria-hidden="true" /></a>
+        <LandingResourceLink href="https://stripe.com/blog/machine-payments-protocol" icon={Activity}>MPP announcement</LandingResourceLink>
+        <LandingResourceLink href="https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide" icon={BookOpen}>Stellar MPP Session guide</LandingResourceLink>
       </nav>
     </header>
     <LandingSteps steps={mppPaymentSteps} />
