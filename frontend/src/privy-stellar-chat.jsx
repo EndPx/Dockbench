@@ -1,7 +1,7 @@
 import './privy-browser-runtime'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ArrowUp, Box, CircleCheck, Clock3, Copy, ExternalLink, MessageSquare, Plus, Wallet } from 'lucide-react'
+import { Activity, ArrowUp, Box, Check, ChevronDown, CircleCheck, Clock3, Copy, ExternalLink, MessageSquare, Plus, Search, Wallet } from 'lucide-react'
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth'
 import { useSignRawHash } from '@privy-io/react-auth/extended-chains'
 import { reviewEnvelope } from './stellar-consent-envelope'
@@ -79,6 +79,88 @@ function CopyReply({ text }) {
   </span>
 }
 
+function ChatModelPicker({ models, selected, onSelect, disabled }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const root = useRef(null)
+  const trigger = useRef(null)
+  const search = useRef(null)
+  const popupId = useId()
+  const term = query.trim().toLowerCase()
+  const options = models.filter((model) => [model.label, model.id].some((value) => typeof value === 'string' && value.toLowerCase().includes(term)))
+
+  useEffect(() => {
+    if (!open) return
+    search.current?.focus({ preventScroll: true })
+    const dismiss = (event) => {
+      if (!root.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [open])
+
+  useEffect(() => {
+    if (disabled) setOpen(false)
+  }, [disabled])
+
+  function closePicker() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  function handlePopupKeys(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closePicker()
+      return
+    }
+    const choices = [...root.current.querySelectorAll('[data-model-option]')]
+    if (event.key === 'Enter' && event.target === search.current) {
+      event.preventDefault()
+      choices[0]?.focus()
+      return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    const index = choices.indexOf(event.target)
+    if (event.key === 'ArrowUp' && index <= 0) search.current?.focus()
+    else choices[Math.min(choices.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1))]?.focus()
+  }
+
+  const shown = open && !disabled
+  return <div className="stellar-model-picker" ref={root} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+  }}>
+    <button className="stellar-model-trigger" type="button" ref={trigger} disabled={disabled}
+      aria-label={'Select model: ' + (selected?.label || selected?.id || 'None selected')}
+      aria-expanded={shown} aria-haspopup="dialog" aria-controls={popupId} onClick={() => {
+        setQuery('')
+        setOpen(value => !value)
+      }}>
+      <span>{selected?.label || selected?.id || 'Select a model'}</span>
+      <ChevronDown size={15} aria-hidden="true" />
+    </button>
+    {shown && <div className="stellar-model-popover" id={popupId} role="dialog" aria-label="Select a model" onKeyDown={handlePopupKeys}>
+      <label className="stellar-model-search">
+        <Search size={15} aria-hidden="true" />
+        <input ref={search} type="search" placeholder="Search models…" aria-label="Search models"
+          value={query} onChange={event => setQuery(event.target.value)} />
+      </label>
+      <div className="stellar-model-options">
+        {options.map(model => <button key={model.id} type="button" data-model-option
+          aria-pressed={model.id === selected?.id} onClick={() => {
+            onSelect(model.id)
+            closePicker()
+          }}>
+          <span>{model.label || model.id}{model.label && model.label !== model.id && <small>{model.id}</small>}</span>
+          {model.id === selected?.id && <Check size={15} aria-hidden="true" />}
+        </button>)}
+        {!options.length && <p role="status">No matching models.</p>}
+      </div>
+    </div>}
+  </div>
+}
+
 function StellarChat({ apiBase, hosting = false }) {
   const { ready, authenticated, user, call } = useStellarApi(apiBase)
   const { signRawHash } = useSignRawHash()
@@ -97,6 +179,8 @@ function StellarChat({ apiBase, hosting = false }) {
   const [hostingImage, setHostingImage] = useState('')
   const [replies, setReplies] = useState([])
   const [needsReplay, setNeedsReplay] = useState(false)
+  const [controlsOpen, setControlsOpen] = useState(false)
+  const paymentPanel = useId()
   const lastRequest = useRef(null)
   const starting = useRef(null)
   const closeRequest = useRef(null)
@@ -123,6 +207,10 @@ function StellarChat({ apiBase, hosting = false }) {
     ? Math.min(currentQuote.budgetBaseUnits, config.hosting.reserveLimitBaseUnits)
     : currentQuote?.budgetBaseUnits
   const hasBudget = reserveAmount >= currentQuote?.minBudgetBaseUnits
+
+  useEffect(() => {
+    if (review && !hosting) setControlsOpen(true)
+  }, [review, hosting])
 
   const status = useCallback(async () => {
     const current = await call('/session')
@@ -355,7 +443,7 @@ function StellarChat({ apiBase, hosting = false }) {
         result.dockbench_payment.asset !== stellarAsset || typeof result.id !== 'string') {
       throw new Error('Dockbench did not return a Stellar payment receipt. Replay this request to recover its outcome.')
     }
-    const turn = { ...result, prompt: request.payload.messages[0].content }
+    const turn = { ...result, prompt: request.payload.messages[0].content, requestedModel: request.payload.model }
     setReplies((items) => items.some((item) => item.id === result.id)
       ? items.map((item) => item.id === result.id ? turn : item)
       : [...items, turn])
@@ -420,14 +508,6 @@ function StellarChat({ apiBase, hosting = false }) {
       : waitingRefund ? (refundReady ? 'Your refund is ready to claim.' : 'Waiting for the refund ledger.')
       : { ready: 'Ready to open a channel', open: 'Channel open', infer: 'Channel open', close: 'Settlement confirmed' }[stage] || 'Check the current payment session'}</p>}
     {waitingRefund && Number.isSafeInteger(refundLedger) && <small>Refund available at ledger {refundLedger}{Number.isSafeInteger(currentLedger) ? ' ? current ledger ' + currentLedger : ''}.</small>}
-    {!hosting && model && stage !== 'close' && <div className="stellar-chat-quote">
-      <label><span className="stellar-model-heading">Model <small>{config.models.length} available</small></span>
-        <select value={model.id} onChange={(event) => setModelId(event.target.value)} disabled={!!busy || processing}>
-          {config.models.map((item) => <option key={item.id} value={item.id}>{typeof item.label === 'string' && item.label ? item.label : item.id}</option>)}
-        </select>
-      </label>
-      <small>{stellarAmount(model.inputBaseUnitsPerToken)} input / {stellarAmount(model.outputBaseUnitsPerToken)} output MOCKUSDC per token</small>
-    </div>}
     {registryHosting && (!runtime || runtime.state === 'idle' || stage === 'close') && <form onSubmit={event => {
       event.preventDefault()
       if (canStartContainer && autoPortAvailable && hostingImage.trim()) {
@@ -469,22 +549,27 @@ function StellarChat({ apiBase, hosting = false }) {
       seconds={hosting ? session.data.seconds : undefined}
       paid={session.data.payoutBaseUnits} refunded={session.data.refundBaseUnits} />}
     {!!busy && <p role="status">{hosting && busy === 'start' ? 'Starting the container…' : 'Working on your payment session…'}</p>}
-    {(error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
+    {hosting && (error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
   </>
   if (hosting) return <section className="stellar-chat panel stellar-hosting-panel" aria-labelledby={titleId}>{controls}</section>
 
   const canSend = canMessage && !processing && !waitingRefund && model && (config?.acceptNew || needsReplay)
   return <section className="stellar-chat stellar-playground" aria-label="Stellar Testnet Chat">
-    <aside className="stellar-playground-controls" aria-labelledby={titleId}>
-      <button className="stellar-new-chat" type="button" disabled={!!busy || needsReplay} onClick={() => {
-        setPrompt('')
-        setReplies([])
-      }}><Plus size={16} aria-hidden="true" />New chat</button>
-      <div className="stellar-payment-controls">{controls}</div>
+    <aside className="stellar-playground-controls" aria-label="Chat session">
+      <div className="stellar-playground-side-actions">
+        <button className="stellar-new-chat" type="button" disabled={!!busy || needsReplay} onClick={() => {
+          setPrompt('')
+          setReplies([])
+        }}><Plus size={16} aria-hidden="true" />New chat</button>
+        <button className="stellar-session-toggle" type="button" aria-controls={paymentPanel} aria-expanded={controlsOpen}
+          onClick={() => setControlsOpen(value => !value)}>Payment session <ChevronDown size={15} aria-hidden="true" /></button>
+      </div>
+      <div id={paymentPanel} className="stellar-payment-controls" data-open={controlsOpen}>{controls}</div>
     </aside>
     <section className="stellar-playground-chat" aria-label="Conversation">
-      <header className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2>{replies.length ? 'Conversation' : 'New chat'}</h2>
-        {model && <small>{model.label || model.id}</small>}
+      <header className="stellar-playground-header">
+        <div className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2>{replies.length ? 'Conversation' : 'New chat'}</h2></div>
+        {(error || reviewError) && <p role="alert" className="stellar-chat-error stellar-playground-alert">{error || reviewError}</p>}
       </header>
       <div className="stellar-playground-scroll">
         {replies.length ? <div className="stellar-chat-messages" role="log" aria-label="Responses and payments">
@@ -493,10 +578,11 @@ function StellarChat({ apiBase, hosting = false }) {
             const settlement = stellarTxLink(payment.closeHash) || (payment.channel === session?.data?.channel && closeLink)
             const funding = payment.channel === session?.data?.channel && stellarTxLink(session?.data?.fundingHash)
             const transaction = settlement || funding
+            const responseModel = config?.models.find(item => item.id === result.model) ?? config?.models.find(item => item.id === result.requestedModel)
             return <article className="stellar-playground-turn" key={result.id}>
               <div className="stellar-playground-user"><small>You</small><p>{result.prompt}</p></div>
               <div className="stellar-playground-assistant">
-                <div className="stellar-playground-meta"><strong>{model?.label || result.model || 'AI response'}</strong>
+                <div className="stellar-playground-meta"><strong>{responseModel?.label || result.model || result.requestedModel || 'AI response'}</strong>
                   <small>{result.usage?.prompt_tokens} input · {result.usage?.completion_tokens} output tokens</small>
                   {transaction && <a href={transaction} target="_blank" rel="noopener noreferrer">
                     {settlement ? 'Settlement' : 'Channel funding'} <ExternalLink size={13} aria-hidden="true" />
@@ -520,7 +606,7 @@ function StellarChat({ apiBase, hosting = false }) {
         if (canSend) action('inference', send)
       }}>
         <label className="stellar-composer-field">
-          <span>Message</span>
+          <span className="stellar-chat-sr">Message</span>
           <textarea value={prompt} rows={2} placeholder="Write a message…" disabled={!!busy || processing}
             onChange={event => setPrompt(event.target.value)} onKeyDown={event => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -529,7 +615,12 @@ function StellarChat({ apiBase, hosting = false }) {
               }
             }} />
         </label>
-        <button className="primary" aria-label={needsReplay ? 'Recover response' : 'Send message'} disabled={!!busy || !canSend || !bytes || bytes > 1024}><ArrowUp size={17} aria-hidden="true" /></button>
+        <div className="stellar-composer-tools">
+          <ChatModelPicker models={config?.models ?? []} selected={model} onSelect={setModelId} disabled={!model || !!busy || processing} />
+          {model && <small className="stellar-composer-rate">{stellarAmount(model.inputBaseUnitsPerToken)} input / {stellarAmount(model.outputBaseUnitsPerToken)} output MOCKUSDC per token</small>}
+          <button type="submit" className="primary stellar-composer-send" aria-label={needsReplay ? 'Recover response' : 'Send message'}
+            disabled={!!busy || !canSend || !bytes || bytes > 1024}><ArrowUp size={17} aria-hidden="true" /></button>
+        </div>
         <small role="status">{needsReplay ? 'Enter the original message and model to recover its payment.' : bytes > 1024 ? 'Shorten the message to 1,024 bytes.' : 'Enter to send · Shift+Enter for a new line'}</small>
       </form>
     </section>

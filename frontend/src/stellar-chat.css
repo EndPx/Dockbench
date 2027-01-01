@@ -18,8 +18,6 @@
   .stellar-chat { padding: 14px; }
   .stellar-chat-review dl div { grid-template-columns: 1fr; gap: 2px; }
 }
-.stellar-chat-quote { display: grid; gap: 6px; }
-.stellar-chat-quote label { max-width: 440px; }
 .stellar-chat-previous { max-width: 790px; margin: 12px auto; }
 .stellar-chat-previous summary { cursor: pointer; }
 .stellar-chat-messages { display: grid; gap: 10px; }
