@@ -1,0 +1,64 @@
+site_name: Dockbench Docs
+site_url: https://endpx.github.io/Dockbench/
+site_description: Deploy metered containers and run AI inference on Stellar Testnet.
+repo_name: EndPx/Dockbench
+repo_url: https://github.com/EndPx/Dockbench
+docs_dir: docs/gitbook
+site_dir: .pages/site
+strict: true
+exclude_docs: /SUMMARY.md
+theme:
+  name: material
+  language: en
+  logo: https://dockbench.endpx.workers.dev/dockbench-favicon.png
+  favicon: https://dockbench.endpx.workers.dev/dockbench-favicon.png
+  font: false
+  palette:
+    primary: indigo
+    accent: indigo
+  features:
+    - navigation.sections
+    - navigation.tracking
+    - navigation.top
+    - content.code.copy
+plugins:
+  - search
+hooks:
+  - scripts/docs-pages.py
+markdown_extensions:
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Home: README.md
+  - Introduction:
+      - Overview: introduction/overview.md
+      - Problem and Solution: introduction/problem-and-solution.md
+      - Problem: introduction/problem.md
+      - Solution: introduction/solution.md
+      - Features: introduction/features.md
+  - Mission:
+      - Contribution to the Stellar Ecosystem: mission/stellar.md
+      - Roadmap: mission/roadmap.md
+  - How Dockbench Works:
+      - Overview: workflow/overview.md
+      - Set Up Your Wallet: workflow/wallet.md
+      - Deploy a Container: workflow/hosting.md
+      - Run an AI Request: workflow/ai-router.md
+      - Settle and Verify: workflow/settlement.md
+  - Using Dockbench:
+      - Getting Started: using/getting-started.md
+      - App Templates: using/templates.md
+      - Frequently Asked Questions: using/faq.md
+  - Technical Details:
+      - Overview: technical/overview.md
+      - Onchain and Offchain Data: technical/data.md
+      - API and Access: technical/api.md
+  - Deployments:
+      - Chains: deployments/chains.md
+      - Stellar Testnet: deployments/stellar-testnet.md
+  - Other:
+      - Links: other/links.md
