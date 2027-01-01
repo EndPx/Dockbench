@@ -608,9 +608,8 @@ textarea { resize: vertical; }
 .submission-feature-copy ul { display: grid; gap: 15px; list-style: none; padding: 0; margin-top: 24px; }
 .submission-feature-copy li { display: flex; align-items: center; gap: 14px; }
 .submission-feature-copy li svg { flex-shrink: 0; color: var(--accent); }
-.landing-submission .landing-feature-frame { aspect-ratio: 1.085; padding: clamp(14px, 2.7vw, 36px) 0 0 clamp(14px, 2.7vw, 36px); background: light-dark(#1433d6, #171717); border-radius: 14px; }
-.landing-submission .landing-feature-frame picture { display: block; height: 100%; }
-.landing-submission .landing-feature-frame img { height: 100%; object-fit: cover; object-position: left top; border-radius: 14px 0 0; transform-origin: top left; }
+.landing-submission .landing-feature-frame { background: light-dark(#1433d6, #171717); border-radius: 14px; }
+.landing-submission :is(.landing-feature-frame, .landing-end-preview) picture { display: block; }
 .landing-ai-section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: clamp(18px, 4vw, 50px); padding: clamp(18px, 3.8vw, 48px); border: 1px solid var(--line); border-radius: 15px; background: light-dark(transparent, #1c1c1c); }
 .landing-ai-section :is(.submission-kicker, .landing-step-icon) { color: light-dark(#007852, #96e2c9); background: light-dark(#eafaf2, #234236); }
 .landing-ai-section p { color: var(--muted); margin-top: 12px; }
@@ -703,8 +702,7 @@ textarea { resize: vertical; }
 .submission-cta-copy p { margin-top: 12px; max-width: 47ch; }
 .submission-cta-links { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 38px; }
 .submission-cta-links a { display: inline-flex; align-items: center; gap: 9px; color: white; text-decoration: none; font-weight: 600; }
-.landing-submission .landing-end-preview { position: relative; min-height: 245px; padding: 0; border-radius: 0; background: light-dark(#1433d6, #1c1c1c); }
-.landing-submission .landing-end-preview img { position: absolute; inset: clamp(14px, 2.6vw, 34px) auto auto clamp(14px, 2.6vw, 34px); border-radius: 14px 0 0; transform-origin: top left; }
+.landing-submission .landing-end-preview { display: grid; align-content: center; border-radius: 0; background: light-dark(#1433d6, #1c1c1c); }
 .submission-footer { padding: clamp(26px, 5vw, 56px) 0 20px; background: light-dark(#f7f7f7, #111); box-shadow: 0 0 0 100vmax light-dark(#f7f7f7, #111); clip-path: inset(0 -100vmax -100vmax); border: 0; gap: 32px; }
 .submission-footer-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 14%) minmax(135px, 14%); gap: 22px; width: 100%; }
 .submission-footer-details nav { display: grid; align-content: start; gap: 12px; }
