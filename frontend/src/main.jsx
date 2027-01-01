@@ -449,7 +449,7 @@ function App() {
 
 const dockbenchRepository = 'https://github.com/EndPx/Dockbench'
 const dockbenchGuide = dockbenchRepository + '#try-the-live-demo'
-const dockbenchDocs = dockbenchRepository + '/blob/main/docs/gitbook/SUMMARY.md'
+const dockbenchDocs = 'https://endpx.github.io/Dockbench/'
 const technologies = [
   ['OCI images', 'oci'], ['Docker Hub', 'docker'], ['GHCR', 'github'], ['Quay', 'quay'],
   ['OpenAI API format', 'openai'], ['Workers AI', 'workers-ai'], ['Stellar Testnet', 'stellar'], ['MPP', 'mpp'],
