@@ -548,6 +548,9 @@ textarea { resize: vertical; }
 .landing-mark { display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
 .landing-mark img { display: block; width: 24px; height: 24px; object-fit: contain; }
 .landing-mark[data-brand=docker] img { width: 36px; }
+.landing-mark[data-brand=openai] img { width: 40px; height: 40px; }
+.landing-mark[data-brand=mpp] img { width: 32px; height: 32px; }
+.landing-mark[data-brand=qwen] img { border-radius: 4px; }
 .submission-kicker .landing-mark img { width: 16px; height: 16px; }
 .submission-kicker .landing-mark[data-brand=docker] img { width: 23px; }
 :root[data-theme=dark] .landing-mark[data-brand=workers-ai] img { filter: invert(1); }
