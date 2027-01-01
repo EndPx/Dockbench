@@ -226,7 +226,6 @@
 }
 .stellar-playground-composer textarea { display: block; width: 100%; min-height: 46px; max-height: 120px; resize: vertical; border: 0; border-radius: 6px; background: transparent; padding: 5px 6px; }
 .stellar-composer-tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 7px; }
-.stellar-composer-rate { min-width: 0; color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
 .stellar-composer-send { grid-column: 3; grid-row: 1; min-width: 42px; min-height: 40px; padding: 0; border-radius: 10px; }
 .stellar-playground-composer > small { padding-inline: 4px; color: var(--muted); font-size: .75rem; }
 .stellar-chat-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
@@ -294,7 +293,6 @@
 
 @media (max-width: 460px) {
   .stellar-playground-empty > div { grid-template-columns: minmax(0, 1fr); }
-  .stellar-composer-rate { grid-column: 1 / -1; grid-row: 2; padding-inline: 2px; }
   .stellar-model-trigger, .stellar-composer-send { min-height: 44px; }
 }
 

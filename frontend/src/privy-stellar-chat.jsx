@@ -625,7 +625,6 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
         </label>
         <div className="stellar-composer-tools">
           <ChatModelPicker models={config?.models ?? []} selected={model} onSelect={setModelId} disabled={!model || !!busy || processing} />
-          {model && <small className="stellar-composer-rate">{stellarAmount(model.inputBaseUnitsPerToken)} input / {stellarAmount(model.outputBaseUnitsPerToken)} output MOCKUSDC per token</small>}
           <button type="submit" className="primary stellar-composer-send" aria-label={needsReplay ? 'Recover response' : 'Send message'}
             disabled={!!busy || !canSend || !bytes || bytes > 1024}><ArrowUp size={17} aria-hidden="true" /></button>
         </div>
