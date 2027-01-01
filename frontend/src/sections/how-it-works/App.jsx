@@ -35,7 +35,7 @@ export default function App({ theme }) {
     <div className="workflow-frame">
       <div className="workflow-note">
         <Wallet size={20} aria-hidden="true" />
-        <p><strong>Set up your Testnet wallet.</strong> Activate it in Faucet and claim MOCKUSDC before funding a channel.</p>
+        <p><strong>Set up your Testnet wallet.</strong> In Faucet, activate the wallet, approve the MOCKUSDC trustline, and claim test funds.</p>
       </div>
       {workflows.map(({ id, name, brand, steps }) => <section key={id} className="workflow-lane" aria-labelledby={id}>
         <h3 id={id}><LandingMark mark={brand} theme={theme} />{name}</h3>

@@ -44,8 +44,8 @@
   }
 
   .workflow-note svg { flex-shrink: 0; color: var(--accent); }
-  .workflow-note p, .workflow-steps p { margin: 0; font-size: .875rem; color: var(--muted); }
-  .workflow-note strong { color: var(--text); }
+  .workflow-note p, .workflow-steps p { margin: 0; font-size: .875rem; }
+  .workflow-steps p { color: var(--muted); }
 
   .workflow-lane { min-width: 0; }
   .workflow-lane h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; }
