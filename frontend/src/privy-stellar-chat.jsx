@@ -1,5 +1,6 @@
 import './privy-browser-runtime'
 import { HermesChat } from './hermes-chat'
+import { chatConversations, chatHistoryKey, mergeChatEntry, readChatHistory, saveChatTurn, searchChatConversations } from './chat-history'
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Activity, ArrowUp, Box, Check, ChevronDown, CircleCheck, Clock3, Copy, ExternalLink, MessageSquare, Plus, Search, Wallet } from 'lucide-react'
@@ -179,7 +180,18 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
   const [prompt, setPrompt] = useState('')
   const [runtimeRecord, setRuntime] = useState(null)
   const [hostingImage, setHostingImage] = useState('')
-  const [replies, setReplies] = useState([])
+  const [history, setHistory] = useState({ key: '', entries: [], stored: true })
+  const [selected, setSelected] = useState(null)
+  const [searchChat, setSearchChat] = useState('')
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const historyPanel = useId()
+  const conversationHeading = useRef(null)
+  const currentHistoryKey = useRef('')
+  const historyKey = chatHistoryKey(!hosting && !paymentOnly && ready && authenticated ? user?.id : '', apiBase)
+  const conversations = chatConversations(history.key === historyKey ? history.entries : [])
+  const matchingChats = searchChatConversations(conversations, searchChat)
+  const activeChat = conversations.find((conversation) => conversation.id === selected)
+  const replies = activeChat?.turns ?? []
   const [needsReplay, setNeedsReplay] = useState(false)
   const [controlsOpen, setControlsOpen] = useState(false)
   const paymentPanel = useId()
@@ -211,8 +223,40 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
   const hasBudget = reserveAmount >= currentQuote?.minBudgetBaseUnits
 
   useEffect(() => {
+    currentHistoryKey.current = historyKey
+    setSelected(null)
+    setPrompt('')
+    setSearchChat('')
+    if (!historyKey) return
+    const hydrate = (initial = false) => {
+      try {
+        const entries = readChatHistory(window.localStorage, historyKey)
+        setHistory({ key: historyKey, entries, stored: true })
+        if (initial) setSelected(chatConversations(entries)[0]?.id ?? null)
+      } catch {
+        setHistory({ key: historyKey, entries: [], stored: false })
+      }
+    }
+    hydrate(true)
+    const syncHistory = (event) => {
+      if (event.key === null || event.key.startsWith(historyKey)) hydrate()
+    }
+    window.addEventListener('storage', syncHistory)
+    return () => window.removeEventListener('storage', syncHistory)
+  }, [historyKey])
+
+  useEffect(() => {
     if (review && !hosting) setControlsOpen(true)
   }, [review, hosting])
+
+  function selectChat(id) {
+    setSelected(id)
+    setPrompt('')
+    setError('')
+    setHistoryOpen(false)
+    setControlsOpen(false)
+    conversationHeading.current?.focus()
+  }
 
   const status = useCallback(async () => {
     const current = await call('/session')
@@ -442,13 +486,27 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
   async function completion(request) {
     const result = await call('/completion', { body: request.payload, key: request.key, payment: true, timeout: 65_000 })
     if (result?.dockbench_payment?.method !== stellarPayment || result.dockbench_payment.network !== stellarNetwork ||
-        result.dockbench_payment.asset !== stellarAsset || typeof result.id !== 'string') {
+        result.dockbench_payment.asset !== stellarAsset || typeof result.id !== 'string' ||
+        typeof result.choices?.[0]?.message?.content !== 'string') {
       throw new Error('Dockbench did not return a Stellar payment receipt. Replay this request to recover its outcome.')
     }
-    const turn = { ...result, prompt: request.payload.messages[0].content, requestedModel: request.payload.model }
-    setReplies((items) => items.some((item) => item.id === result.id)
-      ? items.map((item) => item.id === result.id ? turn : item)
-      : [...items, turn])
+    const prompt = request.payload.messages[0].content
+    const modelId = request.payload.model
+    let entry
+    let stored = true
+    try {
+      entry = saveChatTurn(window.localStorage, request.historyKey, request.conversationId, result, prompt, modelId)
+    } catch {
+      stored = false
+      entry = saveChatTurn(null, '', request.conversationId, result, prompt, modelId)
+    }
+    if (request.historyKey === currentHistoryKey.current) {
+      setHistory((current) => {
+        const entries = current.key === request.historyKey ? current.entries : []
+        return { key: request.historyKey, entries: mergeChatEntry(entries, entry), stored }
+      })
+      setSelected(request.conversationId)
+    }
     clearPaymentRequest(request.scope)
     setNeedsReplay(false)
     await status()
@@ -457,8 +515,9 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
   async function send() {
     if (!model || !scope || !bytes || bytes > 1024) return
     const payload = { model: model.id, messages: [{ role: 'user', content: prompt.trim() }] }
-    const key = await keepPaymentRequest(scope, payload)
-    const request = { payload, key, scope }
+    const conversationId = savedPaymentRequest(scope)?.conversationId || selected || crypto.randomUUID()
+    const key = await keepPaymentRequest(scope, payload, conversationId)
+    const request = { payload, key, scope, historyKey, conversationId }
     lastRequest.current = request
     setNeedsReplay(true)
     await completion(request)
@@ -468,7 +527,8 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
   const closeLink = stellarTxLink(session?.data?.closeHash)
   const canMessage = ['open', 'infer'].includes(stage) && !!scope
   const canPrepare = !processing && wallet === currentQuote?.payer && hasBudget && config?.acceptNew === true
-  const retry = lastRequest.current?.scope === scope ? lastRequest.current : null
+  const retry = lastRequest.current?.scope === scope && lastRequest.current?.historyKey === historyKey &&
+    (needsReplay || lastRequest.current?.conversationId === selected) ? lastRequest.current : null
   const registryHosting = hosting && config?.hosting?.registry === true
   const autoPortAvailable = config?.hosting?.autoPort === true
   const startContainer = (body = {}) => action('start', async () => {
@@ -563,20 +623,39 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
 
   const canSend = canMessage && !processing && !waitingRefund && model && (config?.acceptNew || needsReplay)
   return <section className="stellar-chat stellar-playground" aria-label="Stellar Testnet Chat">
-    <aside className="stellar-playground-controls" aria-label="Chat session">
+    <aside className="stellar-playground-controls" aria-label="Chat sidebar">
       <div className="stellar-playground-side-actions">
-        <button className="stellar-new-chat" type="button" disabled={!!busy || needsReplay} onClick={() => {
-          setPrompt('')
-          setReplies([])
-        }}><Plus size={16} aria-hidden="true" />New chat</button>
-        <button className="stellar-session-toggle" type="button" aria-controls={paymentPanel} aria-expanded={controlsOpen}
-          onClick={() => setControlsOpen(value => !value)}>Payment session <ChevronDown size={15} aria-hidden="true" /></button>
+        <button className="stellar-new-chat" type="button" disabled={!!busy || needsReplay} onClick={() => selectChat(null)}>
+          <Plus size={16} aria-hidden="true" />New chat
+        </button>
+        <button className="stellar-history-toggle" type="button" aria-controls={historyPanel} aria-expanded={historyOpen}
+          onClick={() => { setHistoryOpen(value => !value); setControlsOpen(false) }}>History <ChevronDown size={15} aria-hidden="true" /></button>
       </div>
-      <div id={paymentPanel} className="stellar-payment-controls" data-open={controlsOpen}>{controls}</div>
+      <div id={historyPanel} className="stellar-conversation-history" data-open={historyOpen}>
+        <label className="stellar-history-search">
+          <Search size={15} aria-hidden="true" />
+          <input type="search" aria-label="Search chats" placeholder="Search chats…" value={searchChat}
+            onChange={event => setSearchChat(event.target.value)} />
+        </label>
+        {historyKey && history.key === historyKey && !history.stored && <p role="status">Chat history could not be saved in this browser.</p>}
+        <div className="stellar-history-list" aria-label="Saved chats">
+          {matchingChats.map((conversation) => <button key={conversation.id} type="button"
+            aria-current={conversation.id === selected ? 'true' : undefined} disabled={!!busy}
+            onClick={() => selectChat(conversation.id)}>
+            <MessageSquare size={15} aria-hidden="true" /><span>{conversation.title}</span>
+          </button>)}
+          {!matchingChats.length && <p role="status">{searchChat.trim() ? 'No matching chats.' : 'No saved chats yet.'}</p>}
+        </div>
+      </div>
+      <div className="stellar-playground-payment">
+        <button className="stellar-session-toggle" type="button" aria-controls={paymentPanel} aria-expanded={controlsOpen}
+          onClick={() => { setControlsOpen(value => !value); setHistoryOpen(false) }}>Payment session <ChevronDown size={15} aria-hidden="true" /></button>
+        <div id={paymentPanel} className="stellar-payment-controls" hidden={!controlsOpen}>{controls}</div>
+      </div>
     </aside>
     <section className="stellar-playground-chat" aria-label="Conversation">
       <header className="stellar-playground-header">
-        <div className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2>{replies.length ? 'Conversation' : 'New chat'}</h2></div>
+        <div className="stellar-playground-title"><MessageSquare size={17} aria-hidden="true" /><h2 ref={conversationHeading} tabIndex={-1}>{activeChat?.title || 'New chat'}</h2></div>
         {(error || reviewError) && <p role="alert" className="stellar-chat-error stellar-playground-alert">{error || reviewError}</p>}
       </header>
       <div className="stellar-playground-scroll">

@@ -190,8 +190,31 @@
 .stellar-playground-side-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .stellar-new-chat { min-height: 40px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .stellar-new-chat:hover:not(:disabled) { background: var(--accent-hover); }
-.stellar-session-toggle { display: none; }
+.stellar-history-toggle { display: none; }
+.stellar-session-toggle { width: 100%; min-height: 40px; justify-content: space-between; }
+.stellar-playground-payment { display: grid; gap: 10px; }
 .stellar-payment-controls { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stellar-payment-controls[hidden] { display: none; }
+.stellar-conversation-history { display: grid; gap: 8px; min-width: 0; }
+.stellar-history-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--surface);
+}
+.stellar-history-search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.stellar-history-search input[type=search] { min-width: 0; min-height: 36px; padding: 4px; border: 0; background: transparent; }
+.stellar-history-list { display: grid; gap: 3px; max-height: min(36dvh, 19rem); overflow-y: auto; }
+.stellar-history-list button { justify-content: flex-start; gap: 7px; min-width: 0; min-height: 40px; text-align: start; }
+.stellar-history-list button svg { flex: none; }
+.stellar-history-list button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stellar-history-list button[aria-current=true] { background: var(--selected-bg); color: var(--selected-ink); }
+.stellar-history-list p, .stellar-conversation-history > p { padding: 5px 2px; color: var(--muted); font-size: .82rem; }
 .stellar-payment-controls :is(p, .stellar-chat-actions button) { font-size: .86rem; }
 .stellar-playground-controls .stellar-chat-review dl div { grid-template-columns: minmax(0, 1fr); }
 .stellar-playground-chat { display: grid; grid-template-rows: auto minmax(0,1fr) auto; min-width: 0; min-height: 0; }
@@ -282,9 +305,10 @@
   .stellar-chat.stellar-playground { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0,1fr); }
   .stellar-playground-controls { padding: 9px 12px; overflow: visible; border-inline-end: 0; border-bottom: 1px solid var(--line); }
   .stellar-playground-side-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stellar-session-toggle { display: inline-flex; min-height: 40px; padding-inline: 7px; font-size: .84rem; }
-  .stellar-payment-controls[data-open=false] { display: none; }
-  .stellar-payment-controls[data-open=true] { max-height: min(280px, 36dvh); overflow: auto; }
+  .stellar-history-toggle { display: inline-flex; min-height: 40px; }
+  .stellar-conversation-history[data-open=false] { display: none; }
+  .stellar-history-list { max-height: min(182px, 25dvh); }
+  .stellar-payment-controls { max-height: min(280px, 36dvh); overflow: auto; }
 }
 
 @media (max-width: 780px) {

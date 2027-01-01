@@ -46,7 +46,7 @@ export function savedPaymentRequest(scope) {
   return requestKey.test(request?.key ?? '') && stellarHash(request?.digest) ? request : null
 }
 
-export async function keepPaymentRequest(scope, payload) {
+export async function keepPaymentRequest(scope, payload, conversationId) {
   if (!scope) throw new Error('Check the current session before sending a paid message.')
   const bytes = new TextEncoder().encode(JSON.stringify(payload))
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
@@ -56,6 +56,7 @@ export async function keepPaymentRequest(scope, payload) {
     throw new Error('Enter the original message and model to recover its pending payment.')
   }
   const request = previous || { digest, key: crypto.randomUUID() }
+  if (conversationId && !request.conversationId) request.conversationId = conversationId
   sessionStorage.setItem('dockbench:mpp:request:' + scope, JSON.stringify(request))
   return request.key
 }
