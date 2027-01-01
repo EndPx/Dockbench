@@ -862,8 +862,12 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
       <section className="landing-hero" aria-labelledby="landing-title">
         <div>
           {submission && <a className="submission-partner" href={dockbenchRepository + '#verified-production-receipts'}>
-            <span className="submission-partner-icon"><Wallet size={18} aria-hidden="true" /></span>
-            <span>Stellar Testnet</span>
+            <picture className="submission-partner-logo">
+              {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet="/assets/dockbench/stellar-white.png" />}
+              <img src={theme === 'dark' ? '/assets/dockbench/stellar-white.png' : '/assets/dockbench/stellar-black.png'}
+                width={72} height={18} alt="Stellar" />
+            </picture>
+            <span>Testnet</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>}
           <h1 id="landing-title" key={headline} aria-label={headline}>{headline.split(' ').map((word, index) => (

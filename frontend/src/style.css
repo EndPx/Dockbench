@@ -537,10 +537,10 @@ textarea { resize: vertical; }
 .landing-submission .landing-word > span { animation: dockbench-word-reveal .65s cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--word-index) * 55ms); }
 .landing-submission .landing-hero .lede { max-width: 628px; font-size: clamp(1rem, 1.45vw, 18px); line-height: 1.3; letter-spacing: -.01em; }
 .landing-submission .landing-hero .primary { min-height: 44px; padding-inline: 16px; }
-.submission-partner { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 42px; margin-bottom: 22px; padding: 4px 13px 4px 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: inherit; box-shadow: 0 2px 8px #171f4b12; font-size: .88rem; text-align: left; text-decoration: none; }
+.submission-partner { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 42px; margin-bottom: 22px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: inherit; box-shadow: 0 2px 8px #171f4b12; font-size: .88rem; text-align: left; text-decoration: none; }
 .submission-partner:hover { border-color: var(--accent); }
-.submission-partner-icon { flex: 0 0 32px; display: grid; place-items: center; height: 32px; border-radius: 50%; box-shadow: 0 1px 5px #171f4b21; }
-.submission-partner-icon img { width: 19px; height: auto; }
+.submission-partner-logo { flex: 0 0 72px; }
+.submission-partner-logo img { display: block; width: 100%; height: auto; }
 .submission-partner > svg { flex-shrink: 0; }
 .landing-submission .landing-product { max-width: 1110px; margin-inline: auto; padding: 0; background: transparent; border: 0; }
 .landing-submission .landing-product-window { border: 5px solid light-dark(#d0d0d0, #303030); border-radius: 18px; }
