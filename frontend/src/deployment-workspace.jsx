@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
 import { appTemplates } from './app-templates'
 import { LoadingRows } from './dashboard-skeleton'
+import { ManagedHermes } from './managed-hermes'
 
 const templateAssets = import.meta.env.BASE_URL + 'app-templates/'
 
@@ -116,6 +117,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
         </div>}
       </header>
       {feedback}
+      {showList && !pods && <ManagedHermes />}
       {showList && !pods && hosting}
       {showList && <DeploymentTable deployments={filtered} loadError={loadError} pods={pods} busy={busy} onRefresh={onRefresh} onStop={onStop} />}
       {showCatalog && <div className="app-catalog">
@@ -132,6 +134,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
           }}>Review template <ArrowRight size={16} aria-hidden="true" /></button>
         </section>)}
       </div>}
+      {showConfig && !pods && template.id === 'hermes' && <ManagedHermes />}
       {showConfig && <div className="deployment-config">
         <section className="panel app-configuration">
           <h2>App configuration</h2>
