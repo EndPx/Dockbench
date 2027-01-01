@@ -1,0 +1,12 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+version: 1
+site:
+  title: Dockbench Docs
+  structure:
+    - type: space
+      key: space-dockbench-docs
+      title: Documentation
+      path: documentation
+      default: true
+      content:
+        directory: ./docs/gitbook
