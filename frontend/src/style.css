@@ -1002,6 +1002,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   object-fit: contain;
 }
 .app-template-logo[data-app-logo="n8n.svg"] { background: #20151a; }
+.deployment-record-icon .app-template-logo { inline-size: 100%; block-size: 100%; padding: 3px; border-radius: inherit; }
 .app-template button { width: 100%; margin-top: 8px; }
 .deployment-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr); align-items: start; gap: 18px; }
 .app-configuration, .deployment-summary { padding: clamp(16px, 2.4vw, 25px); }

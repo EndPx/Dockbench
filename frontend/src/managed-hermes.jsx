@@ -3,11 +3,41 @@ import { Play, RefreshCw, Square } from 'lucide-react'
 import { api } from './api'
 import './hermes-chat.css'
 
-export function ManagedHermes() {
+export function useManagedHermes(enabled) {
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(false)
+
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    api('/apps/hermes', { signal: controller.signal }).then(setStatus).catch(() => {})
+    return () => controller.abort()
+  }, [enabled]
+
+  async function update(action) {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    setError('')
+    try {
+      setStatus(await (action
+        ? api('/apps/hermes/' + action, { method: 'POST' })
+        : api('/apps/hermes')))
+    } catch (problem) {
+      setError(problem.message)
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  const state = busy ? 'checking' : !status?.reachable ? 'unavailable' : status.running ? 'running' : 'stopped'
+  return { status, state, busy, error, update }
+}
+
+export function ManagedHermes({ status, busy, error, update }) {
   const [routerOpen, setRouterOpen] = useState(false)
   const [routerError, setRouterError] = useState(false)
   const routerMount = useRef(null)
@@ -55,29 +85,6 @@ export function ManagedHermes() {
     }).catch(() => { if (active) setRouterError(true) })
     return () => { active = false; dispose?.() }
   }, [routerOpen, routerModule])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api('/apps/hermes', { signal: controller.signal }).then(setStatus).catch(() => {})
-    return () => controller.abort()
-  }, [])
-
-  async function update(action) {
-    if (pending.current) return
-    pending.current = true
-    setBusy(true)
-    setError('')
-    try {
-      setStatus(await (action
-        ? api('/apps/hermes/' + action, { method: 'POST' })
-        : api('/apps/hermes')))
-    } catch (problem) {
-      setError(problem.message)
-    } finally {
-      pending.current = false
-      setBusy(false)
-    }
-  }
 
   if (!status?.available) return null
   return <section className="panel app-configuration hermes-service" aria-label="Managed Hermes pilot">
