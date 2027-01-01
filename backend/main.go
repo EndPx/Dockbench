@@ -49,6 +49,7 @@ type app struct {
 	dashboardPrivy      *dashboardPrivyAuth
 	runtime             *containerRuntime
 	workloads           *workloadClient
+	hermes              *managedHermes
 	imageAccounts       map[string]bool
 	publicImages        bool
 	registry            *registryClient
@@ -218,6 +219,10 @@ func main() {
 		log.Fatal("Token billing requires the Workers AI gateway")
 	}
 	a := &app{db: db, redis: cache, provider: provider, groqKey: os.Getenv("DOCKBENCH_GROQ_API_KEY"), workersAIKey: workersAIKey, tokenBilling: tokenBilling, origin: origin, supabase: supabase, turnstile: turnstile}
+	a.hermes, err = configureManagedHermes()
+	if err != nil {
+		log.Fatal(err)
+	}
 	a.aiStellar, err = configureAIStellar(a)
 	if err != nil {
 		log.Fatal(err)
@@ -507,6 +512,8 @@ func (a *app) routes() http.Handler {
 		mux.HandleFunc("POST /api/ai/chat", a.authorize(a.chat))
 	}
 	mux.HandleFunc("GET /api/deployments", a.authorize(a.deployments))
+	mux.HandleFunc("GET /api/apps/hermes", a.authorize(a.managedHermesStatus))
+	mux.HandleFunc("POST /api/apps/hermes/{action}", a.authorize(a.managedHermesControl))
 	if !a.stellarOnly {
 		mux.HandleFunc("POST /api/deployments", a.authorize(a.deploy))
 		mux.HandleFunc("POST /api/deployments/image", a.authorize(a.deployImage))
