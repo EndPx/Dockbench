@@ -449,6 +449,7 @@ function App() {
 
 const dockbenchRepository = 'https://github.com/EndPx/Dockbench'
 const dockbenchGuide = dockbenchRepository + '#try-the-live-demo'
+const dockbenchDocs = dockbenchRepository + '/blob/main/docs/gitbook/SUMMARY.md'
 const technologies = [
   ['OCI images', 'oci'], ['Docker Hub', 'docker'], ['GHCR', 'github'], ['Quay', 'quay'],
   ['OpenAI API format', 'openai'], ['Workers AI', 'workers-ai'], ['Stellar Testnet', 'stellar'], ['MPP', 'mpp'],
@@ -494,7 +495,7 @@ function PublicHeader({ signedIn, authMode, submissionLanding }) {
       <a className="brand-link" href="/" aria-label="Dockbench home"><Brand /></a>
       <nav aria-label="Public navigation">
         {submissionLanding
-          ? <a className="submission-docs" href={dockbenchGuide} target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
+          ? <a className="submission-docs" href={dockbenchDocs} target="_blank" rel="noopener noreferrer">Docs <span aria-hidden="true">↗</span></a>
           : <a href="/#capabilities">Capabilities</a>}
         {signedIn ? <a className="button primary" href="/dashboard">Dashboard</a> : <>
           <a className="button submission-login" href="/login" aria-current={authMode === 'login' ? 'page' : undefined}>Login</a>
