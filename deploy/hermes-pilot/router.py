@@ -169,6 +169,7 @@ class Bridge(BaseHTTPRequestHandler):
             data=body,
             headers={
                 "Content-Type": "application/json",
+                "User-Agent": "Dockbench-Hermes/1.0",
                 "Authorization": "Bearer " + config["api_key"],
                 "Dockbench-Privy-Token": config["privy_access_token"],
                 "Dockbench-Payment": "stellar-testnet-mockusdc",
@@ -208,4 +209,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--write-credentials"]:
         write_credentials()
     else:
-        ThreadingHTTPServer(("0.0.0.0", 8787), Bridge).serve_forever()
+        ThreadingHTTPServer(("127.0.0.1", 8787), Bridge).serve_forever()

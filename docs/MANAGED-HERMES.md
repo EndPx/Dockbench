@@ -14,7 +14,7 @@ Open **Apps** with the pilot account and choose **Deploy Hermes**. The host oper
 
 Open a Stellar Testnet AI channel using the linked Privy account and create a Dockbench API key scoped to the model. In **Apps → Hermes pilot → AI Router connection**, enter the key and that model. The signed-in browser sends the current Privy access token to the private Router adapter. Refresh the connection in Apps when the Privy token expires. The adapter never receives a wallet key or a refresh token.
 
-Stop the pilot if it is running, then deploy it from Apps. Set Hermes to the internal custom OpenAI-compatible provider, with the same Dockbench model, `http://router:8787/v1` as its base URL, and streaming disabled. Use text only with toolsets disabled in the CLI. The adapter includes recent complete turns that fit in Dockbench's 1,024-byte prompt limit. Each completion uses the funded Stellar Testnet channel.
+Stop the pilot if it is running, then deploy it from Apps. Set Hermes to the internal custom OpenAI-compatible provider, with the same Dockbench model, `http://127.0.0.1:8787/v1` as its base URL, and streaming disabled. Use text only with toolsets disabled in the CLI. The adapter includes recent complete turns that fit in Dockbench's 1,024-byte prompt limit. Each completion uses the funded Stellar Testnet channel.
 
 ## Verify persistence
 

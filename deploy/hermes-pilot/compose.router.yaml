@@ -19,5 +19,4 @@ services:
       options:
         max-size: 2m
         max-file: "2"
-    networks:
-      - agent
+    network_mode: service:hermes
