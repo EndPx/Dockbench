@@ -848,7 +848,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     const motionObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
       entry.target.dataset.inView = String(entry.isIntersecting)
     }), { threshold: 0.05 })
-    landing.querySelectorAll('.landing-product, .landing-technology, .how-it-works-root').forEach((section) => motionObserver.observe(section))
+    landing.querySelectorAll('.landing-product, .landing-technology').forEach((section) => motionObserver.observe(section))
 
     return () => {
       revealObserver.disconnect()
@@ -928,7 +928,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Review payments</h3><p>Check token usage and Stellar Testnet receipts in Usage.</p></article>
         </div>
       </section>}
-      {submission && <><HowItWorksSection /><LandingPayments /></>}
+      {submission && <><HowItWorksSection theme={theme} /><LandingPayments /></>}
       <TechnologyStrip publicImages={publicImages} submission={submission} theme={theme} />
       {submission && <TextRevealFAQs />}
       <section className="landing-end landing-reveal">

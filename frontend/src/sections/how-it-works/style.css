@@ -1,12 +1,5 @@
 @scope (.how-it-works-root) {
-  :scope {
-    --flow-accent: var(--accent);
-    --flow-text: light-dark(#14203a, #f5f7fb);
-    --flow-panel: light-dark(#f7faff, #121418);
-    --flow-node: light-dark(#fff, #1a1d23);
-    --flow-stroke: light-dark(#c3d1ea, #404955);
-    isolation: isolate;
-  }
+  :scope { isolation: isolate; }
 
   .workflow-section {
     padding-block: clamp(30px, 5vw, 64px) 0;
@@ -14,16 +7,11 @@
   }
 
   .workflow-intro { text-align: center; }
-  .workflow-eyebrow {
-    color: var(--flow-accent);
-    font-size: .78rem;
-    font-weight: 600;
-  }
+  .workflow-eyebrow { color: var(--accent); font-size: .78rem; font-weight: 600; }
 
   .workflow-intro h2 {
     max-width: 24ch;
     margin: 8px auto 0;
-    color: var(--flow-text);
     font: 400 clamp(1.65rem, 4vw, 2.65rem)/1.14 var(--submission-display-font, "Funnel Display"), sans-serif;
     text-wrap: balance;
   }
@@ -37,80 +25,67 @@
 
   .workflow-frame {
     display: grid;
+    gap: 20px;
     margin-top: clamp(20px, 4vw, 38px);
-    padding: clamp(12px, 2vw, 24px);
+    padding: clamp(14px, 2vw, 24px);
     border: 1px solid var(--line);
     border-radius: 16px;
-    background: var(--flow-panel);
+    background: var(--inset);
   }
 
-  .workflow-motion-control {
-    justify-self: end;
-    min-width: 36px;
-    min-height: 36px;
+  .workflow-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .workflow-note svg { flex-shrink: 0; color: var(--accent); }
+  .workflow-note p, .workflow-steps p { margin: 0; font-size: .875rem; color: var(--muted); }
+  .workflow-note strong { color: var(--text); }
+
+  .workflow-lane { min-width: 0; }
+  .workflow-lane h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1rem; }
+  .workflow-lane .landing-mark img { width: 20px; height: 20px; }
+  .workflow-lane .landing-mark[data-brand=docker] img { width: 30px; }
+
+  .workflow-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin: 0;
     padding: 0;
+    list-style: none;
+  }
+
+  .workflow-steps li {
+    position: relative;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .workflow-steps h4 { margin: 0 0 4px; font-size: .9375rem; font-weight: 650; }
+  .workflow-arrow {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: -23px;
+    transform: translateY(-50%);
     color: var(--muted);
-    background: var(--flow-node);
   }
 
-  .workflow-motion-control:hover { color: var(--flow-accent); }
-  .flow-diagram {
-    display: block;
-    width: min(100%, 920px);
-    margin: 0 auto;
+  @media (max-width: 700px) {
+    .workflow-steps { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .workflow-arrow {
+      inset-block-start: auto;
+      inset-block-end: -21px;
+      inset-inline-end: 50%;
+      transform: translateX(50%) rotate(90deg);
+    }
   }
-
-  .flow-diagram-compact { display: none; }
-  .flow-node { fill: var(--flow-node); stroke: var(--flow-stroke); }
-  .flow-node-primary { stroke: var(--flow-accent); stroke-width: 1.5; }
-  .flow-node-icon { color: var(--flow-accent); }
-  .flow-node-label { fill: var(--flow-text); font-size: 16px; font-weight: 650; }
-  .flow-node-detail { fill: var(--muted); font-size: 12px; }
-
-  .flow-wire {
-    fill: none;
-    stroke: var(--flow-stroke);
-    stroke-width: 1.5;
-    stroke-dasharray: 4 5;
-    animation: dockbench-workflow-wire 1.1s linear infinite;
-  }
-
-  .flow-packet {
-    fill: var(--flow-accent);
-    opacity: 0;
-    offset-rotate: 0deg;
-    animation: dockbench-workflow-packet 3.6s cubic-bezier(.23, 1, .32, 1) infinite;
-  }
-
-  .flow-glow {
-    opacity: .6;
-    animation: dockbench-workflow-glow 3.6s ease-in-out infinite;
-  }
-
-  :scope[data-in-view="false"] .flow-motion,
-  .workflow-section[data-paused="true"] .flow-motion { animation-play-state: paused; }
-
-  @media (max-width: 660px) {
-    .flow-diagram-wide { display: none; }
-    .flow-diagram-compact { display: block; width: min(100%, 328px); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .flow-motion { animation: none; }
-    .flow-packet, .workflow-motion-control { display: none; }
-  }
-}
-
-@keyframes dockbench-workflow-wire { to { stroke-dashoffset: -9; } }
-
-@keyframes dockbench-workflow-packet {
-  0% { offset-distance: 0%; opacity: 0; }
-  6% { opacity: 1; }
-  32% { offset-distance: 100%; opacity: 1; }
-  37%, 100% { offset-distance: 100%; opacity: 0; }
-}
-
-@keyframes dockbench-workflow-glow {
-  0%, 100% { opacity: .42; }
-  40% { opacity: .85; }
 }
