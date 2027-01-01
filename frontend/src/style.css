@@ -915,11 +915,33 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .deployment-heading-actions { flex-wrap: wrap; }
 .deployment-heading-actions button { font-size: .87rem; }
 .deployment-workspace > .feedback { margin: 0; }
-.deployment-records { min-width: 0; }
-.deployment-table-scroll { overflow-x: auto; border-radius: inherit; }
+.deployment-records {
+  --deployment-table-inset: clamp(12px, 1.7vw, 22px);
+  min-width: 0;
+}
+.deployment-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 15px var(--deployment-table-inset);
+  border-bottom: 1px solid var(--line);
+}
+.deployment-list-header > div { min-width: 0; }
+.deployment-list-header h2 { font-size: 1.1rem; }
+.deployment-count { margin-top: 3px; color: var(--muted); font-size: .84rem; }
+.deployment-list-header button { flex: none; min-height: 40px; margin-inline-start: auto; }
+.deployment-records > .feedback { margin-inline: var(--deployment-table-inset); }
+.deployment-table-scroll {
+  overflow-x: auto;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+.deployment-table-scroll:focus-visible { outline-offset: -3px; }
 .deployment-records table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
 .deployment-records thead { background: var(--inset); color: var(--muted); }
-.deployment-records th, .deployment-records td { padding: 13px clamp(12px, 1.7vw, 22px); border-bottom: 1px solid var(--line); }
+.deployment-records th, .deployment-records td { padding: 13px var(--deployment-table-inset); border-bottom: 1px solid var(--line); }
 .deployment-records thead th { font-weight: 650; }
 .deployment-records tbody th { font-weight: 500; }
 .deployment-records tbody tr:last-child > * { border-bottom: 0; }
@@ -966,6 +988,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .rows strong { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .deployment-config { grid-template-columns: minmax(0, 1fr); }
+  .deployment-list-header button { min-height: 44px; }
   .deployment-records table { min-width: 555px; }
   .image-deploy form { grid-template-columns: minmax(0, 1fr); }
 }

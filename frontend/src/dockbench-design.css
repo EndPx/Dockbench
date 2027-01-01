@@ -171,20 +171,6 @@
 .dockbench-workspace .deployment-heading .lede,
 .dockbench-workspace .chat-page-header .lede { margin: 7px 0 0; }
 .dockbench-workspace .deployment-heading-actions .primary { min-height: 42px; }
-.dockbench-workspace .deployment-list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 15px clamp(12px, 2vw, 22px);
-  border-bottom: 1px solid var(--line);
-}
-.dockbench-workspace .deployment-list-header h2 { font-size: 1.1rem; }
-.dockbench-workspace .deployment-list-header button { min-height: 40px; }
-.dockbench-workspace .deployment-count { margin-top: 3px; color: var(--muted); font-size: .84rem; }
-.dockbench-workspace .deployment-table-scroll { border-radius: 0 0 12px 12px; }
-.dockbench-workspace .deployment-table-scroll:focus-visible { outline-offset: -3px; }
 .dockbench-workspace .stellar-hosting-mount:empty { display: none; }
 .dockbench-workspace .stellar-hosting-panel,
 .dockbench-workspace .chat-surface-stellar .stellar-chat { padding: clamp(14px, 2.3vw, 22px); }
@@ -261,7 +247,6 @@
   .dockbench-workspace .chat-surface .chat-workspace { height: 560px; }
   .dockbench-workspace .chat-history { border-bottom-left-radius: 0; }
   .dockbench-workspace .deployment-heading-actions .primary,
-  .dockbench-workspace .deployment-list-header button,
   .dockbench-workspace .chat-payment-bar select,
   .dockbench-workspace .chat-thread-header button,
   .dockbench-workspace .chat-history .chat-new-thread { min-height: 44px; }
