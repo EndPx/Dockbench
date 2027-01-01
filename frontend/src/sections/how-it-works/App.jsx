@@ -34,7 +34,7 @@ function BranchLines({ joining = false }) {
       <path d={path} vectorEffect="non-scaling-stroke" />
       <circle r="3.2" vectorEffect="non-scaling-stroke" className="workflow-packet"
         data-joining={joining} style={{ offsetPath: 'path("' + path + '")' }} />
-    </g>)
+    </g>)}
   </svg>
 }
 
