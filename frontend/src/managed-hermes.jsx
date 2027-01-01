@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Play, RefreshCw, Square } from 'lucide-react'
 import { api } from './api'
+import { LoadingRows } from './dashboard-skeleton'
 import './hermes-chat.css'
 
 export function useManagedHermes(enabled) {
   const [status, setStatus] = useState(null)
+  const [loading, setLoading] = useState(enabled)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pending = useRef(false)
@@ -12,7 +14,12 @@ export function useManagedHermes(enabled) {
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
-    api('/apps/hermes', { signal: controller.signal }).then(setStatus).catch(() => {})
+    setLoading(true)
+    api('/apps/hermes', { signal: controller.signal }).then(status => {
+      if (!controller.signal.aborted) setStatus(status)
+    }).catch(() => {}).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
     return () => controller.abort()
   }, [enabled])
 
@@ -30,16 +37,18 @@ export function useManagedHermes(enabled) {
     } finally {
       pending.current = false
       setBusy(false)
+      setLoading(false)
     }
   }
 
   const state = busy ? 'checking' : !status?.reachable ? 'unavailable' : status.running ? 'running' : 'stopped'
-  return { status, state, busy, error, update }
+  return { status, state, busy, error, loading, update }
 }
 
 export function ManagedHermes({ status, busy, error, update }) {
   const [routerOpen, setRouterOpen] = useState(false)
   const [routerError, setRouterError] = useState(false)
+  const [routerLoading, setRouterLoading] = useState(false)
   const routerMount = useRef(null)
   const routerModule = import.meta.env.VITE_DOCKBENCH_STELLAR_CHAT_MODULE
   const [chatOpen, setChatOpen] = useState(false)
@@ -82,7 +91,9 @@ export function ManagedHermes({ status, busy, error, update }) {
     let dispose
     import(/* @vite-ignore */ routerModule).then(({ mountHermesRouterConnection }) => {
       if (active && routerMount.current) dispose = mountHermesRouterConnection(routerMount.current)
-    }).catch(() => { if (active) setRouterError(true) })
+    }).catch(() => { if (active) setRouterError(true) }).finally(() => {
+      if (active) setRouterLoading(false)
+    })
     return () => { active = false; dispose?.() }
   }, [routerOpen, routerModule])
 
@@ -105,16 +116,21 @@ export function ManagedHermes({ status, busy, error, update }) {
         aria-controls="hermes-chat-panel" onClick={() => { setChatError(false); setChatOpen(value => !value) }}>Hermes chat</button>}
       <button type="button" disabled={busy} onClick={() => update()}><RefreshCw size={15} aria-hidden="true" />Check status</button>
       {routerModule && <button className="hermes-settings-toggle" type="button" aria-expanded={routerOpen}
-        aria-controls="hermes-router-panel" onClick={() => { setRouterError(false); setRouterOpen(value => !value) }}>AI Router settings</button>}
+        aria-controls="hermes-router-panel" onClick={() => {
+          setRouterError(false)
+          setRouterLoading(!routerOpen)
+          setRouterOpen(!routerOpen)
+        }}>AI Router settings</button>}
     </div>
     {error && <p className="feedback error" role="alert">{error}</p>}
     <div id="hermes-chat-panel" hidden={!chatOpen}>
       {chatMounted && <div ref={chatNode} />}
-      {chatOpen && !chatMounted && !chatError && <p role="status">Opening Hermes chat…</p>}
+      {chatOpen && !chatMounted && !chatError && <LoadingRows label="Opening Hermes chat…" rows={3} />}
       {chatError && <p role="alert" className="feedback error">Could not open Hermes chat. Close it and try again.</p>}
     </div>
     <div id="hermes-router-panel" hidden={!routerOpen}>
       {routerOpen && <div ref={routerMount} />}
+      {routerOpen && routerLoading && <LoadingRows label="Opening AI Router settings…" rows={2} />}
       {routerError && <p role="alert" className="feedback error">Could not open AI Router settings. Close it and try again.</p>}
     </div>
   </section>

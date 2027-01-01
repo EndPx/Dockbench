@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
 import { appTemplates } from './app-templates'
-import { LoadingRows } from './dashboard-skeleton'
+import { LoadingRows, Skeleton } from './dashboard-skeleton'
 import { ManagedHermes, useManagedHermes } from './managed-hermes'
 
 const templateAssets = import.meta.env.BASE_URL + 'app-templates/'
@@ -55,24 +55,38 @@ function DeploymentRow({ item, busy, onStop, icon, actions }) {
   )
 }
 
-function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop, hermesRow }) {
+function DeploymentRowSkeleton() {
+  return <tr className="deployment-row-skeleton" aria-hidden="true">
+    <td><div className="deployment-identity"><Skeleton shape="deployment-icon" /><Skeleton shape="deployment-name" /></div></td>
+    <td><Skeleton shape="deployment-type" /></td>
+    <td><Skeleton shape="deployment-status" /></td>
+    <td><Skeleton shape="deployment-date" /></td>
+    <td><Skeleton shape="deployment-action" /></td>
+  </tr>
+}
+
+function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop, hermesRow, hermesLoading }) {
   const kind = pods ? 'Pods' : 'Apps'
   const count = (deployments?.length ?? 0) + (hermesRow ? 1 : 0)
+  const loading = hermesLoading || (deployments === null && !loadError)
   return <section className="panel deployment-records" aria-labelledby="deployment-list-title">
     <header className="deployment-list-header">
       <div>
         <h2 id="deployment-list-title">{pods ? 'Pod deployments' : 'Deployments'}</h2>
-        {deployments && <p className="deployment-count">{count} {count === 1 ? 'deployment' : 'deployments'}</p>}
+        {!pods && loading
+          ? <div className="deployment-count"><Skeleton shape="deployment-count" /></div>
+          : deployments && <p className="deployment-count">{count} {count === 1 ? 'deployment' : 'deployments'}</p>}
       </div>
       <button type="button" disabled={!!busy} onClick={onRefresh}>
         <RefreshCw size={16} aria-hidden="true" />{busy === 'refresh-deployments' ? 'Refreshing…' : 'Refresh'}
       </button>
     </header>
     {loadError && <p className="feedback error" role="alert">{loadError}</p>}
-    {count > 0 ? <div className="deployment-table-scroll" role="region" aria-label={kind + ' deployment table'} tabIndex={0}><table aria-label={kind}>
+    {!pods && loading && <p className="workspace-loading-label" role="status">Loading deployments…</p>}
+    {count > 0 || (!pods && loading) ? <div className="deployment-table-scroll" role="region" aria-label={kind + ' deployment table'} tabIndex={0}><table aria-label={kind} aria-busy={!pods && loading}>
       <thead><tr><th scope="col">Name</th><th scope="col">{pods ? 'Port' : 'Type'}</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
       <tbody>
-        {hermesRow}
+        {hermesLoading || (!pods && loading && count === 0) ? <DeploymentRowSkeleton /> : hermesRow}
         {deployments?.map((item) => <DeploymentRow key={item.id} item={item} busy={busy} onStop={onStop} />)}
       </tbody>
     </table></div> : deployments !== null
@@ -82,7 +96,7 @@ function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop
         </span>
         <p>{pods ? 'No pods deployed yet.' : 'No apps deployed yet.'}</p>
       </div> : null}
-    {deployments === null && !loadError && <LoadingRows label="Loading deployments…" />}
+    {pods && deployments === null && !loadError && <LoadingRows label="Loading deployments…" />}
   </section>
 }
 
@@ -142,7 +156,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
       {feedback}
       {showList && !pods && hosting}
       {showList && <DeploymentTable deployments={filtered} loadError={loadError} pods={pods} busy={busy}
-        onRefresh={refreshDeployments} onStop={onStop} hermesRow={hermesRow} />}
+        onRefresh={refreshDeployments} onStop={onStop} hermesRow={hermesRow} hermesLoading={!pods && hermes.loading} />}
       {showCatalog && <div className="app-catalog">
         {appTemplates.map((item) => <section key={item.id} className="panel app-template" aria-labelledby={item.id + '-template'}>
           <div className="app-template-heading">

@@ -60,6 +60,22 @@
 .workspace-loading-row > .workspace-skeleton-shape:last-child { width: 72%; justify-self: end; }
 .workspace-loading-row:nth-of-type(even) > .workspace-skeleton-shape:first-child { width: 59%; }
 
+.deployment-count .workspace-skeleton-shape[data-shape="deployment-count"] { width: 84px; height: 18px; }
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-icon"] {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-name"] { width: min(65px, 100%); }
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-type"] { width: 64px; }
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-status"] { width: 60px; height: 25px; }
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-date"] { width: 12px; }
+.deployment-row-skeleton .workspace-skeleton-shape[data-shape="deployment-action"] {
+  width: 124px;
+  height: 38px;
+  margin-inline-start: auto;
+}
 .deployment-records > .workspace-loading-rows { margin: 14px; }
 .chat-page > .workspace-loading-rows { margin: 16px; }
 
