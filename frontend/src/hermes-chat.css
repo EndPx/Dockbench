@@ -126,20 +126,36 @@
 }
 
 .hermes-self-host > summary {
-  display: list-item;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
   cursor: pointer;
   padding: 16px;
 }
 
-.hermes-self-host > summary > img {
-  margin-inline: 8px 12px;
-  vertical-align: middle;
+.hermes-self-host > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hermes-self-host > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: inherit;
 }
 
 .hermes-self-host > summary > span {
-  display: inline-grid;
+  display: grid;
   gap: 4px;
-  vertical-align: middle;
+}
+
+.hermes-self-host-chevron {
+  color: var(--muted);
+}
+
+.hermes-self-host[open] .hermes-self-host-chevron {
+  transform: rotate(180deg);
 }
 
 .hermes-self-host small {

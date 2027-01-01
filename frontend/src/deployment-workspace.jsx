@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, Cloud, Download, ExternalLink, Layers, RefreshCw } from 'lucide-react'
 import { appTemplates } from './app-templates'
 import { LoadingRows } from './dashboard-skeleton'
 import { ManagedHermes } from './managed-hermes'
@@ -140,6 +140,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
         <summary>
           <TemplateLogo template={template} />
           <span><strong>Self-host Hermes</strong><small>Docker Compose · Persistent storage</small></span>
+          <ChevronDown className="hermes-self-host-chevron" size={18} aria-hidden="true" />
         </summary>
         <div className="hermes-self-host-body">
           <div className="app-template-setup">
