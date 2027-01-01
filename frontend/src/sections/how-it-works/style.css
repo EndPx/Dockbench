@@ -58,6 +58,7 @@
   .workflow-node p, .workflow-node ol { margin: 0; color: var(--muted); font-size: .86rem; }
   .workflow-hub { width: min(calc(100% - 24px), 260px); border-color: var(--accent); box-shadow: 0 8px 28px light-dark(#d9e3fc, #1b2640); }
   .workflow-hub h3 { font-size: 1.1rem; }
+  .workflow-hub .mark { transform: scale(.8); }
   .workflow-settlement { width: min(calc(100% - 24px), 365px); }
   .workflow-settlement svg { flex: none; color: var(--accent); }
 

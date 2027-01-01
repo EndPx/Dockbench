@@ -114,7 +114,7 @@ export default function App({ theme }) {
     <div className="workflow-frame" ref={frame}>
       <BranchLines layout={layout} />
       <div className="workflow-node workflow-hub">
-        <h3>Dockbench</h3>
+        <h3><span className="mark" aria-hidden="true" />Dockbench</h3>
         <p>Separate Stellar MPP channels</p>
       </div>
       <div className="workflow-branches">
