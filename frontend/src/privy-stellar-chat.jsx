@@ -14,6 +14,7 @@ import {
 } from './stellar-payment-state'
 import './stellar-chat.css'
 import { StellarFaucet } from './stellar-faucet-panel'
+import { HostingSkeleton } from './dashboard-skeleton'
 
 const initialPrompts = [
   'Explain what an API gateway does in three sentences.',
@@ -364,7 +365,7 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
     const revision = ++quoteRevision.current
     const payload = await call('/session/quote', { optional: true })
     const data = readStellarQuote(payload)
-    if (revision === quoteRevision.current) setQuote(data ? { scope: target, data } : null)
+    if (revision === quoteRevision.current) setQuote({ scope: target, data })
   }, [call])
 
   useEffect(() => {
@@ -618,7 +619,11 @@ function StellarChat({ apiBase, hosting = false, paymentOnly = false, onChannelR
     {paymentOnly && needsReplay && !retry && <p role="status">Recover the pending response in AI Chat before starting another request.</p>}
     {(hosting || paymentOnly) && (error || reviewError) && <p role="alert" className="stellar-chat-error">{error || reviewError}</p>}
   </>
-  if (hosting) return <section className="stellar-chat panel stellar-hosting-panel" aria-labelledby={titleId}>{controls}</section>
+  if (hosting) {
+    const waitingForQuote = quoteScope && config?.acceptNew && ownedWallets.length > 0 && quote?.scope !== quoteScope
+    if (!error && (!ready || (authenticated && (!config || !session || waitingForQuote)))) return <HostingSkeleton />
+    return <section className="stellar-chat panel stellar-hosting-panel" aria-labelledby={titleId}>{controls}</section>
+  }
   if (paymentOnly) return <section className="hermes-payment" aria-labelledby={titleId}>{controls}</section>
 
   const canSend = canMessage && !processing && !waitingRefund && model && (config?.acceptNew || needsReplay)

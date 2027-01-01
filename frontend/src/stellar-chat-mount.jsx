@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import './stellar-chat.css'
-import { LoadingRows } from './dashboard-skeleton'
+import { HostingSkeleton, LoadingRows } from './dashboard-skeleton'
 
 export const stellarChatModule = import.meta.env.VITE_DOCKBENCH_STELLAR_CHAT_MODULE
 
@@ -39,9 +39,17 @@ export function StellarChatMount({ history = false, hosting = false }) {
     }
   }, [history, hosting])
 
+  if (hosting && !history) {
+    return <div className="stellar-hosting-mount">
+      {failed && <p role="alert">Container Hosting is temporarily unavailable.</p>}
+      {loading && <HostingSkeleton />}
+      <div ref={container} hidden={loading} />
+    </div>
+  }
+
   return <>
     {failed && <p role="alert">{hosting ? "Container Hosting is temporarily unavailable." : "Stellar Testnet is temporarily unavailable."}</p>}
-    {loading && <LoadingRows label={history ? 'Loading settlements…' : hosting ? 'Loading Container Hosting…' : 'Loading Chat…'} />}
+    {loading && <LoadingRows label={history ? 'Loading settlements…' : 'Loading Chat…'} />}
     <div ref={container} className={hosting ? 'stellar-mount stellar-hosting-mount' : 'stellar-mount'} />
   </>
 }

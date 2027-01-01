@@ -15,6 +15,34 @@ export function LoadingRows({ label, rows = 3 }) {
   </div>
 }
 
+export function HostingSkeleton() {
+  return <section className="stellar-chat panel stellar-hosting-panel hosting-panel-skeleton" role="status">
+    <span className="workspace-loading-label">Loading Container Hosting…</span>
+    <div className="hosting-summary" aria-hidden="true">
+      <div className="stellar-chat-header hosting-skeleton-header">
+        <div><Skeleton shape="deployment-icon" /><Skeleton shape="hosting-title" /></div>
+        <Skeleton shape="pill" />
+      </div>
+      <div className="hosting-summary-terms">
+        {[0, 1, 2].map(index => <div key={index}>
+          <Skeleton shape="hosting-label" />
+          <Skeleton shape="hosting-value" />
+        </div>)}
+      </div>
+    </div>
+    <div className="hosting-skeleton-status" aria-hidden="true"><Skeleton shape="hosting-title" /></div>
+    <div className="hosting-skeleton-form" aria-hidden="true">
+      <Skeleton shape="hosting-label" />
+      <Skeleton shape="hosting-input" />
+      <Skeleton shape="hosting-hint" />
+    </div>
+    <div className="stellar-chat-actions" aria-hidden="true">
+      <Skeleton shape="hosting-button" />
+      <Skeleton shape="hosting-button" />
+    </div>
+  </section>
+}
+
 export function DashboardSkeleton({ page }) {
   return <div className="workspace-page-skeleton" role="status">
     <span className="workspace-loading-label">Loading dashboard…</span>
