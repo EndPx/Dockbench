@@ -219,7 +219,7 @@ func main() {
 		log.Fatal("Token billing requires the Workers AI gateway")
 	}
 	a := &app{db: db, redis: cache, provider: provider, groqKey: os.Getenv("DOCKBENCH_GROQ_API_KEY"), workersAIKey: workersAIKey, tokenBilling: tokenBilling, origin: origin, supabase: supabase, turnstile: turnstile}
-	a.hermes, err = configureManagedHermes()
+	a.hermes, err = configureManagedHermes(ctx, db)
 	if err != nil {
 		log.Fatal(err)
 	}

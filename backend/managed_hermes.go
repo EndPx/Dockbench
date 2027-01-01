@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type managedHermes struct {
@@ -19,21 +21,26 @@ type managedHermes struct {
 }
 
 type hermesStatus struct {
-	Available bool   `json:"available"`
-	Running   bool   `json:"running"`
+	Available bool `json:"available"`
+	Running   bool `json:"running"`
+	Reachable bool `json:"reachable"`
 }
 
-func configureManagedHermes() (*managedHermes, error) {
-	owner := strings.TrimSpace(os.Getenv("DOCKBENCH_HERMES_OWNER_ID"))
+func configureManagedHermes(ctx context.Context, db *pgxpool.Pool) (*managedHermes, error) {
+	email := strings.ToLower(strings.TrimSpace(os.Getenv("DOCKBENCH_HERMES_OWNER_EMAIL")))
 	config := strings.TrimSpace(os.Getenv("DOCKBENCH_HERMES_SSH_CONFIG"))
-	if owner == "" && config == "" {
+	if email == "" && config == "" {
 		return nil, nil
 	}
-	if owner == "" || !filepath.IsAbs(config) {
-		return nil, errors.New("Hermes pilot requires an owner ID and an absolute SSH configuration path")
+	if email == "" || !filepath.IsAbs(config) {
+		return nil, errors.New("Hermes pilot requires an owner email and an absolute SSH configuration path")
 	}
 	if info, err := os.Stat(config); err != nil || !info.Mode().IsRegular() {
 		return nil, errors.New("Hermes SSH configuration is unavailable")
+	}
+	var owner string
+	if err := db.QueryRow(ctx, "SELECT id FROM users WHERE email=$1", email).Scan(&owner); err != nil || owner == "" {
+		return nil, errors.New("Hermes pilot owner is not registered in Dockbench")
 	}
 	return &managedHermes{owner: owner, config: config}, nil
 }
@@ -65,6 +72,7 @@ func (h *managedHermes) command(ctx context.Context, action string) (hermesStatu
 	if err := decoder.Decode(&status); err != nil || !status.Available {
 		return hermesStatus{}, errors.New("invalid Hermes worker status")
 	}
+	status.Reachable = true
 	return status, nil
 }
 
@@ -73,7 +81,11 @@ func (a *app) managedHermesStatus(w http.ResponseWriter, r *http.Request, uid st
 		respond(w, http.StatusOK, hermesStatus{})
 		return
 	}
-	a.managedHermesAction(w, r, "status")
+	status, err := a.hermes.command(r.Context(), "status")
+	if err != nil {
+		status.Available = true
+	}
+	respond(w, http.StatusOK, status)
 }
 
 func (a *app) managedHermesControl(w http.ResponseWriter, r *http.Request, uid string) {

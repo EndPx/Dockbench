@@ -6,7 +6,7 @@ The private pilot runs one pinned Hermes container on a Docker host apart from t
 
 1. Pull the selected Dockbench release into a fresh deployment checkout at `/opt/dockbench-hermes/repo` on the Hermes host. Install the pinned image from `deploy/hermes-pilot/compose.yaml` on that host before enabling the pilot.
 2. Give the Dockbench backend a dedicated SSH identity for this host. Restrict that key to the repository's `deploy/hermes-pilot/control.sh` forced command and disable forwarding and remote shells for it. Configure the private SSH alias `dockbench-hermes-pilot` with a verified host key.
-3. Set `DOCKBENCH_HERMES_OWNER_ID` to the pilot's Dockbench account ID and `DOCKBENCH_HERMES_SSH_CONFIG` to the absolute path of the backend's SSH configuration. Keep the key and configuration outside the repository. The public HTTP sandbox configuration does not participate in this runtime.
+3. Set `DOCKBENCH_HERMES_OWNER_EMAIL` to the registered pilot account email and `DOCKBENCH_HERMES_SSH_CONFIG` to the absolute path of the backend's SSH configuration. Keep the key and configuration outside the repository. The public HTTP sandbox configuration does not participate in this runtime.
 
 Open **Apps** with the pilot account and choose **Deploy Hermes**. The host operator can reach the container in its private terminal with `docker compose --project-name dockbench-hermes-pilot --file /opt/dockbench-hermes/repo/deploy/hermes-pilot/compose.yaml exec hermes hermes`. Configure the model provider in that private environment. Container lifecycle actions do not create a payment channel or send model requests.
 

@@ -36,14 +36,14 @@ export function ManagedHermes() {
     <div className="app-template-heading">
       <h2>Hermes pilot</h2>
       <span className={status.running ? 'state good' : 'state'} role="status">
-        {busy ? 'Checking…' : status.running ? 'Running' : 'Stopped'}
+        {busy ? 'Checking…' : !status.reachable ? 'Host unavailable' : status.running ? 'Running' : 'Stopped'}
       </span>
     </div>
     <p>Start Hermes on the private host. Configuration and sessions remain in the same Docker volume when you stop or redeploy.</p>
     <div className="stellar-chat-actions">
-      {status.running
+      {status.reachable && (status.running
         ? <button type="button" disabled={busy} onClick={() => update('stop')}><Square size={15} aria-hidden="true" />Stop Hermes</button>
-        : <button className="primary" type="button" disabled={busy} onClick={() => update('start')}><Play size={15} aria-hidden="true" />Deploy Hermes</button>}
+        : <button className="primary" type="button" disabled={busy} onClick={() => update('start')}><Play size={15} aria-hidden="true" />Deploy Hermes</button>)}
       <button type="button" disabled={busy} onClick={() => update()}><RefreshCw size={15} aria-hidden="true" />Check status</button>
     </div>
     {error && <p className="feedback error" role="alert">{error}</p>}
