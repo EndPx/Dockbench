@@ -4,7 +4,7 @@ Dockbench Apps runs HTTP images on InstaBox using Docker with the gVisor runtime
 
 ## Demo
 
-1. Sign in with Privy, open **Apps**, and enter a public image reference such as `docker.io/traefik/whoami:v1.11.0`. Dockbench uses a single exposed TCP port or the image's `HTTP_PORT` when that value identifies one of its exposed TCP ports. If the image provides no clear HTTP port, enter the application's internal HTTP port. The preview URL is assigned by Dockbench.
+1. Sign in with Privy, open **Apps**, and enter a public image reference such as `docker.io/traefik/whoami:v1.11.0`. Dockbench uses a single exposed TCP port or the image's `HTTP_PORT` when that value identifies one of its exposed TCP ports. Apps detects the internal port automatically. If detection fails, use a compatible image. Use **Recover unused deposit** to close a funded channel without a billable run. Dockbench assigns the preview URL.
 2. Prepare the Stellar Testnet channel and approve the displayed transactions. Select **Deploy image**, then open the signed preview once the container is running.
 3. Stop and settle, or let the container's internal timeout stop it and then settle. Use **Usage** to compare the integer running seconds, payout, refund and explorer receipt.
 
