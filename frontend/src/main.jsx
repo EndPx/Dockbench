@@ -16,6 +16,7 @@ import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace
 import { Turnstile } from './turnstile'
 import { DashboardSkeleton, Skeleton } from './dashboard-skeleton'
 import TextRevealFAQs from './components/ui/text-reveal-faqs'
+import HowItWorksSection from './sections/how-it-works/main.jsx'
 import './style.css'
 import './dockbench-design.css'
 import './ai-dashboard.css'
@@ -697,6 +698,7 @@ function PublicFooter({ signedIn, theme, onThemeChange, submissionLanding, authP
       <nav aria-label="Resources">
         <strong>Resources</strong>
         <a href={dockbenchGuide}>Demo guide <ExternalLink size={14} aria-hidden="true" /></a>
+        <a href={sectionPrefix + '#how-it-works'}>How it works</a>
         <a href={sectionPrefix + '#mpp-payments'}>How MPP works</a>
         <a href={sectionPrefix + '#landing-faq'}>FAQ</a>
         <a href={dockbenchRepository + '#verified-production-receipts'}>Testnet receipts <ExternalLink size={14} aria-hidden="true" /></a>
@@ -819,7 +821,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
     const motionObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
       entry.target.dataset.inView = String(entry.isIntersecting)
     }), { threshold: 0.05 })
-    landing.querySelectorAll('.landing-product, .landing-technology').forEach((section) => motionObserver.observe(section))
+    landing.querySelectorAll('.landing-product, .landing-technology, .how-it-works-root').forEach((section) => motionObserver.observe(section))
 
     return () => {
       revealObserver.disconnect()
@@ -895,7 +897,7 @@ function Landing({ health, publicImages, signedIn, theme, onThemeChange }) {
           <article><CircleDollarSign size={22} aria-hidden="true" /><h3>Review payments</h3><p>Check token usage and Stellar Testnet receipts in Usage.</p></article>
         </div>
       </section>}
-      {submission && <LandingPayments />}
+      {submission && <><HowItWorksSection /><LandingPayments /></>}
       <TechnologyStrip publicImages={publicImages} submission={submission} />
       {submission && <TextRevealFAQs />}
       <section className="landing-end landing-reveal">
