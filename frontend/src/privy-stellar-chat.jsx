@@ -439,7 +439,7 @@ function StellarChat({ apiBase, hosting = false }) {
       <small>Use a public Linux amd64 image from Docker Hub, GHCR, or Quay. Dockbench detects the HTTP port automatically. Open a Stellar Testnet channel before deploying.</small>
       {!autoPortAvailable && <small role="status">Automatic port detection is temporarily unavailable.</small>}
       {canStartContainer && <button className="primary" type="submit" disabled={!!busy || !hostingImage.trim() || !autoPortAvailable}>Deploy image</button>}
-    </form>
+    </form>}
     <div className="stellar-chat-actions">
       {ready && authenticated && <button type="button" disabled={!!busy} onClick={() => action('status', checkSession)}>Check session</button>}
       {canPrepare && <button type="button" className="primary" disabled={!!busy} onClick={openChannel}>
