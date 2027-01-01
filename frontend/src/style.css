@@ -990,8 +990,19 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .app-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 340px)); gap: 16px; }
 .app-template { display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; padding: 20px; }
 .app-template-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.app-template-logo { display: block; flex: 0 0 auto; object-fit: contain; }
-.app-template :is(button, a.button) { width: 100%; margin-top: 8px; }
+.app-template-logo {
+  display: block;
+  flex: 0 0 auto;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+.app-template-logo[data-app-logo="n8n.svg"] { background: #20151a; }
+.app-template button { width: 100%; margin-top: 8px; }
 .deployment-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr); align-items: start; gap: 18px; }
 .app-configuration, .deployment-summary { padding: clamp(16px, 2.4vw, 25px); }
 .app-template-selection { display: flex; align-items: center; gap: 12px; background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 13px; margin-top: 12px; }
@@ -1075,4 +1086,3 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .landing-preview-summary { display: grid; gap: 8px; min-height: 170px; align-content: center; padding: clamp(20px, 5vw, 48px); background: var(--surface); color: var(--text, inherit); }
 .landing-preview-summary strong { font-size: clamp(1.15rem, 2.5vw, 1.65rem); }
 .landing-preview-summary span { color: var(--muted); max-width: 44ch; }
-.app-template-initial { display: grid; place-items: center; inline-size: 44px; block-size: 44px; background: var(--inset); font-weight: 700; }

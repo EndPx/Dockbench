@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, Cloud, Download, ExternalLink, Layers, RefreshCw
 import { appTemplates } from './app-templates'
 import { LoadingRows } from './dashboard-skeleton'
 
+const templateAssets = import.meta.env.BASE_URL + 'app-templates/'
+
 const statusLabels = {
   pending: 'Provisioning',
   queued: 'Provisioning',
@@ -76,6 +78,11 @@ function DeploymentTable({ deployments, loadError, pods, busy, onRefresh, onStop
   </section>
 }
 
+function TemplateLogo({ template }) {
+  return <img className="app-template-logo" data-app-logo={template.logo} src={templateAssets + 'logos/' + template.logo}
+    width={44} height={44} alt="" />
+}
+
 export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, busy, feedback, hosting, onRefresh, onStop }) {
   const [view, setView] = useState('list')
   const [template, setTemplate] = useState(null)
@@ -114,23 +121,22 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
       {showCatalog && <div className="app-catalog">
         {appTemplates.map((item) => <section key={item.id} className="panel app-template" aria-labelledby={item.id + '-template'}>
           <div className="app-template-heading">
-            <span className="app-template-logo app-template-initial" aria-hidden="true">{item.name[0]}</span>
+            <TemplateLogo template={item} />
             <span className="state">{item.mode}</span>
           </div>
           <h2 id={item.id + '-template'}>{item.name}</h2>
           <p>{item.description}</p>
-          {item.compose ? <button type="button" className="primary" disabled={!!busy} onClick={() => {
+          <button type="button" className="primary" disabled={!!busy} onClick={() => {
             setTemplate(item)
             changeView('configure')
-          }}>Review template <ArrowRight size={16} aria-hidden="true" /></button> :
-            <a className="button" href={item.docs} target="_blank" rel="noopener noreferrer">Open setup guide <ExternalLink size={15} aria-hidden="true" /></a>}
+          }}>Review template <ArrowRight size={16} aria-hidden="true" /></button>
         </section>)}
       </div>}
       {showConfig && <div className="deployment-config">
         <section className="panel app-configuration">
           <h2>App configuration</h2>
           <div className="app-template-selection">
-            <span className="app-template-logo app-template-initial" aria-hidden="true">{template.name[0]}</span>
+            <TemplateLogo template={template} />
             <div><strong>{template.name}</strong><p>Docker Compose template</p></div>
           </div>
           <div className="app-template-setup">
@@ -146,7 +152,7 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
             <div><dt>Access</dt><dd>{template.access ?? `http://localhost:${template.port}`}</dd></div>
             <div><dt>Storage</dt><dd>Persistent Docker storage</dd></div>
           </dl>
-          <a className="button primary" href={import.meta.env.BASE_URL + 'app-templates/' + template.compose} download={template.compose}>
+          <a className="button primary" href={templateAssets + template.compose} download={template.compose}>
             <Download size={16} aria-hidden="true" />Download Compose
           </a>
         </section>
