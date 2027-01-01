@@ -17,6 +17,7 @@ export const appTemplates = [
     description: 'Set up the Nous Research agent using its official container.',
     compose: 'hermes.compose.yaml',
     setup: 'docker compose -f hermes.compose.yaml run --rm hermes setup',
+    start: 'docker compose -f hermes.compose.yaml run --rm hermes',
     access: 'Interactive terminal',
     docs: 'https://hermesagent.com/docs/user-guide/docker#quick-start',
   },

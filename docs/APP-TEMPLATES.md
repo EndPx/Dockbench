@@ -1,8 +1,8 @@
 # App templates
 
-Open **Apps (Services) → Add App** to choose a template. **Self-host** templates download a Docker Compose file for a machine you operate. The **Vendor setup** card opens the original deployment guide for SumoRouter.
+Open **Apps**, select **Browse templates**, then choose **Review template**. Use **Download Compose** to run the template on a Docker host you operate. For a short-lived HTTP container on Dockbench, use **Container Hosting** on the Apps page.
 
-The catalog uses each app's original logo. [n8n Brand System](https://guidelines.n8n.design/logo) · [Hermes Agent](https://hermesagent.com/) · [QwenPaw](https://github.com/agentscope-ai/QwenPaw/blob/v2.3.1/website/public/evaluation/logos/qwenpaw.png) · [SumoRouter](https://sumorouter.com/)
+The catalog uses each app's original logo. [n8n Brand System](https://guidelines.n8n.design/logo) · [Hermes Agent](https://hermesagent.com/) · [QwenPaw](https://qwenpaw.agentscope.io/)
 
 ## Run the n8n templates locally
 
@@ -44,7 +44,3 @@ docker compose -f frontend/public/app-templates/qwenpaw.compose.yaml up -d
 ```
 
 Open [localhost:8088](http://localhost:8088) and configure your model provider in the console. [AgentScope quickstart](https://github.com/agentscope-ai/QwenPaw/blob/v2.3.1/website/public/docs/quickstart.en.md)
-
-## Set up SumoRouter
-
-Follow the vendor's guide for registry access, PostgreSQL, Redis, and first-time setup. [SumoRouter setup](https://docs.sumorouter.com/admin/self-hosting)

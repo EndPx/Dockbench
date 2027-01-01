@@ -90,9 +90,9 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
   const showConfig = view === 'configure' && Boolean(template)
   const showCatalog = view === 'catalog'
   const showList = !showConfig && !showCatalog
-  const title = showConfig ? `Set up ${template.name}` : showCatalog ? 'App templates' : pods ? 'Pods' : 'Apps'
+  const title = showConfig ? `Self-host ${template.name}` : showCatalog ? 'App templates' : pods ? 'Pods' : 'Apps'
   const description = showConfig
-    ? 'Review the Docker Compose template for your own host.'
+    ? 'Run this Docker Compose template on your own host.'
     : showCatalog ? 'Review setup instructions and Compose files for your own Docker host.'
       : pods ? 'Review your OCI deployment history.' : 'Manage deployments, open private previews, and browse self-hosted templates.'
   const changeView = (next) => {
@@ -140,13 +140,19 @@ export function DeploymentWorkspace({ pods, headingRef, deployments, loadError, 
             <div><strong>{template.name}</strong><p>Docker Compose template</p></div>
           </div>
           <div className="app-template-setup">
-            <p>Run the downloaded template on a machine with Docker Compose.</p>
-            <code>{template.setup ?? `docker compose -f ${template.compose} up -d`}</code>
+            <p>Download the Compose file and run these commands from its folder in a terminal on your Docker host.</p>
+            {template.setup && <>
+              <strong>1. Configure Hermes</strong>
+              <code>{template.setup}</code>
+              <p>Choose your model provider in the setup wizard. Your configuration is saved in the Docker volume.</p>
+              <strong>2. Start Hermes</strong>
+            </>}
+            <code>{template.start ?? `docker compose -f ${template.compose} up -d`}</code>
             <a href={template.docs} target="_blank" rel="noopener noreferrer">{template.name} setup guide <ExternalLink size={14} aria-hidden="true" /></a>
           </div>
         </section>
         <section className="panel deployment-summary">
-          <h2>Deployment summary</h2>
+          <h2>Self-host summary</h2>
           <dl>
             <div><dt>Template</dt><dd>{template.name}</dd></div>
             <div><dt>Access</dt><dd>{template.access ?? `http://localhost:${template.port}`}</dd></div>
