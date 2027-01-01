@@ -22,3 +22,5 @@ layout:
 {% content-ref url="introduction/overview.md" %}
 [Documentation](introduction/overview.md)
 {% endcontent-ref %}
+
+[Watch the narrated demo](https://youtu.be/SXyNZbswdVg) to see how Container Hosting and AI Router settle on Stellar Testnet.

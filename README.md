@@ -6,7 +6,7 @@
 
 **Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response.** Dockbench gives you a place to do both and a separate usage receipt for each job.
 
-[Try Dockbench](https://dockbench.endpx.workers.dev/) · [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
+[Try Dockbench](https://dockbench.endpx.workers.dev/) ? [Watch the narrated demo](https://youtu.be/SXyNZbswdVg) ? [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) ? [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) ? [DoraHacks BUIDL](https://dorahacks.io/build/57754)
 
 ### What you can do
 
@@ -22,7 +22,7 @@
 
 Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses **Stellar MPP Session** for both services, with separate channels funded in **Dockbench-issued MOCKUSDC on Stellar Testnet**. When a channel closes, the provider gets the usage charge and the rest goes back to the funding wallet.
 
-[Stripe announcement](https://stripe.com/blog/machine-payments-protocol) · [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
+[Stripe announcement](https://stripe.com/blog/machine-payments-protocol) ? [Stellar MPP Session Guide](https://developers.stellar.org/docs/build/agentic-payments/mpp/channel-guide)
 
 ### Try it on Stellar Testnet
 
@@ -75,7 +75,7 @@ Amounts are in MOCKUSDC. Each link opens a confirmed Stellar Testnet transaction
 | Qwen Coder in Chat | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991059 | [Ledger 6515862](https://stellar.expert/explorer/testnet/tx/96505f5b7640ed203d405842fac641110adf3a6edbff945e91200e2ae5549fb5) |
 | Qwen Coder through the API | 45 input tokens, 3 output tokens | 0.0000606 | 0.9991665 | [Ledger 6515485](https://stellar.expert/explorer/testnet/tx/6c8a9c06f1388727fd7f6965e388d4f1669ffc9f0bf2a936796ced58ed06b12e) |
 
-The hosting test stopped the container from Apps after 71 seconds. CI checks the 1,800-second limit and pricing at that boundary. The per-run receipt shows the actual usage. [Hosting source revision](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950) · [Cloud verification](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
+The hosting test stopped the container from Apps after 71 seconds. CI checks the 1,800-second limit and pricing at that boundary. The per-run receipt shows the actual usage. [Hosting source revision](https://github.com/EndPx/Dockbench/commit/37d65502169c1e1b346f13359441b03ea4048950) ? [Cloud verification](https://github.com/EndPx/Dockbench/actions/runs/52760648171)
 
 #### Verify a recorded run
 
