@@ -6,7 +6,7 @@
 
 **Run a temporary HTTP service for a smoke test, then ask an AI model to help interpret the response.** Dockbench gives you a place to do both and a separate usage receipt for each job.
 
-[Try Dockbench](https://dockbench.endpx.workers.dev/) · [Watch the narrated demo](https://youtu.be/SXyNZbswdVg) · [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
+[Try Dockbench](https://dockbench.endpx.workers.dev/) · [Documentation](https://endpx.github.io/Dockbench/) · [Watch the narrated demo](https://youtu.be/SXyNZbswdVg) · [View evidence without an account](https://dockbench.endpx.workers.dev/#testnet-proof) · [Judge walkthrough and read-only verification](docs/stellar-judge/DORAHACKS.md#judge-walkthrough) · [DoraHacks BUIDL](https://dorahacks.io/build/57754)
 
 ### What you can do
 
