@@ -31,9 +31,23 @@ Tempo and Stripe co-authored the Machine Payments Protocol (MPP). Dockbench uses
   <img src="docs/assets/brands/privy-black.svg" alt="Privy" width="88">
 </picture>
 
-1. **Sign in with Privy.** Open Faucet, activate your Testnet wallet, and claim MOCKUSDC.
-2. **Open a channel.** Deploy an image in [Apps](https://dockbench.endpx.workers.dev/dashboard/apps) or send a prompt in [Chat](https://dockbench.endpx.workers.dev/dashboard/chat).
-3. **Close and settle.** In Apps, select **Stop and settle**. In Chat, select **Close and settle**. Open the receipt to see the payout and refund.
+1. **Set up your Testnet wallet.** Sign in with Privy. In Faucet, activate your Stellar Testnet wallet, approve the MOCKUSDC trustline, and claim test funds.
+
+#### Container Hosting
+
+1. **Prepare channel.** In Apps, enter a public image and approve the reserve for the Hosting channel.
+2. **Deploy image.** Open the private preview. Dockbench meters running seconds from HTTP readiness.
+3. **Stop and settle.** Stop the container and open its Stellar Testnet settlement receipt.
+
+#### AI Router
+
+1. **Prepare channel.** Choose a model and approve the reserve for the separate AI channel.
+2. **Send a prompt.** Use Chat or an OpenAI-compatible client. Dockbench meters input and output tokens.
+3. **Close and settle.** Close the AI channel and open its Stellar Testnet settlement receipt.
+
+**Verify the settlement.** Each channel settles separately. The provider receives the usage charge, and the unused reserve returns to the funding wallet.
+
+[See the workflow on the landing page](https://dockbench.endpx.workers.dev/#how-it-works)
 
 [Follow the detailed live walkthrough](#try-the-live-demo)
 
