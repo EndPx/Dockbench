@@ -378,3 +378,21 @@
 .dbx-wallet-state[data-active="true"]::before { background: var(--success-ink, var(--accent)); }
 .dbx-wallet-message p { margin: 0; }
 .dbx-billing .stellar-chat.panel, .dbx-billing .stellar-chat-previous { width: 100%; max-width: none; margin-inline: 0; }
+
+.dbx-faucet-dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.dbx-faucet-dialog .dbx-dialog-head { justify-content: flex-start; padding: 16px; }
+.dbx-faucet-dialog .dbx-dialog-head h2 { flex: 1; font-size: 1.125rem; }
+.dbx-faucet-dialog .dbx-dialog-close { min-width: 44px; min-height: 44px; }
+.dbx-faucet-body { padding: 16px; }
+.dbx-faucet-wallet { grid-template-columns: minmax(0, 1fr); margin: 0; }
+.dbx-faucet-address { display: flex; align-items: center; gap: 8px; }
+.dbx-faucet-address code { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.dbx-faucet-address button { flex-shrink: 0; min-width: 44px; padding-inline: 8px; }
+.dbx-faucet-form, .dbx-faucet-receipt { display: grid; gap: 12px; }
+.dbx-faucet-receipt .button { justify-self: start; }
+.dbx-faucet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dbx-faucet-body :is(button, .button) { min-height: 44px; }
+.dbx-faucet-note { color: var(--muted); font-size: .875rem; }
+@media (max-width: 460px) {
+  .dbx-faucet-actions { display: grid; }
+}

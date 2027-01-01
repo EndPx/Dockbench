@@ -11,6 +11,7 @@ import {
   stellarPayment, stellarTxLink,
 } from './stellar-payment-state'
 import './stellar-chat.css'
+import { StellarFaucet } from './stellar-faucet-panel'
 
 const initialPrompts = [
   'Explain what an API gateway does in three sentences.',
@@ -757,17 +758,18 @@ function StellarPaymentHistory({ apiBase, hosting = false }) {
   </section>
 }
 
-function mount(node, Component, apiBase, hosting = false) {
+function mount(node, Component, props) {
   const root = createRoot(node)
   root.render(<PrivyProvider appId="cmy6uwfqp00hp0il6z614hlcc" config={{ loginMethods: ['email'] }}>
-    <Component apiBase={apiBase} hosting={hosting} />
+    <Component {...props} />
   </PrivyProvider>)
   return () => root.unmount()
 }
 
-export const mountStellarChat = (node, { apiBase = '' } = {}) => mount(node, StellarChat, apiBase)
-export const mountStellarHistory = (node, { apiBase = '' } = {}) => mount(node, StellarPaymentHistory, apiBase)
+export const mountStellarChat = (node, { apiBase = '' } = {}) => mount(node, StellarChat, { apiBase })
+export const mountStellarHistory = (node, { apiBase = '' } = {}) => mount(node, StellarPaymentHistory, { apiBase })
 
 
-export const mountStellarHosting = (node) => mount(node, StellarChat, '/api/hosting/stellar', true)
-export const mountStellarHostingHistory = (node) => mount(node, StellarPaymentHistory, '/api/hosting/stellar', true)
+export const mountStellarHosting = (node) => mount(node, StellarChat, { apiBase: '/api/hosting/stellar', hosting: true })
+export const mountStellarHostingHistory = (node) => mount(node, StellarPaymentHistory, { apiBase: '/api/hosting/stellar', hosting: true })
+export const mountStellarFaucet = (node, props) => mount(node, StellarFaucet, props)

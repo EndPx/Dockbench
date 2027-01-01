@@ -12,6 +12,7 @@ import { StellarChatMount, stellarChatModule } from './stellar-chat-mount'
 import { SettingsWorkspace } from './account-workspace'
 import { SupportWorkspace } from './support-workspace'
 import { WorkspaceHeaderMenus } from './workspace-header'
+import { FaucetDialog } from './faucet-dialog'
 import { DeploymentWorkspace, isPendingDeployment } from './deployment-workspace'
 import { Turnstile } from './turnstile'
 import { DashboardSkeleton, Skeleton } from './dashboard-skeleton'
@@ -99,6 +100,9 @@ function App() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [creatingKey, setCreatingKey] = useState(false)
+  const [faucetOpen, setFaucetOpen] = useState(false)
+  const [walletRevision, setWalletRevision] = useState(0)
+  const faucetTrigger = useRef(null)
   const actionLock = useRef(false)
   const heading = useRef(null)
   const menuToggle = useRef(null)
@@ -140,7 +144,10 @@ function App() {
     return () => window.removeEventListener('popstate', syncRoute)
   }, [])
 
+  const refreshWallet = useCallback(() => setWalletRevision(value => value + 1), [])
+
   const clearWorkspace = useCallback(() => {
+    setFaucetOpen(false)
     setDeployments(null)
     setDeploymentError('')
     setCreatingKey(false)
@@ -299,6 +306,15 @@ function App() {
 
   const inAI = aiPages.some(([name, , target]) => !target && name === page)
   const inChat = page === 'Playground'
+  const faucetEnabled = stellarFaucet && Boolean(stellarChatModule)
+  const openFaucet = faucetEnabled ? event => {
+    faucetTrigger.current = event.currentTarget
+    setFaucetOpen(true)
+  } : undefined
+  const closeFaucet = () => {
+    setFaucetOpen(false)
+    requestAnimationFrame(() => faucetTrigger.current?.focus({ preventScroll: true }))
+  }
   const startKey = () => {
     navigate('API Keys')
     setCreatingKey(true)
@@ -316,6 +332,7 @@ function App() {
 
   return (
     <div className={submission ? 'shell' : 'shell dockbench-workspace'} data-sidebar-open={sidebarOpen}>
+      {user && faucetEnabled && faucetOpen && <FaucetDialog close={closeFaucet} onWalletChange={refreshWallet} />}
       <header className="topbar">
         <a className="brand-link topbar-brand" href="/" aria-label="Dockbench home"><Brand /></a>
         <div className="topbar-tools">
@@ -326,7 +343,7 @@ function App() {
           {loadingWorkspace ? <div className="workspace-header-menus" aria-hidden="true">
             <Skeleton shape="control" />
             <Skeleton shape="avatar" />
-          </div> : <WorkspaceHeaderMenus faucetEnabled={stellarFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />}
+          </div> : <WorkspaceHeaderMenus onFaucet={openFaucet} theme={theme} onThemeChange={setTheme} email={email} busy={busy} onSettings={() => navigate('Settings')} onSignOut={signOut} />}
         </div>
       </header>
       <aside className="sidebar" id="dashboard-sidebar" inert={isCompactWorkspace && !sidebarOpen} onKeyDown={(event) => {
@@ -376,7 +393,7 @@ function App() {
           {page === 'Settings' && <SettingsWorkspace email={email} theme={theme} onThemeChange={setTheme}
             onKeys={() => navigate('API Keys')} onSignOut={signOut} busy={busy} />}
           {page === 'Support' && <SupportWorkspace health={health} busy={busy} run={run} onQuickStart={() => navigate('Quick Start')} onBilling={() => navigate('Billing')} />}
-          {page === 'Quick Start' && <div className="dbx-guide-wallet"><StellarWalletCard theme={theme} /></div>}
+          {page === 'Quick Start' && <div className="dbx-guide-wallet"><StellarWalletCard onFaucet={openFaucet} walletRevision={walletRevision} /></div>}
           {inAI && <>
             <section className="panel ai-workspace">
               <nav className="workspace-tabs" aria-label="AI workspace">
@@ -392,7 +409,8 @@ function App() {
               {page === 'Models' && <ModelCatalog models={meteredModels} />}
             </section>
           </>}
-          {page === 'Overview' && <WorkspaceOverview onUsage={() => navigate('Usage')} onApps={() => navigate('Deployments')} theme={theme} />}
+          {page === 'Overview' && <WorkspaceOverview onUsage={() => navigate('Usage')} onApps={() => navigate('Deployments')}
+            onFaucet={openFaucet} walletRevision={walletRevision} />}
           {inDeployments && <DeploymentWorkspace key={page} pods={page === 'Pods'} headingRef={heading}
             deployments={deployments} loadError={deploymentError} busy={busy}
             feedback={<Feedback error={error === deploymentError ? '' : error} notice={notice} />}
@@ -409,7 +427,7 @@ function App() {
           {inBilling && <>
             <h1 ref={heading} tabIndex={-1}>Billing</h1>
             <p className="lede">View your wallet and AI or hosting settlements on Stellar Testnet.</p>
-            <StellarWalletCard theme={theme} />
+            <StellarWalletCard onFaucet={openFaucet} walletRevision={walletRevision} />
           </>}
           {stellarChatModule && (page === 'Usage' || inBilling) && <>
             <StellarChatMount key={email} history />

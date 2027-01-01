@@ -7,11 +7,8 @@ const themes = [
   ['dark', 'Dark', Moon],
 ]
 
-export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, email, busy, onSettings, onSignOut }) {
+export function WorkspaceHeaderMenus({ onFaucet, theme, onThemeChange, email, busy, onSettings, onSignOut }) {
   const [open, setOpen] = useState(null)
-  const faucet = useRef(null)
-  const faucetTrigger = useRef(null)
-  const [showFaucet, setShowFaucet] = useState(false)
   const controls = useRef(null)
   const themeTrigger = useRef(null)
   const accountTrigger = useRef(null)
@@ -39,22 +36,9 @@ export function WorkspaceHeaderMenus({ faucetEnabled, theme, onThemeChange, emai
   }, [open])
 
   return <div className="workspace-header-menus" ref={controls}>
-    {faucetEnabled && <>
-      <button ref={faucetTrigger} className="workspace-faucet-button" type="button" aria-haspopup="dialog" onClick={() => {
-        setOpen(null)
-        setShowFaucet(true)
-        faucet.current.showModal()
-      }}><Droplet size={16} aria-hidden="true" />Faucet</button>
-      <dialog ref={faucet} className="workspace-faucet-dialog" aria-labelledby="workspace-faucet-title" onClose={() => {
-        setShowFaucet(false)
-        faucetTrigger.current?.focus()
-      }}>
-        <header><h2 id="workspace-faucet-title">Stellar Testnet Faucet</h2>
-          <button type="button" onClick={() => faucet.current.close()}>Close</button>
-        </header>
-        {showFaucet && <iframe title="Dockbench Testnet wallet funding" src={`/pay-per-token/?view=faucet&theme=${theme}`} />}
-      </dialog>
-    </>}
+    {onFaucet && <button className="workspace-faucet-button" type="button" aria-haspopup="dialog" onClick={onFaucet}>
+      <Droplet size={16} aria-hidden="true" />Faucet
+    </button>}
 
     <div className="header-disclosure">
       <button ref={themeTrigger} type="button" className="icon-button" aria-label="Theme" title="Theme"

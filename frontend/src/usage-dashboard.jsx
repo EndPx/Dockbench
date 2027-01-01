@@ -147,7 +147,7 @@ export function UsageDashboard({ models }) {
   </div>
 }
 
-export function StellarWalletCard({ theme }) {
+export function StellarWalletCard({ onFaucet, walletRevision }) {
   const title = useId()
   const [wallet, setWallet] = useState(null)
   const [walletError, setWalletError] = useState('')
@@ -159,7 +159,7 @@ export function StellarWalletCard({ theme }) {
       if (!controller.signal.aborted) setWalletError(error.message)
     })
     return () => controller.abort()
-  }, [refresh])
+  }, [refresh, walletRevision])
   const address = wallet?.address
   const loading = !wallet && !walletError
   const balance = wallet?.balance?.replace(/(\.\d{2,}?)0+$/, '$1')
@@ -169,9 +169,9 @@ export function StellarWalletCard({ theme }) {
         <span className="dbx-wallet-icon"><Wallet size={20} aria-hidden="true" /></span>
         <div><h2 id={title}>Stellar wallet</h2><p>Stellar Testnet</p></div>
       </div>
-      <a className="button dbx-wallet-faucet" href={'/pay-per-token/?view=faucet&theme=' + theme}>
+      {onFaucet && <button className="dbx-wallet-faucet" type="button" aria-haspopup="dialog" onClick={onFaucet}>
         <Droplet size={16} aria-hidden="true" />Open Faucet
-      </a>
+      </button>}
     </header>
     {walletError ? <div className="dbx-wallet-message">
         <p role="alert">{walletError}</p>
@@ -204,9 +204,9 @@ export function StellarWalletCard({ theme }) {
   </section>
 }
 
-export function WorkspaceOverview({ onUsage, onApps, theme }) {
+export function WorkspaceOverview({ onUsage, onApps, onFaucet, walletRevision }) {
   return <div className="dbx-overview">
-    <StellarWalletCard theme={theme} />
+    <StellarWalletCard onFaucet={onFaucet} walletRevision={walletRevision} />
     <section className="dbx-report-card">
       <div className="dbx-report-head"><h2><BarChart3 size={19} aria-hidden="true" />AI usage</h2>
         <button type="button" onClick={onUsage}>View usage <ArrowRight size={16} aria-hidden="true" /></button>
